@@ -164,7 +164,7 @@ export function passoJogador(P, f, input, plats = []) {
   if (P.estado !== "jogando") return P;
   if (P.ride) { moveX(f, P, P.ride.dx); P.y += P.ride.dy; } // carona na plataforma
   const C = P.cao, inp = input, edge = inp.j && !P.jPrev, sp = P.sup > 0, nome = P.nome, turbo = sp && nome === "PAÇOCA";
-  P.jPrev = !!inp.j; P.fimSup = false; P.caida = 0;
+  P.jPrev = !!inp.j; P.fimSup = false; P.caida = 0; P.pulouAr = false;
   const ax = (P.onGround ? .15 : .1) * (turbo ? 2 : 1), MAXV = turbo ? 3.8 : C.max;
   if (inp.l && !inp.r) { P.vx -= P.vx > 0 ? .3 : ax; P.face = -1; }
   else if (inp.r && !inp.l) { P.vx += P.vx < 0 ? .3 : ax; P.face = 1; }
@@ -175,6 +175,9 @@ export function passoJogador(P, f, input, plats = []) {
   if (P.onGround) P.airJ = 2;
   let pulou = false; // (o port do jogo 1 da etapa 2 não aplica gravidade no quadro do pulo; mantido)
   if (P.jbuf > 0 && P.coyote > 0) { P.vy = -(sp && nome === "PIPOCA" ? 8.2 : C.jump); P.jbuf = 0; P.coyote = 0; P.ride = null; pulou = true; }
+  else if (sp && nome === "FLOQUINHO" && edge && !P.onGround && P.airJ > 0) { // PULO TRIPLO: mais dois pulos no ar
+    P.airJ--; P.vy = -C.jump * .95; P.jbuf = 0; P.pulouAr = true;
+  }
   if (sp && nome === "CARAMELO" && inp.j && !P.onGround) { // VOO: segurar o pulo no ar sustenta e sobe
     P.vy = P.vy < -2.4 ? P.vy + C.hold : Math.max(-2.4, P.vy - .45);
     if (P.y < -20) { P.y = -20; P.vy = Math.max(P.vy, 0); }
@@ -297,10 +300,12 @@ function die(J, pit) {
 }
 
 function updEnts(J) {
-  const f = J.F, P = J.P;
+  const f = J.F, P = J.P, congela = P.sup > 0 && P.nome === "NEVASCA"; // CONGELAR: inimigos param
   for (const e of J.ents) {
+    e.frozen = false;
     if (e.dead) { if (--e.dead <= 0) e.gone = true; if (e.flip) { e.vy += .3; e.y += e.vy; if (e.vx) e.x += e.vx * .5; } continue; }
     if (!e.active) { if (e.x < P.x + ATIVA) e.active = true; else continue; }
+    if (congela) { e.frozen = true; continue; }
     e.vy = Math.min(6, e.vy + .5);
     if (moveX(f, e, e.vx)) e.vx = -e.vx;
     e.onGround = false; moveY(f, e, e.vy);
@@ -324,6 +329,10 @@ function updItems(J) {
   for (const it of J.items) {
     if (it.t === "bone") {
       if (overlap(P, it)) { it.gone = true; addOssos(J, 1); addPontos(J, 10); J.ev.push("osso"); }
+    } else if (it.t === "wave") {
+      it.x += it.vx;
+      if (--it.life <= 0 || solido(f, Math.floor((it.x + 4) / TS), Math.floor((it.y + 8) / TS))) it.gone = true;
+      for (const e of J.ents) if (e.active && !e.dead && overlap(it, e)) { e.dead = 40; e.flip = true; e.vy = -4; addPontos(J, 200); J.ev.push("pisao"); }
     } else if (it.t === "pop") { it.y -= 1.4; if (--it.life <= 0) it.gone = true; }
     else if (it.t === "treat") {
       if (it.rise > 0) { it.y -= .5; it.rise -= .5; }
@@ -343,6 +352,9 @@ function colide(J, input) {
   const P = J.P;
   for (const e of J.ents) {
     if (e.dead || !e.active || !overlap(P, e)) continue;
+    if (e.frozen) { // congelado: encostar derruba (+200)
+      e.dead = 40; e.flip = true; e.vy = -3; addPontos(J, 200); J.ev.push("quebra"); continue;
+    }
     if (P.sup > 0 && P.nome === "PAÇOCA") { // TURBO atropela
       e.dead = 40; e.flip = true; e.vy = -4; e.vx = P.vx; addPontos(J, 200); J.ev.push("pisao"); continue;
     }
@@ -365,6 +377,10 @@ export function passoJogo(J, input) {
     updPlats(J);
     updEnts(J);
     passoJogador(P, F, input, J.plats);
+    if (P.pulouAr) J.ev.push("puloTriplo");
+    if (P.sup > 0 && P.nome === "TROVÃO" && --P.barkT <= 0) { // LATIDO SÔNICO: onda automática para a frente
+      P.barkT = 40; J.items.push({ t: "wave", x: P.x + (P.face > 0 ? P.w : -8), y: P.y - 2, w: 8, h: 16, vx: 4 * P.face, life: 45 }); J.ev.push("latido");
+    }
     if (P.bateu) { const cc = Math.floor((P.x + P.w / 2) / TS); bump(J, P.bateu.hits.includes(cc) ? cc : P.bateu.hits[0], P.bateu.r); }
     if (P.onGround) J.combo = 0;
     if (P.caida) terremoto(J);

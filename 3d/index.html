@@ -225,6 +225,13 @@ function pernil(){
   return g;
 }
 
+// ---- onda do latido sônico (3 arcos que crescem para a frente; olha para +x) ----
+function ondaLatido(){
+  const g=new THREE.Group();
+  for(let a=0;a<3;a++){const m=new THREE.Mesh(new THREE.BoxGeometry(.08,.3+a*.25,LARG-.6),new THREE.MeshBasicMaterial({color:a===1?PAL.s:PAL.W,transparent:true,opacity:.75}));m.position.x=-a*.25;g.add(m);}
+  return g;
+}
+
 // ---- gatos (o gato olha para -x; vira com a direção) ----
 function gato(){
   const g=new THREE.Group(),corpoG=new THREE.Group(),pelo=new THREE.MeshLambertMaterial({color:PAL.q}),esc=new THREE.MeshLambertMaterial({color:PAL.Q});
@@ -280,14 +287,15 @@ function sincroniza(mapa,lista,cria,atual){
 }
 const cx3=e=>(e.x+e.w/2)/TS, cy3=e=>F.rows-(e.y+e.h/2)/TS;
 function atualizaEntidades(J,t){
-  sincroniza(objsItens,J.items,i=>i.t==="treat"?pernil():osso(),(o,i)=>{
+  sincroniza(objsItens,J.items,i=>i.t==="treat"?pernil():i.t==="wave"?ondaLatido():osso(),(o,i)=>{
     o.position.set(cx3(i),cy3(i)+(i.t==="bone"?Math.sin(t*3+i.bob)*.05:0),0);
-    o.rotation.y=i.t==="treat"?0:t*2;});
+    o.rotation.y=i.t==="treat"?0:i.t==="wave"?(i.vx<0?Math.PI:0):t*2;});
   sincroniza(objsPlats,J.plats,plataforma,(o,m)=>o.position.set((m.x+m.w/2)/TS,F.rows-(m.y+m.h/2)/TS,0));
   sincroniza(objsGatos,J.ents,e=>e.t==="vac"?aspirador():gato(),(o,e)=>{
     const u=o.userData,andando=e.active&&!e.dead;
     o.position.set(cx3(e),F.rows-(e.y+e.h)/TS,0);
     o.rotation.y=e.vx>0?Math.PI:0;
+    if(!!u.gelo!==!!e.frozen){u.gelo=!!e.frozen;o.traverse(m=>{if(m.material&&m.material.emissive)m.material.emissive.set(e.frozen?0x3070c0:0x000000);});} // CONGELAR: tom azul
     u.corpoG.scale.y=e.dead&&!e.flip?.3:1;                 // achatado no pisão
     o.rotation.z=e.flip?Math.PI:0;                          // inimigo derrubado vira de cabeça para baixo
     if(e.flip)o.position.y+=.4;
@@ -537,6 +545,7 @@ function atualiza(dt){
         if(AVISOS[ev]){aviso=AVISOS[ev];avisoT=1.2;}
         if(ev==="novoSuper"){aviso="SUPER "+supNome()+"!";avisoT=1.6;}
         else if(ev==="fimSuper"){aviso="FIM DO "+supNome();avisoT=1.2;}
+        else if(ev==="puloTriplo"){const q=posicao3D(J.P,F);for(let i=0;i<6;i++)fx.emite(q.x+(i-2.5)*.1,q.y+.1,(i-2.5)*.5,-.5,.35,i%2?PAL.p:PAL.W);}
         else if(ev==="terremoto")efeitoTerremoto(posicao3D(J.P,F));}
     }
     // morte → cartão da fase de novo; sem vidas → tela de fim; vencer → próxima fase ou vitória

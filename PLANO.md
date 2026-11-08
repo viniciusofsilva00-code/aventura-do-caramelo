@@ -51,7 +51,7 @@ Quem já joga o jogo 1, no celular (toque e modo app) e no computador (teclado).
 - [x] 5. Menus: título, escolha de cão (Caramelo, Paçoca, Pipoca), modos, vitória/derrota, save e código secreto.
 - [x] 6. Fases 2 e 3 (Parque e Cidade), aspiradores e plataformas móveis.
 - [x] 7. Super poderes dos 3 cães iniciais (Voo, Turbo, Terremoto).
-- [ ] 8. Cães liberáveis: Floquinho, Trovão e Nevasca, com os poderes.
+- [x] 8. Cães liberáveis: Floquinho, Trovão e Nevasca, com os poderes.
 - [ ] 9. Parafuso: chão que se desfaz, pedras, tela avermelhada e aspiradores aliados.
 - [ ] 10. Chefão MECA-BIGODE em 3D.
 - [ ] 11. Músicas e efeitos sonoros (portados do jogo 1) e README atualizado.

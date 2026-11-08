@@ -716,3 +716,93 @@ test("sem super, aterrissar não faz terremoto e o pulo da Pipoca é 6,6", () =>
   for (let i = 0; i < 90; i++) { passoJogo(J, NADA); t = t || J.ev.includes("terremoto"); }
   assert.equal(t, false);
 });
+
+// ---------- etapa 8: Floquinho (pulo triplo), Trovão (latido sônico), Nevasca (congelar) ----------
+const SOBE = { l: false, r: false, j: true };
+test("PULO TRIPLO (Floquinho): com super, mais dois pulos no ar (impulso x .95), o 3º não funciona", () => {
+  const J = jogoCao(["S....", ".....", ".....", ".....", ".....", ".....", "#####"], "FLOQUINHO");
+  J.P.sup = SUPER_TIME; J.P.x = 2 * TS; J.P.y = 6 * TS - 14; J.P.onGround = true;
+  passoJogo(J, SOBE);                           // pulo do chão (6,3)
+  assert.equal(J.P.vy, -6.3);
+  passoJogo(J, NADA); passoJogo(J, NADA);
+  passoJogo(J, SOBE);                           // 1º pulo no ar
+  assert.ok(Math.abs(J.P.vy - (-6.3 * .95 + .28)) < 1e-9 || J.P.vy < -5, `vy=${J.P.vy}`);
+  assert.equal(J.P.airJ, 1);
+  passoJogo(J, NADA); passoJogo(J, SOBE);       // 2º pulo no ar
+  assert.equal(J.P.airJ, 0);
+  assert.ok(J.P.vy < -5);
+  passoJogo(J, NADA);
+  const vy = J.P.vy;
+  passoJogo(J, SOBE);                           // 3º: não conta
+  assert.ok(J.P.vy > vy - 1, "sem terceiro impulso no ar");
+});
+
+test("sem super o Floquinho não pula no ar", () => {
+  const J = jogoCao(["S....", ".....", ".....", ".....", "#####"], "FLOQUINHO");
+  J.P.x = 2 * TS; J.P.y = 4 * TS - 14; J.P.onGround = true;
+  passoJogo(J, SOBE); passoJogo(J, NADA); passoJogo(J, NADA);
+  const vy = J.P.vy;
+  passoJogo(J, SOBE);
+  assert.ok(J.P.vy > vy, "só gravidade");
+});
+
+test("LATIDO SÔNICO (Trovão): com super solta ondas a cada 40 quadros, 4 px/passo, vida 45", () => {
+  const J = jogoCao(["S.............", "..............", "##############"], "TROVÃO");
+  J.P.sup = SUPER_TIME;
+  passoJogo(J, NADA);
+  let ondas = J.items.filter(i => i.t === "wave");
+  assert.equal(ondas.length, 1);
+  assert.equal(ondas[0].vx, 4);
+  assert.equal(ondas[0].w, 8); assert.equal(ondas[0].h, 16);
+  assert.ok(J.ev.includes("latido"));
+  passos(J, NADA, 39);
+  assert.equal(J.items.filter(i => i.t === "wave").length >= 1, true);
+  passoJogo(J, NADA);                          // 41º quadro: segunda onda
+  assert.equal(J.ev.includes("latido"), true);
+  const K = jogoCao(["S.............", "..............", "##############"], "TROVÃO");
+  passos(K, NADA, 5);
+  assert.equal(K.items.filter(i => i.t === "wave").length, 0);
+});
+
+test("a onda anda a 4 px/passo para a frente, derruba inimigo (+200) e some na parede ou após 45 quadros", () => {
+  const J = jogoCao(["S.........#", "...........", "###########"], "TROVÃO");
+  J.P.sup = SUPER_TIME; J.P.barkT = 99;
+  const g = mkCat(5 * TS, 2 * TS - 12, 0); J.ents.push(g);
+  J.items.push({ t: "wave", x: 2 * TS, y: 2 * TS - 18, w: 8, h: 16, vx: 4, life: 45 });
+  passos(J, NADA, 15);
+  assert.equal(g.dead > 0, true);
+  assert.equal(g.flip, true);
+  assert.equal(J.pontos, 200);
+  const K = jogoCao(["S..........", "..........#", "###########"], "TROVÃO");
+  K.P.sup = SUPER_TIME; K.P.barkT = 99;
+  K.items.push({ t: "wave", x: 2 * TS, y: 2 * TS - 18, w: 8, h: 16, vx: 4, life: 45 });
+  passos(K, NADA, 36);
+  assert.equal(K.items.filter(i => i.t === "wave").length, 0, "parou na parede");
+});
+
+test("CONGELAR (Nevasca): inimigos ativos param (frozen) e encostar neles os derruba (+200) sem dano", () => {
+  const J = jogoCao(["S.......", "........", "########"], "NEVASCA");
+  J.P.sup = SUPER_TIME;
+  const g = mkCat(6 * TS, 2 * TS - 12, -.55), v = mkVac(4 * TS, 2 * TS - 10, -.95); J.ents.push(g, v);
+  passos(J, NADA, 10);
+  assert.equal(g.frozen, true); assert.equal(g.x, 6 * TS);
+  assert.equal(v.x, 4 * TS);
+  J.P.x = 6 * TS - 6; J.P.y = 2 * TS - 14; J.P.onGround = true; J.P.prevB = J.P.y + J.P.h;
+  passoJogo(J, NADA);
+  assert.equal(g.dead, 40); assert.equal(g.flip, true);
+  assert.equal(J.pontos, 200);
+  assert.equal(J.estado, "jogando");
+});
+
+test("sem o super da Nevasca os inimigos andam e machucam", () => {
+  const J = jogoCao(["S.......", "........", "########"], "NEVASCA");
+  const g = mkCat(6 * TS, 2 * TS - 12, -.55); J.ents.push(g);
+  passos(J, NADA, 10);
+  assert.ok(g.x < 6 * TS);
+  assert.ok(!g.frozen);
+});
+
+test("os 3 cães liberáveis têm os stats e nomes de super poder do jogo 1", () => {
+  assert.deepEqual([INFO_CAES.FLOQUINHO.sup, INFO_CAES["TROVÃO"].sup, INFO_CAES.NEVASCA.sup], ["PULO TRIPLO", "LATIDO SÔNICO", "CONGELAR"]);
+  assert.equal(criaJogador(mini(["S.", "##"]), "NEVASCA").nome, "NEVASCA");
+});
