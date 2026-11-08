@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>As Aventuras do Caramelo 3D</title>
+<link rel="icon" href="../favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#0b0b1a;overflow:hidden;touch-action:none}
+  canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+  #hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;
+    font:12px "Press Start 2P",monospace;color:#f8f8f0;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none}
+  #ajuda{position:fixed;bottom:12px;left:0;right:0;text-align:center;font:10px "Press Start 2P",monospace;
+    color:#f8f8f0;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="hud"><span id="fase"></span><span id="pos"></span></div>
+<div id="ajuda">← → ANDAR · ESPAÇO SOBE · ↓ DESCE</div>
+<script type="module">
+import * as THREE from "three";
+import { LEVELS, parseLevel } from "./logica.js";
+
+// ================= PALETA (a mesma do jogo 1) =================
+const PAL={K:"#0b0b1a",W:"#f8f8f0",k:"#1a1c3a",n:"#3a3f7a",s:"#78b8f8",b:"#c4e4fc",o:"#f89838",O:"#a85820",
+  y:"#f8d878",g:"#48a838",G:"#206830",r:"#d83838",p:"#c86890",q:"#7c7c8c",Q:"#44465a",t:"#e8b888"};
+const CEU=[PAL.s,"#f8a868",PAL.k]; // quintal (dia), parque (entardecer), cidade (noite)
+const LARG=3; // largura do corredor em tiles (eixo z)
+
+// ================= TEXTURAS 8-BIT (desenhadas em canvas 16x16) =================
+function tex(desenho){
+  const c=document.createElement("canvas");c.width=c.height=16;const g=c.getContext("2d");
+  desenho((x,y,w,h,cor)=>{g.fillStyle=PAL[cor];g.fillRect(x,y,w,h);});
+  const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const TX={
+  terra:tex(R=>{R(0,0,16,16,"O");[[3,3],[11,5],[6,10],[13,13],[1,12]].forEach(([x,y])=>R(x,y,1,1,"o"));[[8,2],[2,7],[12,9],[7,14]].forEach(([x,y])=>R(x,y,1,1,"K"));}),
+  grama:tex(R=>{R(0,0,16,16,"g");[[4,2],[10,3],[14,1],[7,9],[2,12],[12,13]].forEach(([x,y])=>R(x,y,1,1,"G"));}),
+  gramaLado:tex(R=>{R(0,0,16,16,"O");[[8,10],[3,13],[12,12]].forEach(([x,y])=>R(x,y,1,1,"K"));R(0,0,16,5,"g");R(0,0,16,1,"b");R(0,5,16,1,"G");R(2,5,1,2,"G");R(7,5,2,2,"G");R(12,5,1,3,"G");}),
+  tijolo:tex(R=>{R(0,0,16,16,"K");R(1,1,14,14,"o");R(1,5,14,1,"O");R(1,10,14,1,"O");R(1,1,14,1,"t");R(3,3,1,1,"O");R(12,13,1,1,"O");}),
+  pergunta:tex(R=>{R(0,0,16,16,"K");R(1,1,14,14,"y");R(1,1,14,1,"W");R(1,14,14,1,"O");R(6,4,4,1,"K");R(9,5,1,3,"K");R(7,8,2,1,"K");R(7,9,1,2,"K");R(7,12,1,1,"K");}),
+};
+const mat=t=>new THREE.MeshLambertMaterial({map:t});
+// ordem das faces do BoxGeometry: +x,-x,+y,-y,+z,-z
+const MAT={
+  chaoTopo:[mat(TX.gramaLado),mat(TX.gramaLado),mat(TX.grama),mat(TX.terra),mat(TX.gramaLado),mat(TX.gramaLado)],
+  chao:mat(TX.terra),
+  B:mat(TX.tijolo),
+  "?":mat(TX.pergunta),
+  P:mat(TX.pergunta),
+};
+
+// ================= CENA =================
+const renderer=new THREE.WebGLRenderer({antialias:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(75,1,0.05,200);
+scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xffffff,0x806040,1.6));
+const sol=new THREE.DirectionalLight(0xffffff,1.4);sol.position.set(-3,10,6);scene.add(sol);
+
+const params=new URLSearchParams(location.search);
+const nFase=Math.min(Math.max(parseInt(params.get("fase")||"1",10)-1,0),LEVELS.length-1);
+const F=parseLevel(LEVELS[nFase]);
+scene.background=new THREE.Color(CEU[F.theme]);
+scene.fog=new THREE.Fog(CEU[F.theme],14,40);
+document.getElementById("fase").textContent=`${nFase+1}. ${F.name}`;
+
+// mapa → mundo: x igual, y invertido (linha 0 é o topo), corredor centrado em z=0
+const wy=y=>F.rows-1-y;
+
+// ---- blocos: um InstancedMesh por material ----
+function montaBlocos(){
+  const geo=new THREE.BoxGeometry(1,1,LARG);
+  const grupos={};
+  for(let y=0;y<F.rows;y++)for(let x=0;x<F.cols;x++){
+    const t=F.tile(x,y);if(t===".")continue;
+    const k=t==="#"?(F.tile(x,y-1)==="#"?"chao":"chaoTopo"):t;
+    (grupos[k]||=[]).push([x,wy(y)]);
+  }
+  const m=new THREE.Matrix4();
+  for(const [k,lista] of Object.entries(grupos)){
+    const im=new THREE.InstancedMesh(geo,MAT[k],lista.length);
+    lista.forEach(([x,y],i)=>{m.makeTranslation(x+.5,y+.5,0);im.setMatrixAt(i,m);});
+    scene.add(im);
+  }
+}
+montaBlocos();
+
+// ---- ossos ----
+function osso(){
+  const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:PAL.W});
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.12),m));
+  for(const sx of[-1,1])for(const sy of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14),m);b.position.set(sx*.27,sy*.08,0);g.add(b);}
+  return g;
+}
+const ossos=F.items.filter(i=>i.t==="o").map(i=>{const o=osso();o.position.set(i.x+.5,wy(i.y)+.5,0);scene.add(o);return o;});
+
+// ---- gatos (provisório: forma simples, sem IA ainda) ----
+function gato(){
+  const g=new THREE.Group(),pelo=new THREE.MeshLambertMaterial({color:PAL.q}),esc=new THREE.MeshLambertMaterial({color:PAL.Q});
+  const corpo=new THREE.Mesh(new THREE.BoxGeometry(.7,.4,.4),pelo);corpo.position.y=.35;g.add(corpo);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(.38,.36,.38),pelo);cab.position.set(-.38,.6,0);g.add(cab);
+  for(const z of[-.12,.12]){const o=new THREE.Mesh(new THREE.ConeGeometry(.08,.16,4),esc);o.position.set(-.38,.85,z);g.add(o);
+    const olho=new THREE.Mesh(new THREE.BoxGeometry(.02,.07,.06),new THREE.MeshBasicMaterial({color:PAL.y}));olho.position.set(-.58,.64,z*.8);g.add(olho);}
+  for(const x of[-.25,.25])for(const z of[-.13,.13]){const p=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.1),esc);p.position.set(x,.08,z);g.add(p);}
+  const rabo=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.08),pelo);rabo.position.set(.38,.6,0);rabo.rotation.z=-.4;g.add(rabo);
+  return g;
+}
+for(const e of F.ents.filter(e=>e.t==="c")){const c=gato();c.position.set(e.x+.5,wy(e.y),0);scene.add(c);}
+
+// ---- casinha ----
+if(F.house){
+  const g=new THREE.Group();
+  const parede=new THREE.Mesh(new THREE.BoxGeometry(2,1.6,2),new THREE.MeshLambertMaterial({color:PAL.r}));parede.position.y=.8;g.add(parede);
+  const teto=new THREE.Mesh(new THREE.ConeGeometry(1.7,1,4),new THREE.MeshLambertMaterial({color:PAL.O}));teto.position.y=2.1;teto.rotation.y=Math.PI/4;g.add(teto);
+  const porta=new THREE.Mesh(new THREE.BoxGeometry(.02,1,.8),new THREE.MeshBasicMaterial({color:PAL.K}));porta.position.set(-1.01,.5,0);g.add(porta);
+  g.position.set(F.house.x+1,wy(F.house.y),0);scene.add(g);
+}
+
+// ---- focinho e patas do cão (presos à câmera) ----
+const corCaramelo=new THREE.MeshLambertMaterial({color:PAL.o}),corEscura=new THREE.MeshLambertMaterial({color:PAL.O});
+const focinho=new THREE.Mesh(new THREE.BoxGeometry(.1,.06,.16),corCaramelo);focinho.position.set(0,-.2,-.42);camera.add(focinho);
+const nariz=new THREE.Mesh(new THREE.BoxGeometry(.05,.035,.03),new THREE.MeshBasicMaterial({color:PAL.K}));nariz.position.set(0,-.17,-.5);camera.add(nariz);
+const patas=[-1,1].map(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.14),corEscura);p.position.set(s*.2,-.32,-.45);camera.add(p);return p;});
+
+// ================= CÃO (etapa 1: passeio livre, sem física) =================
+const P={x:F.start.x+.5,y:wy(F.start.y),dir:1,yaw:-Math.PI/2,passo:0};
+const OLHO=.55; // altura dos olhos acima dos pés (em tiles)
+const teclas={},elPos=document.getElementById("pos");
+addEventListener("keydown",e=>{teclas[e.code]=true;if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();});
+addEventListener("keyup",e=>{teclas[e.code]=false;});
+addEventListener("blur",()=>{for(const k in teclas)teclas[k]=false;});
+
+function atualiza(dt){
+  const dirX=(teclas.ArrowRight||teclas.KeyD?1:0)-(teclas.ArrowLeft||teclas.KeyA?1:0);
+  const dirY=(teclas.Space||teclas.ArrowUp||teclas.KeyW?1:0)-(teclas.ArrowDown||teclas.KeyS?1:0);
+  P.x=Math.min(Math.max(P.x+dirX*6*dt,.5),F.cols-.5);
+  P.y=Math.min(Math.max(P.y+dirY*5*dt,0),F.rows+4);
+  if(dirX)P.dir=dirX;
+  // olhar para +x é yaw -π/2; ao andar para trás, gira suavemente 180°
+  const alvo=P.dir>0?-Math.PI/2:Math.PI/2;
+  P.yaw+=(alvo-P.yaw)*Math.min(1,dt*8);
+  P.passo+=Math.abs(dirX)*dt*12;
+  const bob=Math.abs(dirX)?Math.sin(P.passo)*.03:0;
+  camera.position.set(P.x,P.y+OLHO+bob,0);
+  camera.rotation.set(0,P.yaw,0,"YXZ");
+  patas.forEach((p,i)=>{p.position.z=-.45+(Math.abs(dirX)?Math.sin(P.passo+i*Math.PI)*.06:0);});
+  ossos.forEach(o=>o.rotation.y+=dt*2);
+  elPos.textContent=`X ${Math.floor(P.x)}/${F.cols}`;
+}
+
+function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener("resize",redimensiona);redimensiona();
+
+let ult=performance.now();
+renderer.setAnimationLoop(t=>{const dt=Math.min((t-ult)/1000,.05);ult=t;atualiza(dt);renderer.render(scene,camera);});
+</script>
+</body>
+</html>
