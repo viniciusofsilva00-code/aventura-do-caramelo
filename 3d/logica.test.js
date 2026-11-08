@@ -597,3 +597,122 @@ test("modo difícil: extras seguem o tipo oposto (gato→aspirador, aspirador→
   assert.ok(imp.ents.some(e => e.t === "vac" && Math.abs(e.vx - -.95 * 1.3) < 1e-9));
   assert.ok(imp.ents.some(e => e.t === "cat" && Math.abs(e.vx - -.55 * 1.3) < 1e-9));
 });
+
+// ---------- etapa 7: super poderes dos cães iniciais (jogo 1: SUPER_TIME 900, ativa no 2º pernil, sem tecla) ----------
+import { SUPER_TIME } from "./logica.js";
+const jogoCao = (map, cao) => criaJogo(mini(map), cao);
+const mkCat = (x, y, vx = 0) => ({ t: "cat", x, y, w: 12, h: 12, vx, vy: 0, active: true, dead: 0 });
+const pernilNoCao = J => J.items.push({ t: "treat", x: J.P.x, y: J.P.y, w: 12, h: 12, vx: 0, vy: 0, rise: 0 });
+
+test("2º pernil ativa o super poder por 900 quadros (+1000); o 3º renova o tempo", () => {
+  assert.equal(SUPER_TIME, 900);
+  const J = jogo(["S....", "#####"]);
+  J.P.power = true; pernilNoCao(J);
+  passoJogo(J, NADA);
+  assert.equal(J.P.sup, SUPER_TIME - 0);
+  assert.equal(J.pontos, 1000);
+  assert.ok(J.ev.includes("super"));
+  J.P.sup = 100; pernilNoCao(J);
+  passoJogo(J, NADA);
+  assert.equal(J.P.sup, SUPER_TIME);
+  assert.equal(J.pontos, 2000);
+});
+
+test("1º pernil só dá a 2ª forma, sem super poder", () => {
+  const J = jogo(["S....", "#####"]);
+  pernilNoCao(J);
+  passoJogo(J, NADA);
+  assert.equal(J.P.power, true);
+  assert.equal(J.P.sup, 0);
+});
+
+test("o super poder acaba depois de SUPER_TIME quadros (evento fimSuper); dano zera poder e super", () => {
+  const J = jogo(["S....", "#####"]);
+  J.P.power = true; J.P.sup = 3;
+  passos(J, NADA, 2);
+  assert.equal(J.P.sup, 1);
+  passoJogo(J, NADA);
+  assert.equal(J.P.sup, 0);
+  assert.ok(J.ev.includes("fimSuper"));
+  const K = jogo(["S.....", "######"]);
+  K.P.power = true; K.P.sup = 500;
+  K.ents.push(mkCat(2 * TS, 1 * TS - 12, 0));
+  K.P.x = 2 * TS; K.P.y = 1 * TS - 14; K.P.onGround = true;
+  passoJogo(K, NADA);
+  assert.equal(K.P.power, false);
+  assert.equal(K.P.sup, 0);
+  assert.equal(K.estado, "jogando");
+});
+
+test("TURBO (Paçoca): velocidade máxima 3,8 e aceleração dobrada; sem super fica em 2,5", () => {
+  const J = jogoCao(["S..............", "###############"], "PAÇOCA");
+  J.P.sup = SUPER_TIME;
+  passos(J, { l: false, r: true, j: false }, 30);
+  assert.ok(J.P.vx > 2.5 && J.P.vx <= 3.8);
+  passos(J, { l: false, r: true, j: false }, 30);
+  assert.equal(J.P.vx, 3.8);
+  const K = jogoCao(["S....................", "#####################"], "PAÇOCA");
+  passos(K, { l: false, r: true, j: false }, 60);
+  assert.equal(K.P.vx, 2.5);
+});
+
+test("TURBO atropela inimigos: derruba (40), +200, sem dano", () => {
+  const J = jogoCao(["S.....", "......", "######"], "PAÇOCA");
+  J.P.sup = SUPER_TIME;
+  const g = mkCat(2 * TS, 2 * TS - 12, 0); J.ents.push(g);
+  J.P.x = 2 * TS; J.P.y = 2 * TS - 14; J.P.vx = 2; J.P.onGround = true; J.P.prevB = J.P.y + J.P.h;
+  passoJogo(J, NADA);
+  assert.equal(g.dead, 40);
+  assert.equal(g.flip, true);
+  assert.equal(J.pontos, 200);
+  assert.equal(J.estado, "jogando");
+});
+
+test("VOO (Caramelo): segurar o pulo no ar sustenta e sobe até -2,4; sem super cai normalmente", () => {
+  const mapa = ["S....", ".....", ".....", ".....", ".....", "#####"];
+  const J = jogoCao(mapa, "CARAMELO");
+  J.P.sup = SUPER_TIME; J.P.onGround = false; J.P.vy = 0; J.P.y = 4 * TS;
+  const y0 = J.P.y;
+  passos(J, { l: false, r: false, j: true }, 20);
+  assert.ok(J.P.y < y0 - 20, "subiu");
+  assert.ok(J.P.vy >= -2.4 - 1e-9);
+  const K = jogoCao(mapa, "CARAMELO");
+  K.P.onGround = false; K.P.vy = 0; K.P.y = 0;
+  passos(K, { l: false, r: false, j: true }, 10);
+  assert.ok(K.P.vy > 0, "sem super o pulo no ar não sustenta");
+});
+
+test("VOO: não passa de y=-20 (topo)", () => {
+  const J = jogoCao(["S....", ".....", "#####"], "CARAMELO");
+  J.P.sup = SUPER_TIME; J.P.onGround = false; J.P.y = 0;
+  passos(J, { l: false, r: false, j: true }, 60);
+  assert.ok(J.P.y >= -20);
+});
+
+test("TERREMOTO (Pipoca): pulo 8,2 com super; aterrissar (queda > 3) derruba inimigos no chão por perto (+200)", () => {
+  const J = jogoCao(["S.............", "..............", "..............", "..............", "##############"], "PIPOCA");
+  J.P.sup = SUPER_TIME;
+  J.P.x = 3 * TS; J.P.y = 4 * TS - 14; J.P.onGround = true;
+  passoJogo(J, { l: false, r: false, j: true });
+  assert.equal(J.P.vy, -8.2);
+  const perto = mkCat(5 * TS, 4 * TS - 12, 0), longe = mkCat(12 * TS, 4 * TS - 12, 0);
+  perto.onGround = true; longe.onGround = true; J.ents.push(perto, longe);
+  let terremoto = false;
+  for (let i = 0; i < 90 && !terremoto; i++) { passoJogo(J, NADA); terremoto = J.ev.includes("terremoto"); }
+  assert.ok(terremoto);
+  assert.equal(J.tremor, 14);
+  assert.equal(perto.dead, 40);
+  assert.equal(perto.flip, true);
+  assert.equal(longe.dead, 0);
+  assert.equal(J.pontos, 200);
+});
+
+test("sem super, aterrissar não faz terremoto e o pulo da Pipoca é 6,6", () => {
+  const J = jogoCao(["S.........", "..........", "..........", "..........", "##########"], "PIPOCA");
+  J.P.x = 3 * TS; J.P.y = 4 * TS - 14; J.P.onGround = true;
+  passoJogo(J, { l: false, r: false, j: true });
+  assert.equal(J.P.vy, -6.6);
+  let t = false;
+  for (let i = 0; i < 90; i++) { passoJogo(J, NADA); t = t || J.ev.includes("terremoto"); }
+  assert.equal(t, false);
+});

@@ -20,6 +20,10 @@
   canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
   #hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;
     font:12px "Press Start 2P",monospace;color:#f8f8f0;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none}
+  #poder{position:fixed;top:36px;left:12px;font:10px/1.8 "Press Start 2P",monospace;color:#f8d878;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none}
+  #poder .tira{display:block;width:82px;height:7px;background:#0b0b1a;border:1px solid #0b0b1a}
+  #poder .tira i{display:block;height:100%;background:#f8d878}
+  #poder .dica{color:#f8f8f0}
   #msg{position:fixed;top:40%;left:0;right:0;text-align:center;font:20px "Press Start 2P",monospace;
     color:#f8d878;text-shadow:3px 3px 0 #0b0b1a;pointer-events:none}
   #ajuda{position:fixed;bottom:12px;left:0;right:0;text-align:center;font:10px "Press Start 2P",monospace;
@@ -81,6 +85,7 @@
 </head>
 <body>
 <div id="hud"><span id="fase"></span><span id="placar"></span><span id="tempo"></span></div>
+<div id="poder"></div>
 <div id="msg"></div>
 <div id="menu" aria-live="polite"></div>
 <div id="ajuda">↑ FRENTE · ↓ TRÁS · ESPAÇO PULA · F TELA CHEIA</div>
@@ -104,7 +109,7 @@
 </div>
 <script type="module">
 import * as THREE from "three";
-import { LEVELS, parseLevel, criaJogo, passoJogo, proximaTentativa, posicao3D, TS,
+import { LEVELS, parseLevel, criaJogo, passoJogo, proximaTentativa, posicao3D, TS, SUPER_TIME,
   SAVE_KEY, MODOS, ORDEM_CAES, INFO_CAES, carregaSave, serializaSave, liberaTodos, avancaCodigo, navCao, navModo, fimDeFase, FASES_PRONTAS } from "./logica.js";
 import { montaCenario, montaCaramelo } from "./cenario.js";
 import { alvoCamera, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
@@ -292,6 +297,45 @@ function atualizaEntidades(J,t){
   });
 }
 
+// ---- efeitos dos super poderes: asas do Voo, rastro do Turbo, onda de choque do Terremoto (partículas em pool) ----
+let fx;
+function montaFx(){
+  const g=new THREE.Group();scene.add(g);
+  const asas=new THREE.Group();g.add(asas);
+  const matR=new THREE.MeshBasicMaterial({color:PAL.r}),matY=new THREE.MeshBasicMaterial({color:PAL.y}),pivos=[];
+  for(const s of[-1,1]){
+    const piv=new THREE.Group();piv.position.set(0,0,s*.17);asas.add(piv);pivos.push(piv);
+    const a=new THREE.Mesh(new THREE.BoxGeometry(.22,.04,.5),matR);a.position.z=s*.25;piv.add(a);
+    const b=new THREE.Mesh(new THREE.BoxGeometry(.14,.05,.16),matY);b.position.set(-.04,0,s*.55);piv.add(b);
+  }
+  const parts=[];
+  for(let i=0;i<48;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12),new THREE.MeshBasicMaterial({color:PAL.W,transparent:true}));m.visible=false;g.add(m);parts.push({m,vida:0,vx:0,vy:0,v0:1});}
+  const onda=new THREE.Mesh(new THREE.RingGeometry(.85,1,28),new THREE.MeshBasicMaterial({color:PAL.t,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  onda.rotation.x=-Math.PI/2;onda.visible=false;g.add(onda);
+  return {asas,pivos,parts,onda,ondaT:0,prox:0,emite(x,y,vx,vy,vida,cor){const q=parts.find(o=>o.vida<=0);if(!q)return;
+      q.vida=q.v0=vida;q.vx=vx;q.vy=vy;q.m.position.set(x,y,(Math.random()-.5)*.8);q.m.material.color.set(cor);q.m.visible=true;}};
+}
+function atualizaFx(J,p,dt,t){
+  const P=J.P,sp=P.sup>0&&G.estado==="play",nome=P.nome;
+  const voando=sp&&nome==="CARAMELO"&&!p.noChao;
+  fx.asas.visible=voando;
+  if(voando){fx.asas.position.set(p.x-p.dir*.05,p.y+.62,0);fx.asas.rotation.y=p.dir<0?Math.PI:0;
+    fx.pivos.forEach((pv,i)=>{pv.rotation.x=(i?-1:1)*(.35+Math.sin(t*22)*.5);});
+    if((fx.prox-=dt)<=0){fx.prox=.05;fx.emite(p.x-p.dir*.4,p.y+.4,-p.dir*.8,-.4,.35,Math.random()<.5?PAL.r:PAL.y);}}
+  else if(sp&&nome==="PAÇOCA"&&p.noChao&&Math.abs(P.vx)>2.5){
+    if((fx.prox-=dt)<=0){fx.prox=.03;fx.emite(p.x-Math.sign(P.vx)*.4,p.y+.1,-Math.sign(P.vx)*1.2,.4,.3,PAL.W);}}
+  if(fx.ondaT>0){fx.ondaT-=dt;const k=1-Math.max(0,fx.ondaT)/.5;fx.onda.visible=fx.ondaT>0;
+    fx.onda.scale.setScalar(.3+k*8);fx.onda.material.opacity=.8*(1-k);}
+  for(const q of fx.parts){if(q.vida<=0)continue;q.vida-=dt;
+    if(q.vida<=0){q.m.visible=false;continue;}
+    q.vy-=2*dt;q.m.position.x+=q.vx*dt;q.m.position.y+=q.vy*dt;q.m.material.opacity=Math.min(1,q.vida/q.v0*1.5);}
+}
+// terremoto: pedaços de terra voando e anel de choque no chão
+function efeitoTerremoto(p){
+  fx.onda.position.set(p.x,p.y+.05,0);fx.ondaT=.5;fx.onda.visible=true;
+  for(let i=0;i<14;i++)fx.emite(p.x+(i-7)*.3,p.y+.1,(i-7)*.7,2.5+Math.random()*2.5,.55,i%2?PAL.O:PAL.t);
+}
+
 // ---- casinha ----
 function montaCasinha(){
 if(F.house){
@@ -307,7 +351,7 @@ function monta(n,cores){
   scene.clear();luzes.forEach(l=>scene.add(l));
   objsItens.clear();objsGatos.clear();objsPlats.clear();blocosEsp.length=0;
   F=parseLevel(LEVELS[n]);cenario=montaCenario(scene,F);MAT=materiais(F.theme);iluminaTema(F.theme);
-  montaBlocos();montaCasinha();cao=montaCaramelo(scene,cores);
+  montaBlocos();montaCasinha();cao=montaCaramelo(scene,cores);fx=montaFx();
 }
 
 // ================= ESTADO (fluxo do jogo 1: título → cão → modo → cartão → jogo → vitória/derrota) =================
@@ -320,6 +364,7 @@ const coresCao=()=>G.lib[G.cao]?INFO_CAES[nomeCao()].cores:CORES_BLOQ;
 function salva(){try{localStorage.setItem(SAVE_KEY,serializaSave(G.lib));}catch(e){}}
 let J=null,acum=0,fimT=0,avisoT=0,aviso="",tempoTotal=0,passo=0,rumo=0,cam=null;
 const AVISOS={vida:"1UP!",pernil:"PERNIL! FICOU GRANDE",super:"+1000"};
+const supNome=()=>tx(INFO_CAES[nomeCao()].sup);
 
 function carregaFase(n){G.fase=n;monta(n,coresCao());}
 function trocaCao(){cao.remove();cao=montaCaramelo(scene,coresCao());}
@@ -470,7 +515,15 @@ elMenu.addEventListener("pointerdown",ev=>{
   else if(["title","over","win"].includes(G.estado))acao("ok");});
 
 // ================= LOOP (regras do jogo 1, passo fixo de 60 fps) =================
-const elFase=document.getElementById("fase"),elPlacar=document.getElementById("placar"),elTempo=document.getElementById("tempo"),elMsg=document.getElementById("msg");
+const elFase=document.getElementById("fase"),elPlacar=document.getElementById("placar"),elTempo=document.getElementById("tempo"),elMsg=document.getElementById("msg"),elPoder=document.getElementById("poder");
+// indicador do super poder no HUD: nome, barra com o tempo que falta e a dica nos primeiros 3 s
+let chavePoder="";
+function poderHud(J,emJogo){
+  const P=J.P,on=emJogo&&P.sup>0&&J.estado==="jogando",c=INFO_CAES[nomeCao()];
+  const k=on?P.sup+"|"+(P.sup>SUPER_TIME-180)+"|"+(P.sup<120&&Math.floor(P.sup/8)%2):"";
+  if(k===chavePoder)return;chavePoder=k;
+  elPoder.innerHTML=on?`<span style="${P.sup<120&&Math.floor(P.sup/8)%2?"color:#f8f8f0":""}">SUPER ${tx(c.sup)}</span><span class="tira"><i style="width:${Math.round(100*P.sup/SUPER_TIME)}%"></i></span>${P.sup>SUPER_TIME-180?`<span class="dica">${tx(c.supHint)}</span>`:""}`:"";
+}
 function atualiza(dt){
   tempoTotal+=dt;
   if(G.secretT>0)G.secretT-=dt;
@@ -480,7 +533,11 @@ function atualiza(dt){
     while(acum>=PASSO){
       acum-=PASSO;
       passoJogo(J,leInput());
-      for(const ev of J.ev)if(AVISOS[ev]){aviso=AVISOS[ev];avisoT=1.2;}
+      for(const ev of J.ev){
+        if(AVISOS[ev]){aviso=AVISOS[ev];avisoT=1.2;}
+        if(ev==="novoSuper"){aviso="SUPER "+supNome()+"!";avisoT=1.6;}
+        else if(ev==="fimSuper"){aviso="FIM DO "+supNome();avisoT=1.2;}
+        else if(ev==="terremoto")efeitoTerremoto(posicao3D(J.P,F));}
     }
     // morte → cartão da fase de novo; sem vidas → tela de fim; vencer → próxima fase ou vitória
     if(J.estado==="reinicia"){J=proximaTentativa(J);entraCartao();}
@@ -502,11 +559,14 @@ function atualiza(dt){
   const a=alvoCamera(p);
   if(!cam)cam={x:a.pos.x,y:a.pos.y,oy:a.olhar.y};
   cam.x=suaviza(cam.x,a.pos.x,dt,10);cam.y=suaviza(cam.y,a.pos.y,dt,4);cam.oy=suaviza(cam.oy,a.olhar.y,dt,4);
-  camera.position.set(cam.x,cam.y,a.pos.z);
+  const tr=J.tremor>0?(J.tremor%4<2?.12:-.12):0; // terremoto: tremor de câmera
+  camera.position.set(cam.x+tr,cam.y+Math.abs(tr)*.5,a.pos.z);
   camera.lookAt(cam.x+(a.olhar.x-a.pos.x),cam.oy,a.olhar.z);
   cenario.segue(p.x);
   atualizaBlocos(J);
   atualizaEntidades(J,tempoTotal);
+  atualizaFx(J,p,dt,tempoTotal);
+  poderHud(J,emJogo);
   elPlacar.textContent=`VIDAS ${J.vidas}  OSSOS ${String(J.ossos).padStart(2,"0")}  ${String(J.pontos).padStart(6,"0")}`;
   elTempo.textContent=`TEMPO ${J.tempo}`;
   desenhaMenu();

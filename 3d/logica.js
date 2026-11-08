@@ -107,6 +107,7 @@ export function parseLevel(L) {
 // Trabalha em PIXELS do jogo 1 (TS=16, y para baixo, 60 passos/s), idêntico ao original.
 // Só posicao3D() converte para unidades 3D (1 tile = 1 unidade, y para cima).
 export const TS = 16;
+export const SUPER_TIME = 900; // 15 s: o 2º pernil ativa o super poder (jogo 1, sem tecla)
 // Stats dos cães (index.html do jogo 1, tabela CHARS, linhas 233-242): max = vel. máxima,
 // jump = impulso do pulo, hold = gravidade com o botão segurado
 export const CAES = {
@@ -153,25 +154,32 @@ export function criaJogador(f, cao = "CARAMELO") {
   const house = f.house ? { x: f.house.x * TS, y: (f.house.y + 1) * TS - 32, w: 32, h: 32 } : null;
   return { x: f.start.x * TS + 2, y: (f.start.y + 1) * TS - 14, w: 12, h: 14, vx: 0, vy: 0, face: 1,
     onGround: false, coyote: 0, jbuf: 0, ride: null, jPrev: false, anim: 0, bateu: null, inv: 0, power: false, hidden: false, prevB: 0,
-    estado: "jogando", cao: CAES[cao] || CAES.CARAMELO, house };
+    sup: 0, airJ: 0, barkT: 0, caida: 0, fimSup: false, // super poder (updPlayer do jogo 1)
+    estado: "jogando", nome: CAES[cao] ? cao : "CARAMELO", cao: CAES[cao] || CAES.CARAMELO, house };
 }
 
-// Um passo de 1/60 s (updPlayer, linhas 566-602, sem poderes/bump). `plats` = plataformas móveis do jogo.
+// Um passo de 1/60 s (updPlayer, linhas 566-602, com os super poderes do jogo 1; bump fica em passoJogo). `plats` = plataformas móveis do jogo.
 // input = {l, r, j}; o "toque" do pulo (jumpEdge) é detectado aqui pela borda de j.
 export function passoJogador(P, f, input, plats = []) {
   if (P.estado !== "jogando") return P;
   if (P.ride) { moveX(f, P, P.ride.dx); P.y += P.ride.dy; } // carona na plataforma
-  const C = P.cao, inp = input, edge = inp.j && !P.jPrev;
-  P.jPrev = !!inp.j;
-  const ax = P.onGround ? .15 : .1;
+  const C = P.cao, inp = input, edge = inp.j && !P.jPrev, sp = P.sup > 0, nome = P.nome, turbo = sp && nome === "PAÇOCA";
+  P.jPrev = !!inp.j; P.fimSup = false; P.caida = 0;
+  const ax = (P.onGround ? .15 : .1) * (turbo ? 2 : 1), MAXV = turbo ? 3.8 : C.max;
   if (inp.l && !inp.r) { P.vx -= P.vx > 0 ? .3 : ax; P.face = -1; }
   else if (inp.r && !inp.l) { P.vx += P.vx < 0 ? .3 : ax; P.face = 1; }
   else if (P.onGround) { P.vx = Math.abs(P.vx) < .18 ? 0 : P.vx - Math.sign(P.vx) * .18; }
-  P.vx = Math.max(-C.max, Math.min(C.max, P.vx));
+  P.vx = Math.max(-MAXV, Math.min(MAXV, P.vx));
   if (edge) P.jbuf = 6; else if (P.jbuf > 0) P.jbuf--;           // buffer de pulo: 6 quadros
   if (P.onGround) P.coyote = 6; else if (P.coyote > 0) P.coyote--; // coyote time: 6 quadros
-  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -C.jump; P.jbuf = 0; P.coyote = 0; P.ride = null; }
-  else { P.vy += (P.vy < 0 && inp.j) ? C.hold : .8; if (P.vy > 6) P.vy = 6; }
+  if (P.onGround) P.airJ = 2;
+  let pulou = false; // (o port do jogo 1 da etapa 2 não aplica gravidade no quadro do pulo; mantido)
+  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -(sp && nome === "PIPOCA" ? 8.2 : C.jump); P.jbuf = 0; P.coyote = 0; P.ride = null; pulou = true; }
+  if (sp && nome === "CARAMELO" && inp.j && !P.onGround) { // VOO: segurar o pulo no ar sustenta e sobe
+    P.vy = P.vy < -2.4 ? P.vy + C.hold : Math.max(-2.4, P.vy - .45);
+    if (P.y < -20) { P.y = -20; P.vy = Math.max(P.vy, 0); }
+  } else if (!pulou) { P.vy += (P.vy < 0 && inp.j) ? C.hold : .8; if (P.vy > 6) P.vy = 6; }
+  const fallV = P.vy, noAr = !P.onGround;
   P.prevB = P.y + P.h;
   if (moveX(f, P, P.vx)) P.vx = 0;
   P.onGround = false;
@@ -180,6 +188,8 @@ export function passoJogador(P, f, input, plats = []) {
   if (P.vy >= 0) for (const m of plats) { // pousa em cima da plataforma (só descendo)
     if (P.x + P.w > m.x + 1 && P.x < m.x + m.w - 1 && P.prevB <= m.y + Math.abs(m.dy) + 2 && P.y + P.h >= m.y) { P.y = m.y - P.h; P.vy = 0; P.onGround = true; P.ride = m; break; }
   }
+  if (sp && nome === "PIPOCA" && noAr && P.onGround && fallV > 3) P.caida = fallV; // TERREMOTO: aterrissagem forte (passoJogo faz a onda)
+  if (P.sup > 0 && --P.sup === 0) P.fimSup = true;
   P.anim = P.onGround && Math.abs(P.vx) > .3 ? P.anim + Math.abs(P.vx) * .08 : 0;
   if (P.y > f.rows * TS + 8) P.estado = "morto"; // buraco (die(true), linha 602)
   else if (P.house && P.x + P.w > P.house.x + 10 && P.x < P.house.x + 22 && P.y + P.h > P.house.y + 10) {
@@ -233,7 +243,7 @@ export function criaJogo(f, cao = "CARAMELO", prev = {}) {
   return { F: f, caoNome: cao, diff, P: criaJogador(f, cao),
     ents: aplicaModo(f, gatos, diff), plats,
     items: f.items.filter(i => i.t === "o").map(i => ({ t: "bone", x: i.x * TS + 2, y: i.y * TS + 4, w: 12, h: 8, bob: i.x * 7 })),
-    bumps: {}, ev: [], combo: 0, frame: 0, tClock: 0,
+    bumps: {}, ev: [], tremor: 0, combo: 0, frame: 0, tClock: 0,
     vidas: prev.vidas || 3, pontos, ossos, lifeMark: prev.lifeMark || 0, snap: { pontos, ossos },
     tempo: f.time || 300, estado: "jogando", estadoT: 0 };
 }
@@ -264,16 +274,25 @@ export function bump(J, c, r) {
   else J.ev.push("bump");
 }
 
+// TERREMOTO: a pancada da aterrissagem derruba inimigos no chão por perto (quake() do jogo 1)
+function terremoto(J) {
+  const P = J.P;
+  J.tremor = 14; J.ev.push("terremoto");
+  for (const e of J.ents) if (e.active && !e.dead && e.onGround && Math.abs(e.x - P.x) < 130 && Math.abs(e.y + e.h - P.y - P.h) < 48) {
+    e.dead = 40; e.flip = true; e.vy = -4; addPontos(J, 200);
+  }
+}
+
 function hurt(J) {
   const P = J.P;
   if (P.inv > 0) return;
-  if (P.power) { P.power = false; P.inv = 100; J.ev.push("dano"); }
+  if (P.power) { P.power = false; P.sup = 0; P.inv = 100; J.ev.push("dano"); }
   else die(J, false);
 }
 function die(J, pit) {
   if (J.estado !== "jogando") return;
   const P = J.P;
-  J.estado = "morrendo"; J.estadoT = TEMPO_MORRER; P.vy = pit ? 0 : -5; P.vx = 0; P.power = false; P.pit = pit; P.estado = "morto";
+  J.estado = "morrendo"; J.estadoT = TEMPO_MORRER; P.vy = pit ? 0 : -5; P.vx = 0; P.power = false; P.sup = 0; P.pit = pit; P.estado = "morto";
   J.ev.push("morte");
 }
 
@@ -311,7 +330,8 @@ function updItems(J) {
       else { it.vy = Math.min(5, it.vy + .4); if (moveX(f, it, it.vx)) it.vx = -it.vx; moveY(f, it, it.vy); if (it.y > f.rows * TS) it.gone = true; }
       if (overlap(P, it)) {
         it.gone = true;
-        if (P.power) { addPontos(J, 1000); J.ev.push("super"); } // jogo 1: ativa o super poder (etapa 7)
+        if (P.sup > 0) { P.sup = SUPER_TIME; addPontos(J, 1000); J.ev.push("super"); }
+        else if (P.power) { P.sup = SUPER_TIME; addPontos(J, 1000); J.ev.push("super"); J.ev.push("novoSuper"); }
         else { P.power = true; addPontos(J, 500); J.ev.push("pernil"); }
       }
     }
@@ -323,6 +343,9 @@ function colide(J, input) {
   const P = J.P;
   for (const e of J.ents) {
     if (e.dead || !e.active || !overlap(P, e)) continue;
+    if (P.sup > 0 && P.nome === "PAÇOCA") { // TURBO atropela
+      e.dead = 40; e.flip = true; e.vy = -4; e.vx = P.vx; addPontos(J, 200); J.ev.push("pisao"); continue;
+    }
     if (P.vy > 0 && (P.prevB <= e.y + 6 || P.y + P.h <= e.y + e.h / 2 + 3)) { // pisão
       e.dead = 30; e.flip = false; J.combo++; addPontos(J, 100 * Math.min(8, 1 << (J.combo - 1)));
       P.vy = input.j ? -6.5 : -4; P.y = e.y - P.h; J.ev.push("pisao");
@@ -334,6 +357,7 @@ function colide(J, input) {
 export function passoJogo(J, input) {
   const { F, P } = J;
   J.ev = [];
+  if (J.tremor > 0) J.tremor--;
   if (J.estadoT > 0) J.estadoT--;
   for (const k in J.bumps) if (--J.bumps[k] <= 0) delete J.bumps[k];
   if (J.estado === "jogando") {
@@ -343,6 +367,8 @@ export function passoJogo(J, input) {
     passoJogador(P, F, input, J.plats);
     if (P.bateu) { const cc = Math.floor((P.x + P.w / 2) / TS); bump(J, P.bateu.hits.includes(cc) ? cc : P.bateu.hits[0], P.bateu.r); }
     if (P.onGround) J.combo = 0;
+    if (P.caida) terremoto(J);
+    if (P.fimSup) J.ev.push("fimSuper");
     if (P.inv > 0) P.inv--;
     if (P.estado === "morto") die(J, true); // buraco
     if (J.estado === "jogando") { updItems(J); colide(J, input); }
