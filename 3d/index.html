@@ -97,7 +97,7 @@
 <div id="chefe"></div>
 <div id="msg"></div>
 <div id="menu" aria-live="polite"></div>
-<div id="ajuda">↑ FRENTE · ↓ TRÁS · ESPAÇO PULA · F TELA CHEIA</div>
+<div id="ajuda">↑ FRENTE · ↓ TRÁS · ESPAÇO PULA · F TELA CHEIA · M SOM</div>
 <a id="voltar" href="../">◀ VOLTAR AO CLÁSSICO</a>
 <button id="bFull" hidden aria-label="Tela cheia">TELA CHEIA</button>
 <div id="fsHelp" hidden role="dialog" aria-label="Como jogar em tela cheia"><div class="box">
@@ -121,6 +121,7 @@ import * as THREE from "three";
 import { LEVELS, parseLevel, criaJogo, passoJogo, proximaTentativa, posicao3D, TS, SUPER_TIME,
   SAVE_KEY, MODOS, ORDEM_CAES, INFO_CAES, carregaSave, serializaSave, liberaTodos, avancaCodigo, navCao, navModo, fimDeFase, FASES_PRONTAS } from "./logica.js";
 import { montaCenario, montaCaramelo } from "./cenario.js";
+import { audioOn, alternaMudo, tone, SFX, musTick, musicaPara, tocaEvento } from "./audio.js";
 import { alvoCamera, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
 
 // ================= PALETA (a mesma do jogo 1) =================
@@ -515,7 +516,7 @@ function comeca(){carregaFase(0);J=criaJogo(F,nomeCao(),{diff:G.diff});entraCart
 function aoConcluir(){
   const r=fimDeFase(G.fase,nomeCao(),G.diff,G.lib);
   if(r.proxima!==undefined){const a=J;carregaFase(r.proxima);J=criaJogo(F,nomeCao(),{vidas:a.vidas,pontos:a.pontos,ossos:a.ossos,lifeMark:a.lifeMark,diff:G.diff});entraCartao();}
-  else{G.novoCao=r.novoCao;if(r.novoCao>=0)salva();G.final={pontos:J.pontos,ossos:J.ossos};G.estado="win";}
+  else{G.novoCao=r.novoCao;if(r.novoCao>=0)salva();G.final={pontos:J.pontos,ossos:J.ossos};G.estado="win";SFX.life();}
 }
 
 // ================= ENTRADA =================
@@ -525,32 +526,33 @@ const MAPA={ArrowLeft:"esq",KeyA:"esq",ArrowRight:"dir",KeyD:"dir",ArrowUp:"cima
 // Ações dos menus (teclado, botões de toque e toque nos itens): esq dir cima baixo ok voltar pausa
 function acao(a){
   const e=G.estado;
-  if(e==="play"){if(a==="pausa")G.estado="pause";}
+  if(e==="play"){if(a==="pausa"){G.estado="pause";SFX.pause();}}
   else if(e==="title"){
     if(a==="esq"||a==="dir"){ // código secreto: ← ← → → ← → ← → libera todos os cães
       const r=avancaCodigo(G.code,a==="esq"?"L":"R");G.code=r.code;
-      if(r.ok){const n=liberaTodos(G.lib);if(n)salva();G.secretT=2.5;G.secretMsg=n?"TODOS OS CÃES LIBERADOS!":"JÁ ESTÁ TUDO LIBERADO";}}
-    else if(a==="ok")G.estado="select";}
+      if(r.ok){const n=liberaTodos(G.lib);if(n)salva();G.secretT=2.5;G.secretMsg=n?"TODOS OS CÃES LIBERADOS!":"JÁ ESTÁ TUDO LIBERADO";SFX.life();}}
+    else if(a==="ok"){SFX.bark();G.estado="select";}}
   else if(e==="select"){
-    if(a==="voltar")G.estado="title";
-    else if(a==="ok"){if(G.lib[G.cao])G.estado="mode";}
-    else if(MAPA_NAV.includes(a)){G.cao=navCao(G.cao,a);trocaCao();}}
+    if(a==="voltar"){G.estado="title";tone(520,330,.08);}
+    else if(a==="ok"){if(G.lib[G.cao]){SFX.bark();G.estado="mode";}else tone(160,120,.15,"square",.08);}
+    else if(MAPA_NAV.includes(a)){G.cao=navCao(G.cao,a);trocaCao();tone(660,660,.05);}}
   else if(e==="mode"){
-    if(a==="voltar")G.estado="select";
-    else if(a==="ok")comeca();
-    else if(MAPA_NAV.includes(a))G.diff=navModo(G.diff,a);}
+    if(a==="voltar"){G.estado="select";tone(520,330,.08);}
+    else if(a==="ok"){SFX.bark();comeca();}
+    else if(MAPA_NAV.includes(a)){G.diff=navModo(G.diff,a);tone(660,660,.05);}}
   else if(e==="pause"){
-    if(MAPA_NAV.includes(a))G.pausaSel=1-G.pausaSel;
-    else if(a==="ok"){if(G.pausaSel===0){G.estado="play";acum=0;}else voltaTitulo();}}
+    if(MAPA_NAV.includes(a)){G.pausaSel=1-G.pausaSel;tone(660,660,.05);}
+    else if(a==="ok"){SFX.pause();if(G.pausaSel===0){G.estado="play";acum=0;}else voltaTitulo();}}
   else if(e==="over"){if(a==="ok")comeca();}
   else if(e==="win"){if(a==="ok")voltaTitulo();}
 }
 const MAPA_NAV=["esq","dir","cima","baixo"];
 addEventListener("keydown",e=>{
-  teclas[e.code]=true;
+  audioOn();teclas[e.code]=true;
   if(e.code.startsWith("Arrow")||e.code==="Space"||e.code==="Backspace")e.preventDefault();
   if(e.repeat)return;
   if(e.code==="KeyF"){alternaTela();return;}
+  if(e.code==="KeyM"){alternaMudo();return;} // M: liga/desliga som e música
   if(G.estado==="play"){if(e.code==="Enter"||e.code==="NumpadEnter"||e.code==="Escape")acao("pausa");}
   else if(MAPA[e.code])acao(MAPA[e.code]);});
 addEventListener("keyup",e=>{teclas[e.code]=false;});
@@ -571,6 +573,8 @@ ligaBotao("bR",()=>{toque.r=true;acao("dir");},()=>toque.r=false);
 ligaBotao("bJ",()=>{toque.j=true;acao("ok");},()=>toque.j=false);
 ligaBotao("bS",()=>acao(G.estado==="play"?"pausa":"ok"));
 ligaBotao("bF",()=>{});document.getElementById("bF").addEventListener("click",()=>alternaTela());
+// O áudio do navegador só começa depois de um toque ou tecla do jogador
+addEventListener("pointerdown",audioOn,{capture:true});
 // Sem zoom dentro do jogo: bloqueia pinça, gestos do Safari e toque duplo
 document.addEventListener("touchmove",e=>{if(e.touches.length>1||e.scale&&e.scale!==1)e.preventDefault();},{passive:false});
 document.addEventListener("touchstart",e=>{if(e.touches.length>1&&!e.target.closest(".btn"))e.preventDefault();},{passive:false});
@@ -606,7 +610,7 @@ const MENUS={
     <div class="painel">${ehToque?`<div>◀ ANDA PARA TRÁS · ▶ PARA FRENTE</div><div>PULO PULA · START PAUSA</div>`
       :`<div>↑/W FRENTE · ↓/S TRÁS</div><div>ESPAÇO PULA · ENTER/ESC PAUSA</div>`}<div class="y c">PULE NOS GATOS!</div></div>
     ${G.secretT>0?`<div class="painel y c">${tx(G.secretMsg)}</div>`:`<div class="c pisca">${ehToque?"TOQUE EM START":"APERTE ENTER"}</div>`}
-    <div class="b c peq">${ehToque?"":"F: TELA CHEIA"}</div>`,
+    <div class="b c peq">${ehToque?"":"F: TELA CHEIA · M: SOM E MÚSICA"}</div>`,
   select:()=>{const n=nomeCao(),c=INFO_CAES[n],bloq=!G.lib[G.cao];
     const cartas=ORDEM_CAES.map((m,i)=>`<button class="carta ${i===G.cao?"sel":""}" data-cao="${i}" aria-label="${tx(m)}">${avatar(INFO_CAES[m].cores,!G.lib[i])}</button>`).join("");
     const info=bloq?`<div class="grande c">???</div><div class="c">VENÇA O JOGO NO MODO</div><div class="c ${G.cao===6?"r":"y"}">${tx(MODOS[G.cao-3][0])}</div><div class="c">PARA LIBERAR</div>`
@@ -651,8 +655,8 @@ function desenhaMenu(){
 elMenu.addEventListener("pointerdown",ev=>{
   ev.preventDefault();
   const t=ev.target.closest("[data-cao],[data-modo],[data-p],[data-a]");
-  if(t&&t.dataset.cao!==undefined){const i=+t.dataset.cao;if(G.cao===i)acao("ok");else{G.cao=i;trocaCao();}}
-  else if(t&&t.dataset.modo!==undefined){const i=+t.dataset.modo;if(G.diff===i)acao("ok");else G.diff=i;}
+  if(t&&t.dataset.cao!==undefined){const i=+t.dataset.cao;if(G.cao===i)acao("ok");else{G.cao=i;trocaCao();tone(660,660,.05);}}
+  else if(t&&t.dataset.modo!==undefined){const i=+t.dataset.modo;if(G.diff===i)acao("ok");else{G.diff=i;tone(660,660,.05);}}
   else if(t&&t.dataset.p!==undefined){G.pausaSel=+t.dataset.p;acao("ok");}
   else if(t)acao(t.dataset.a);
   else if(["title","over","win"].includes(G.estado))acao("ok");});
@@ -684,7 +688,9 @@ function atualiza(dt){
     while(acum>=PASSO){
       acum-=PASSO;
       passoJogo(J,leInput());
+      if(J.P.sup>0&&J.P.sup<120&&J.P.sup%30===0)tone(880,880,.04,"square",.04); // aviso de que o super poder está acabando
       for(const ev of J.ev){
+        tocaEvento(ev);
         if(AVISOS[ev]){aviso=AVISOS[ev];avisoT=1.2;}
         if(ev==="novoSuper"){aviso="SUPER "+supNome()+"!";avisoT=1.6;}
         else if(ev==="fimSuper"){aviso="FIM DO "+supNome();avisoT=1.2;}
@@ -729,6 +735,7 @@ function atualiza(dt){
   desenhaMenu();
 }
 
+setInterval(()=>musTick(musicaPara(G.estado,J.estado,LEVELS[G.fase].theme,!!LEVELS[G.fase].boss,J.desmorona.on),G.estado==="pause"),30);
 monta(0,coresCao());J=criaJogo(F,nomeCao(),{diff:G.diff});
 // atalho de teste: ?fase=2, 3 ou 4 abre direto no Parque, na Cidade ou no chefão
 {const qf=Number(new URLSearchParams(location.search).get("fase"));

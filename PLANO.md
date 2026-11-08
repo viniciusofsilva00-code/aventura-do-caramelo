@@ -54,7 +54,7 @@ Quem já joga o jogo 1, no celular (toque e modo app) e no computador (teclado).
 - [x] 8. Cães liberáveis: Floquinho, Trovão e Nevasca, com os poderes.
 - [x] 9. Parafuso: chão que se desfaz, pedras, tela avermelhada e aspiradores aliados.
 - [x] 10. Chefão MECA-BIGODE em 3D.
-- [ ] 11. Músicas e efeitos sonoros (portados do jogo 1) e README atualizado.
+- [x] 11. Músicas e efeitos sonoros (portados do jogo 1) e README atualizado.
 
 ## Decisões tomadas (com o porquê, 1 linha cada)
 - Corredor 3D, não mundo aberto: mantém as fases e regras "exatamente como são".

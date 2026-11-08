@@ -60,3 +60,32 @@ O primeiro pernil, que sai dos blocos, muda o cão para a segunda forma e aguent
 Um único `index.html` com HTML, CSS e JavaScript puro em `<canvas>`, sem bibliotecas. A altura interna é de 240 pixels e a largura acompanha a janela (de 256 a 480). Sprites desenhados em código; efeitos e músicas chiptune (menu, uma por fase, chefão e vitória) gerados com Web Audio a partir de partituras no próprio script (`SONGS`).
 
 Para adicionar uma fase, acrescente um objeto `{name, sub, theme, time, map}` ao array `LEVELS`. A legenda dos tiles está no topo do script.
+
+## Jogo 3D (`/3d/`)
+
+O mesmo jogo em 3D, em terceira pessoa: a câmera fica atrás e um pouco acima do cão, que corre por um corredor de blocos coloridos (estilo low-poly) com cenário em volta. As regras são as do jogo 2D: mesmas fases (Quintal, Parque, Cidade e o chefão MECA-BIGODE), cães, modos, super poderes, física, pontos e vidas, e as mesmas músicas e efeitos sonoros. Os cães liberados ficam salvos numa chave própria do navegador, separada do jogo 2D.
+
+**Jogar:** o mesmo link do jogo 2D com `/3d/` no final (ou o botão "JOGAR 3D" no jogo clássico do jogo clássico). Dentro do 3D, "Voltar ao clássico" leva de volta.
+
+### Controles do 3D
+
+- ↑ ou W: andar para a frente · ↓ ou S: andar para trás (a câmera continua olhando para a frente)
+- Espaço: pular (segurar pula mais alto)
+- Enter ou Esc: pausar · Esc ou Backspace: voltar nos menus
+- F: tela cheia · M: liga e desliga som e música (o áudio só começa depois do primeiro toque ou tecla)
+- No celular: botões na tela (◀ ▶, PULO, START e TELA)
+
+### Chefão MECA-BIGODE
+
+Pule 5 vezes na cabeça dele. Ele anda atrás do cão (mais rápido a cada golpe), salta a cada 2,5 s e atira raios; encostar de lado ou ser atingido machuca. A barra CHEFE no canto da tela mostra a vida que resta. Os modos não mudam o chefão. Só o Parafuso chega até ele: com os outros cães o jogo termina na Cidade, como no jogo 2D.
+
+### Como rodar e testar o 3D
+
+```
+python3 -m http.server 8000     # na raiz do repositório; abra http://localhost:8000/3d/
+cd 3d && node --test            # testes da lógica (sem dependências)
+```
+
+O 3D usa Three.js por CDN (precisa de internet). Atalho de teste: `/3d/?fase=2`, `?fase=3` ou `?fase=4` abre direto no Parque, na Cidade ou no chefão.
+
+Arquivos: `3d/logica.js` (toda a regra, testável no Node), `3d/camera.js`, `3d/cenario.js` (cenário e modelo do cão), `3d/audio.js` (som e músicas chiptune, copiados do jogo 2D) e `3d/index.html` (desenho, HUD, menus e toque).

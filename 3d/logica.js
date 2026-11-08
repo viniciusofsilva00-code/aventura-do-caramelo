@@ -164,7 +164,7 @@ export function passoJogador(P, f, input, plats = []) {
   if (P.estado !== "jogando") return P;
   if (P.ride) { moveX(f, P, P.ride.dx); P.y += P.ride.dy; } // carona na plataforma
   const C = P.cao, inp = input, edge = inp.j && !P.jPrev, sp = P.sup > 0, nome = P.nome, turbo = sp && nome === "PAÇOCA";
-  P.jPrev = !!inp.j; P.fimSup = false; P.caida = 0; P.pulouAr = false;
+  P.jPrev = !!inp.j; P.fimSup = false; P.caida = 0; P.pulouAr = false; P.pulou = false;
   const ax = (P.onGround ? .15 : .1) * (turbo ? 2 : 1), MAXV = turbo ? 3.8 : C.max;
   if (inp.l && !inp.r) { P.vx -= P.vx > 0 ? .3 : ax; P.face = -1; }
   else if (inp.r && !inp.l) { P.vx += P.vx < 0 ? .3 : ax; P.face = 1; }
@@ -173,7 +173,7 @@ export function passoJogador(P, f, input, plats = []) {
   if (edge) P.jbuf = 6; else if (P.jbuf > 0) P.jbuf--;           // buffer de pulo: 6 quadros
   if (P.onGround) P.coyote = 6; else if (P.coyote > 0) P.coyote--; // coyote time: 6 quadros
   if (P.onGround) P.airJ = 2;
-  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -(sp && nome === "PIPOCA" ? 8.2 : C.jump); P.jbuf = 0; P.coyote = 0; P.ride = null; }
+  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -(sp && nome === "PIPOCA" ? 8.2 : C.jump); P.jbuf = 0; P.coyote = 0; P.ride = null; P.pulou = true; }
   else if (sp && nome === "FLOQUINHO" && edge && !P.onGround && P.airJ > 0) { // PULO TRIPLO: mais dois pulos no ar
     P.airJ--; P.vy = -C.jump * .95; P.jbuf = 0; P.pulouAr = true;
   }
@@ -313,7 +313,9 @@ function desmoronaStep(J) {
   const c = Math.floor(D.x / TS);
   while (D.col < c && D.col < f.cols) {
     const cc = D.col++; if (cc < 0) continue;
-    for (let r = 0; r < f.rows; r++) f.grid[r][cc] = ".";
+    let algum = false;
+    for (let r = 0; r < f.rows; r++) { if (f.grid[r][cc] !== ".") algum = true; f.grid[r][cc] = "."; }
+    if (algum && cc % 2 === 0) J.ev.push("desmorona");
     J.plats = J.plats.filter(m => m.x0 + m.w > (cc + 1) * TS);
   }
 }
@@ -466,6 +468,7 @@ export function passoJogo(J, input) {
     updPlats(J);
     updEnts(J);
     passoJogador(P, F, input, J.plats);
+    if (P.pulou) J.ev.push("pulo");
     if (P.pulouAr) J.ev.push("puloTriplo");
     if (P.sup > 0 && P.nome === "TROVÃO" && --P.barkT <= 0) { // LATIDO SÔNICO: onda automática para a frente
       P.barkT = 40; J.items.push({ t: "wave", x: P.x + (P.face > 0 ? P.w : -8), y: P.y - 2, w: 8, h: 16, vx: 4 * P.face, life: 45 }); J.ev.push("latido");
@@ -489,7 +492,7 @@ export function passoJogo(J, input) {
   } else if (J.estado === "venceu") {
     const h = P.house;
     if (h) { if (P.x < h.x + 10) P.x += .8; if (P.x > h.x + 10) P.x -= .8; P.hidden = J.estadoT < 30; }
-    if (J.tempo > 0) { if (J.estadoT <= 0) { const d = Math.min(3, J.tempo); J.tempo -= d; addPontos(J, 10 * d); } }
+    if (J.tempo > 0) { if (J.estadoT <= 0) { const d = Math.min(3, J.tempo); J.tempo -= d; addPontos(J, 10 * d); if (J.tempo % 9 === 0) J.ev.push("tique"); } }
     else if (J.estadoT <= -50) J.estado = "concluida";
     if (J.tempo <= 0 && J.estadoT > -60) J.estadoT--;
   }

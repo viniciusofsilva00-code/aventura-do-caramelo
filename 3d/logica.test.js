@@ -1185,3 +1185,28 @@ test("Parafuso também luta contra o chefe (pisão normal) e as 4 fases estão p
   assert.equal(L.ultimaFase("PARAFUSO"), 3);
   assert.equal(L.ultimaFase("CARAMELO"), 2); // os outros cães acabam na Cidade (o chefão é do Parafuso)
 });
+
+// ---------- etapa 11: eventos de som que faltavam (pulo, tique do tempo, chão desmoronando) ----------
+test("evento pulo: só no pulo do chão (o pulo duplo e a queda não contam)", () => {
+  const J = jogo(["S....", "#####"]);
+  passos(J, NADA, 10);
+  passoJogo(J, SOBE);
+  assert.ok(J.ev.includes("pulo"));
+  passoJogo(J, SOBE);
+  assert.equal(J.ev.includes("pulo"), false);
+});
+
+test("evento tique: o tempo restante vira pontos e toca a cada 9 s (jogo 1: time % 9 === 0)", () => {
+  const J = jogo(["S....H..", "########"]);
+  J.tempo = 30;
+  let tiques = 0;
+  for (let i = 0; i < 400; i++) { passoJogo(J, { l: false, r: true, j: false }); if (J.ev.includes("tique")) { tiques++; assert.equal(J.tempo % 9, 0); } }
+  assert.ok(tiques >= 2, `tiques=${tiques}`);
+});
+
+test("evento desmorona: a onda do Parafuso derruba coluna de chão (colunas pares)", () => {
+  const J = jogoCao(["S...........", "#############"], "PARAFUSO");
+  let ev = false;
+  for (let i = 0; i < 300 && !ev; i++) { passoJogo(J, NADA); ev = J.ev.includes("desmorona"); }
+  assert.ok(ev);
+});
