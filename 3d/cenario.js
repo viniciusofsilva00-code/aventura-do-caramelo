@@ -250,7 +250,8 @@ export function montaCaramelo(scene,cores={pelo:"#f89838",escuro:"#a85820",claro
   const caixa=(w,h,d,m,x=0,y=0,z=0,pai)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);pai.add(b);return b;};
 
   const raiz=new THREE.Group();scene.add(raiz);   // posição e rumo
-  const corpo=new THREE.Group();corpo.position.y=.42;raiz.add(corpo); // inclina no pulo
+  const elast=new THREE.Group();raiz.add(elast);   // squash/stretch do pulo e do pouso (pivô nos pés)
+  const corpo=new THREE.Group();corpo.position.y=.42;elast.add(corpo); // inclina no pulo
 
   caixa(.62,.32,.34,pelo,0,0,0,corpo);
   caixa(.42,.06,.28,claro,.04,-.16,0,corpo);      // barriga
@@ -283,7 +284,9 @@ export function montaCaramelo(scene,cores={pelo:"#f89838",escuro:"#a85820",claro
     raiz,
     remove(){scene.remove(raiz);scene.remove(sombra);}, // troca de cão (escolha no menu)
     // p = posicao3D; pose = poseCao(...); rumo = rotação em y; chaoY = topo do chão abaixo (ou null)
-    atualiza(p,pose,rumo,chaoY){
+    // esq = {sx, sy}: escala do squash/stretch (largura e altura)
+    atualiza(p,pose,rumo,chaoY,esq){
+      if(esq)elast.scale.set(esq.sx,esq.sy,esq.sx);
       raiz.position.set(p.x,p.y,0);raiz.rotation.y=rumo;
       corpo.rotation.z=pose.inclina;
       pernas.forEach((pv,i)=>{pv.rotation.z=pose.pernas[i];});

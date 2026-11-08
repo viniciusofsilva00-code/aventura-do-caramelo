@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEVELS, parseLevel, criaJogador, passoJogador, moveY, posicao3D, TS, criaJogo, passoJogo, bump, proximaTentativa } from "./logica.js";
+import { LEVELS, parseLevel, criaJogador, passoJogador, FISICA, CAES, moveY, posicao3D, TS, criaJogo, passoJogo, bump, proximaTentativa } from "./logica.js";
 
 test("tem as 4 fases do jogo 1 com os mesmos nomes", () => {
   assert.deepEqual(LEVELS.map(l => l.name), ["QUINTAL", "PARQUE", "CIDADE", "MECA-BIGODE"]);
@@ -138,21 +138,96 @@ test("pulo em jogo: bater a cabeça corta a subida", () => {
   assert.equal(minY, 2 * TS, "nunca entra no bloco");
 });
 
-test("pulo: trajetória igual à do jogo 1 (gravidade já no quadro do pulo)", () => {
-  const f = mini(["....", "....", "....", "....", "....", "....", "S...", "####"]);
-  for (const segura of [true, false]) {
-    const P = criaJogador(f);
-    roda(P, f, NADA, 10);
-    // referência: updPlayer do jogo 1 (vy = -jump; depois vy += (vy<0 && segurando) ? hold : .8)
-    let y = P.y, vy = -P.cao.jump;
-    const esperado = [];
-    const y0 = y;
-    for (let i = 0; i < 60; i++) { vy += (vy < 0 && (segura || i === 0)) ? P.cao.hold : .8; if (vy > 6) vy = 6; y += vy; if (y >= y0) break; esperado.push(y); }
-    const obtido = [];
+// ---- física do pulo moderna (altura parecida com a do jogo 1, mas queda firme, apex hang e corte ao soltar) ----
+const FUNDO = ["....", "....", "....", "....", "....", "....", "....", "....", "....", "....", "S...", "####"];
+// altura do pulo no jogo 1 (vy = -jump; vy += (vy<0 && segurando) ? hold : .8)
+const alturaJogo1 = (jump, hold) => { let y = 0, vy = -jump, min = 0; for (let i = 0; i < 200; i++) { vy += vy < 0 ? hold : .8; if (vy > 6) vy = 6; y += vy; min = Math.min(min, y); if (y >= 0) break; } return -min; };
+// pula e devolve {alt, sobe, desce, vyMax} (solta o botão no quadro `solta`)
+const pulaMede = (cao, solta = 999) => {
+  const f = mini(FUNDO), P = criaJogador(f, cao);
+  roda(P, f, NADA, 10);
+  const y0 = P.y; let min = y0, sobe = 0, desce = 0, vyMax = 0;
+  for (let i = 0; i < 200; i++) {
+    passoJogador(P, f, { l: false, r: false, j: i < solta });
+    if (i > 0 && P.onGround) break;
+    if (P.y < min) { min = P.y; sobe = i + 1; }
+    vyMax = Math.max(vyMax, P.vy);
+  }
+  return { alt: y0 - min, sobe, desce: 0, vyMax };
+};
+
+test("pulo segurado: altura ≈ a do jogo 1 (±10%) para todos os cães", () => {
+  for (const [nome, c] of Object.entries(CAES)) {
+    const ref = alturaJogo1(c.jump, c.hold), { alt } = pulaMede(nome);
+    assert.ok(Math.abs(alt - ref) / ref <= .1, `${nome}: ${alt} vs ${ref}`);
+  }
+});
+
+test("pulo curto (solta o botão logo): bem mais baixo que o segurado, mas ainda sai do chão", () => {
+  const curto = pulaMede("CARAMELO", 2).alt, longo = pulaMede("CARAMELO").alt;
+  assert.ok(curto >= 8, `curto=${curto}`);
+  assert.ok(curto < longo * .4, `${curto} vs ${longo}`);
+});
+
+test("soltar o botão no meio da subida corta a subida na hora (vy limitado)", () => {
+  const f = mini(FUNDO), P = criaJogador(f);
+  roda(P, f, NADA, 10);
+  for (let i = 0; i < 4; i++) passoJogador(P, f, { l: false, r: false, j: true });
+  assert.ok(P.vy < -FISICA.corte * P.cao.jump, "ainda subindo rápido");
+  passoJogador(P, f, NADA);
+  assert.ok(P.vy >= -FISICA.corte * P.cao.jump, `vy=${P.vy}`);
+});
+
+test("queda mais firme que a subida: velocidade média descendo > subindo, e há velocidade máxima de queda", () => {
+  const f = mini(FUNDO), P = criaJogador(f);
+  roda(P, f, NADA, 10);
+  const y0 = P.y; let min = y0, quadroTopo = 0, n = 0, vyMax = 0;
+  for (; n < 200; n++) {
     passoJogador(P, f, { l: false, r: false, j: true });
-    obtido.push(P.y);
-    for (let i = 1; i < esperado.length; i++) { passoJogador(P, f, { l: false, r: false, j: segura }); obtido.push(P.y); }
-    assert.deepEqual(obtido, esperado, segura ? "segurando" : "soltando");
+    if (n > 0 && P.onGround) break;
+    if (P.y < min) { min = P.y; quadroTopo = n + 1; }
+    vyMax = Math.max(vyMax, P.vy);
+  }
+  const alt = y0 - min, desce = n + 1 - quadroTopo;
+  assert.ok(alt / desce > alt / quadroTopo * 1.3, `sobe ${quadroTopo} quadros, desce ${desce}`);
+  assert.ok(vyMax <= FISICA.vmax + 1e-9);
+  // queda longa chega na velocidade máxima e para nela
+  const g = mini(["S...", "....", "....", "....", "....", "....", "....", "....", "....", "....", "....", "####"]);
+  const Q = criaJogador(g); Q.onGround = false; Q.y = 0; let vm = 0;
+  for (let i = 0; i < 80 && !Q.onGround; i++) { passoJogador(Q, g, NADA); vm = Math.max(vm, Q.vy); }
+  assert.equal(vm, FISICA.vmax);
+});
+
+test("apex hang: perto do topo, segurando o pulo, a gravidade é menor", () => {
+  const f = mini(FUNDO);
+  const dvy = segura => {
+    const P = criaJogador(f); roda(P, f, NADA, 10);
+    passoJogador(P, f, { l: false, r: false, j: true });
+    while (P.vy < -.6) passoJogador(P, f, { l: false, r: false, j: true });
+    const v0 = P.vy; passoJogador(P, f, { l: false, r: false, j: segura });
+    return P.vy - v0;
+  };
+  assert.ok(dvy(true) < dvy(false) * .6, `${dvy(true)} vs ${dvy(false)}`);
+});
+
+test("controle no ar: acelera no ar quase como no chão", () => {
+  const f = mini(FUNDO);
+  const P = criaJogador(f); roda(P, f, NADA, 10);
+  P.onGround = false; P.vx = 0; P.y -= 40;
+  passoJogador(P, f, { l: false, r: true, j: false });
+  assert.ok(P.vx >= .13, `vx=${P.vx}`);
+});
+
+test("buracos das fases continuam passáveis: todos os cães cruzam 5 tiles correndo e pulando na borda", () => {
+  const f = mini(["S............", ".............", "####.....####"]); // buraco nas colunas 4 a 8
+  for (const nome of Object.keys(CAES)) {
+    const P = criaJogador(f, nome);
+    for (let i = 0; i < 400 && P.estado === "jogando"; i++) {
+      const naBorda = P.x + P.w >= 4 * TS - 3;
+      passoJogador(P, f, { l: false, r: true, j: naBorda && P.x < 9 * TS });
+      if (P.onGround && P.x > 9 * TS) break;
+    }
+    assert.equal(P.estado, "jogando", `${nome} caiu no buraco`);
   }
 });
 
@@ -395,7 +470,7 @@ test("chegar na casinha: vence e o tempo restante vira pontos (10 por s)", () =>
 });
 
 // ================= MENUS, SAVE, CÓDIGO SECRETO E MODOS (etapa 5) =================
-import { SAVE_KEY, MODOS, SECRETO, ORDEM_CAES, INFO_CAES, CAES, caesIniciais, carregaSave, serializaSave, libera, avancaCodigo, liberaTodos, navCao, navModo, ultimaFase, fimDeFase } from "./logica.js";
+import { SAVE_KEY, MODOS, SECRETO, ORDEM_CAES, INFO_CAES, caesIniciais, carregaSave, serializaSave, libera, avancaCodigo, liberaTodos, navCao, navModo, ultimaFase, fimDeFase } from "./logica.js";
 
 test("save usa a chave caramelo3d e 3 cães iniciais liberados", () => {
   assert.equal(SAVE_KEY, "caramelo3d");

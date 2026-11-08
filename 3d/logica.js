@@ -120,6 +120,11 @@ export const CAES = {
   PARAFUSO: { max: 2.3, jump: 6.3, hold: .28 },
 };
 
+// Física do pulo moderna (altura máxima ≈ a do jogo 1; trajetória própria). Em px e quadros de 1/60 s.
+// corte: ao soltar o botão subindo, vy fica limitado a -jump*corte (pulo variável nítido); sobe: gravidade subindo = hold*sobe;
+// apex hang: segurando o pulo com |vy| < hangV a gravidade é hold*hang; cai: gravidade da queda (mais firme que a subida); vmax: queda máxima
+export const FISICA = { corte: .6, sobe: 1, hangV: 1, hang: .5, cai: 1.1, vmax: 8, arAx: .14, arFreio: .04 };
+
 // solid() do jogo 1 (linha 460): fora das laterais é parede; acima/abaixo do mapa é vazio
 const solido = (f, c, r) => {
   if (c < 0 || c >= f.cols) return true;
@@ -153,7 +158,7 @@ export const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y
 export function criaJogador(f, cao = "CARAMELO") {
   const house = f.house ? { x: f.house.x * TS, y: (f.house.y + 1) * TS - 32, w: 32, h: 32 } : null;
   return { x: f.start.x * TS + 2, y: (f.start.y + 1) * TS - 14, w: 12, h: 14, vx: 0, vy: 0, face: 1,
-    onGround: false, coyote: 0, jbuf: 0, ride: null, jPrev: false, anim: 0, bateu: null, inv: 0, power: false, hidden: false, prevB: 0,
+    onGround: false, coyote: 0, jbuf: 0, ride: null, jPrev: false, pulando: false, anim: 0, bateu: null, inv: 0, power: false, hidden: false, prevB: 0,
     sup: 0, airJ: 0, barkT: 0, caida: 0, fimSup: false, // super poder (updPlayer do jogo 1)
     estado: "jogando", nome: CAES[cao] ? cao : "CARAMELO", cao: CAES[cao] || CAES.CARAMELO, house };
 }
@@ -165,28 +170,38 @@ export function passoJogador(P, f, input, plats = []) {
   if (P.ride) { moveX(f, P, P.ride.dx); P.y += P.ride.dy; } // carona na plataforma
   const C = P.cao, inp = input, edge = inp.j && !P.jPrev, sp = P.sup > 0, nome = P.nome, turbo = sp && nome === "PAÇOCA";
   P.jPrev = !!inp.j; P.fimSup = false; P.caida = 0; P.pulouAr = false; P.pulou = false;
-  const ax = (P.onGround ? .15 : .1) * (turbo ? 2 : 1), MAXV = turbo ? 3.8 : C.max;
+  const ax = (P.onGround ? .15 : FISICA.arAx) * (turbo ? 2 : 1), MAXV = turbo ? 3.8 : C.max;
   if (inp.l && !inp.r) { P.vx -= P.vx > 0 ? .3 : ax; P.face = -1; }
   else if (inp.r && !inp.l) { P.vx += P.vx < 0 ? .3 : ax; P.face = 1; }
   else if (P.onGround) { P.vx = Math.abs(P.vx) < .18 ? 0 : P.vx - Math.sign(P.vx) * .18; }
+  else if (P.vx) { P.vx = Math.abs(P.vx) < FISICA.arFreio ? 0 : P.vx - Math.sign(P.vx) * FISICA.arFreio; } // no ar sem direção: freia de leve
   P.vx = Math.max(-MAXV, Math.min(MAXV, P.vx));
   if (edge) P.jbuf = 6; else if (P.jbuf > 0) P.jbuf--;           // buffer de pulo: 6 quadros
   if (P.onGround) P.coyote = 6; else if (P.coyote > 0) P.coyote--; // coyote time: 6 quadros
   if (P.onGround) P.airJ = 2;
-  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -(sp && nome === "PIPOCA" ? 8.2 : C.jump); P.jbuf = 0; P.coyote = 0; P.ride = null; P.pulou = true; }
+  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -(sp && nome === "PIPOCA" ? 8.2 : C.jump); P.jbuf = 0; P.coyote = 0; P.ride = null; P.pulou = true; P.pulando = true; }
   else if (sp && nome === "FLOQUINHO" && edge && !P.onGround && P.airJ > 0) { // PULO TRIPLO: mais dois pulos no ar
-    P.airJ--; P.vy = -C.jump * .95; P.jbuf = 0; P.pulouAr = true;
+    P.airJ--; P.vy = -C.jump * .95; P.jbuf = 0; P.pulouAr = true; P.pulando = true;
   }
   if (sp && nome === "CARAMELO" && inp.j && !P.onGround) { // VOO: segurar o pulo no ar sustenta e sobe
     P.vy = P.vy < -2.4 ? P.vy + C.hold : Math.max(-2.4, P.vy - .45);
     if (P.y < -20) { P.y = -20; P.vy = Math.max(P.vy, 0); }
-  } else { P.vy += (P.vy < 0 && inp.j) ? C.hold : .8; if (P.vy > 6) P.vy = 6; }
+  } else {
+    const corte = -C.jump * FISICA.corte;
+    if (P.pulando && !inp.j && P.vy < corte) P.vy = corte; // soltou subindo: corta a subida
+    let g = FISICA.cai;
+    if (P.pulando && inp.j && Math.abs(P.vy) < FISICA.hangV) g = C.hold * FISICA.hang; // apex hang
+    else if (P.vy < 0 && inp.j) g = C.hold * FISICA.sobe;
+    P.vy = Math.min(FISICA.vmax, P.vy + g);
+  }
+  if (P.vy > FISICA.hangV) P.pulando = false; // passou do topo (e do hang)
   const fallV = P.vy, noAr = !P.onGround;
   P.prevB = P.y + P.h;
   if (moveX(f, P, P.vx)) P.vx = 0;
   P.onGround = false;
   P.bateu = moveY(f, P, P.vy);
   P.ride = null;
+  if (P.onGround) P.pulando = false;
   if (P.vy >= 0) for (const m of plats) { // pousa em cima da plataforma (só descendo)
     if (P.x + P.w > m.x + 1 && P.x < m.x + m.w - 1 && P.prevB <= m.y + Math.abs(m.dy) + 2 && P.y + P.h >= m.y) { P.y = m.y - P.h; P.vy = 0; P.onGround = true; P.ride = m; break; }
   }
