@@ -1,4 +1,4 @@
-// Cenário em volta do corredor (estilo low-poly colorido) e o focinho/patas do cão em 1ª pessoa.
+// Cenário em volta do corredor (estilo low-poly colorido) e o modelo do Caramelo em 3ª pessoa.
 import * as THREE from "three";
 
 // Ruído simples e determinístico (mesma fase = mesmo cenário)
@@ -169,51 +169,53 @@ export function montaCenario(scene,F){
   return {segue(x){ceu.position.x=x;astro.position.x=astroX0+x-meio;if(estrelas)estrelas.position.x=x-meio;}};
 }
 
-// ================= FOCINHO, ORELHAS E PATAS (presos à câmera) =================
-export function montaCao(camera,cores={pelo:"#f89838",escuro:"#a85820",claro:"#e8b888"}){
-  const pelo=lambert(cores.pelo),escuro=lambert(cores.escuro),claro=lambert(cores.claro);
-  const g=new THREE.Group();camera.add(g);
+// ================= CARAMELO (modelo low-poly visível, 3ª pessoa) =================
+// Olha para +x, pés em y=0; cabe na caixa de colisão do jogo 1 (12x14 px ≈ .75 x .875 tile).
+export function montaCaramelo(scene,cores={pelo:"#f89838",escuro:"#a85820",claro:"#e8b888"}){
+  const pelo=lambert(cores.pelo),escuro=lambert(cores.escuro),claro=lambert(cores.claro),preto=lambert("#0b0b1a");
+  const caixa=(w,h,d,m,x=0,y=0,z=0,pai)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);pai.add(b);return b;};
 
-  // focinho: "pão" arredondado saindo de baixo da tela, ponta mais clara e nariz preto brilhante
-  const focinho=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),pelo);
-  focinho.scale.set(.085,.06,.2);focinho.position.set(0,-.2,-.3);focinho.rotation.x=-.12;g.add(focinho);
-  const ponta=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),claro);
-  ponta.scale.set(.07,.045,.07);ponta.position.set(0,-.205,-.45);g.add(ponta);
-  const nariz=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshPhongMaterial({color:0x111111,shininess:90,specular:0x666666,flatShading:true}));
-  nariz.scale.set(.035,.022,.022);nariz.position.set(0,-.165,-.5);g.add(nariz);
-  const brilho=new THREE.Mesh(new THREE.SphereGeometry(.006,6,4),new THREE.MeshBasicMaterial({color:0xffffff}));
-  brilho.position.set(-.012,-.152,-.515);g.add(brilho);
-  for(const s of[-1,1]){ // bochechas
-    const b=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),pelo);b.scale.set(.07,.05,.12);b.position.set(s*.07,-.23,-.26);g.add(b);
-  }
+  const raiz=new THREE.Group();scene.add(raiz);   // posição e rumo
+  const corpo=new THREE.Group();corpo.position.y=.42;raiz.add(corpo); // inclina no pulo
 
-  // orelhas caídas nos cantos de cima
-  const orelhas=[-1,1].map(s=>{
-    const piv=new THREE.Group();piv.position.set(s*.34,.27,-.34);g.add(piv);
-    const o=new THREE.Mesh(new THREE.IcosahedronGeometry(1,0),escuro);o.scale.set(.035,.08,.02);o.position.set(s*.01,-.05,0);o.rotation.z=s*.35;piv.add(o);
+  caixa(.62,.32,.34,pelo,0,0,0,corpo);
+  caixa(.42,.06,.28,claro,.04,-.16,0,corpo);      // barriga
+  caixa(.22,.04,.3,escuro,-.12,.17,0,corpo);      // mancha no lombo
+
+  const cabeca=new THREE.Group();cabeca.position.set(.36,.24,0);corpo.add(cabeca);
+  caixa(.3,.28,.3,pelo,0,0,0,cabeca);
+  caixa(.16,.13,.18,claro,.2,-.06,0,cabeca);      // focinho
+  caixa(.05,.05,.08,preto,.29,-.01,0,cabeca);     // nariz
+  for(const z of[-.08,.08])caixa(.02,.05,.05,preto,.151,.05,z,cabeca); // olhos
+  for(const s of[-1,1]){const o=caixa(.08,.17,.07,escuro,-.04,.06,s*.17,cabeca);o.rotation.x=s*.5;} // orelhas caídas
+
+  // pernas: pivô no quadril; ordem [frente esq, frente dir, trás esq, trás dir] (a mesma de poseCao)
+  const pernas=[[.2,-.1],[.2,.1],[-.2,-.1],[-.2,.1]].map(([x,z])=>{
+    const piv=new THREE.Group();piv.position.set(x,-.12,z);corpo.add(piv);
+    caixa(.1,.28,.1,pelo,0,-.14,0,piv);
+    caixa(.12,.05,.13,claro,.02,-.28,0,piv);
     return piv;
   });
 
-  // patas com almofadinhas
-  const patas=[-1,1].map(s=>{
-    const p=new THREE.Group();
-    const pe=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),pelo);pe.scale.set(.05,.035,.075);p.add(pe);
-    for(const dx of[-.022,0,.022]){const d=new THREE.Mesh(new THREE.SphereGeometry(.012,6,4),claro);d.position.set(dx,-.012,-.06);p.add(d);}
-    p.position.set(s*.17,-.3,-.38);g.add(p);return p;
-  });
+  const rabo=new THREE.Group();rabo.position.set(-.3,.1,0);corpo.add(rabo);
+  const r=caixa(.07,.26,.07,pelo,0,.12,0,rabo);r.rotation.z=.5;
+  caixa(.07,.07,.07,claro,-.06,.24,0,rabo);       // pontinha clara
 
-  let t=0;
+  // sombra redonda no chão (ajuda a mirar o pisão)
+  const sombra=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));
+  sombra.rotation.x=-Math.PI/2;scene.add(sombra);
+
   return {
-    // andando: 0..1 (velocidade relativa); noAr: true durante o pulo
-    anima(dt,andando,noAr){
-      t+=dt*(6+andando*8);
-      patas.forEach((p,i)=>{
-        const fase=t+i*Math.PI;
-        p.position.z=-.38+(noAr?-.04:Math.sin(fase)*.06*andando);
-        p.position.y=-.3+(noAr?.03:Math.max(0,Math.cos(fase))*.03*andando);
-      });
-      orelhas.forEach((o,i)=>{o.rotation.z=(i?-1:1)*(noAr?-.35:Math.sin(t*.5+i)*.08*andando);});
-      g.position.y=noAr?0:Math.sin(t*2)*.006*andando;
+    raiz,
+    // p = posicao3D; pose = poseCao(...); rumo = rotação em y; chaoY = topo do chão abaixo (ou null)
+    atualiza(p,pose,rumo,chaoY){
+      raiz.position.set(p.x,p.y,0);raiz.rotation.y=rumo;
+      corpo.rotation.z=pose.inclina;
+      pernas.forEach((pv,i)=>{pv.rotation.z=pose.pernas[i];});
+      rabo.rotation.x=pose.rabo;
+      sombra.visible=chaoY!==null&&p.y>=chaoY-.05;
+      if(sombra.visible){const h=p.y-chaoY,k=Math.max(.35,1-h*.15);
+        sombra.position.set(p.x,chaoY+.01,0);sombra.scale.setScalar(k);sombra.material.opacity=.35*k;}
     }
   };
 }

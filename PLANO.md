@@ -45,7 +45,7 @@ Quem já joga o jogo 1, no celular (toque e modo app) e no computador (teclado).
 ## Etapas
 - [x] 1. Esqueleto `/3d/`: Three.js carregando, corredor do Quintal renderizado em cubos, câmera em 1ª pessoa andando com teclado (sem física ainda). Pronto: dá pra "passear" pela fase.
 - [x] 2. `logica.js` com física e colisão (testes): gravidade, pulo segurado, colisão com chão e blocos, queda = morte. Pronto: dá pra jogar a fase de ponta a ponta até a casinha.
-- [ ] 3. Câmera em 3ª pessoa: modelo low-poly do cão (corre, pula, cai), câmera atrás e acima seguindo suave; remover focinho/patas de 1ª pessoa.
+- [x] 3. Câmera em 3ª pessoa: modelo low-poly do cão (corre, pula, cai), câmera atrás e acima seguindo suave; remover focinho/patas de 1ª pessoa.
 - [ ] 3b. Itens e inimigos: ossos, blocos com item, pernil (2ª forma), gatos com pisão e dano, HUD. Pronto: o Quintal fica completo no modo Médio.
 - [ ] 4. Toque e celular: botões na tela, tela cheia, manifest/ícone do 3D e link entre os dois jogos. Pronto: dá pra jogar no celular.
 - [ ] 5. Menus: título, escolha de cão (Caramelo, Paçoca, Pipoca), modos, vitória/derrota, save e código secreto.

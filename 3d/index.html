@@ -25,7 +25,8 @@
 <script type="module">
 import * as THREE from "three";
 import { LEVELS, parseLevel, criaJogador, passoJogador, posicao3D } from "./logica.js";
-import { montaCenario, montaCao } from "./cenario.js";
+import { montaCenario, montaCaramelo } from "./cenario.js";
+import { alvoCamera, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
 
 // ================= PALETA (a mesma do jogo 1) =================
 const PAL={K:"#0b0b1a",W:"#f8f8f0",k:"#1a1c3a",n:"#3a3f7a",s:"#78b8f8",b:"#c4e4fc",o:"#f89838",O:"#a85820",
@@ -60,8 +61,7 @@ const renderer=new THREE.WebGLRenderer({antialias:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(75,1,0.05,200);
-scene.add(camera);
+const camera=new THREE.PerspectiveCamera(60,1,0.1,200);
 scene.add(new THREE.HemisphereLight(0xffffff,0x806040,1.6));
 const sol=new THREE.DirectionalLight(0xffffff,1.4);sol.position.set(-3,10,6);scene.add(sol);
 
@@ -123,14 +123,13 @@ if(F.house){
   g.position.set(F.house.x+1,wy(F.house.y),0);scene.add(g);
 }
 
-// ---- focinho, orelhas e patas do cão (presos à câmera) ----
-const cao=montaCao(camera);
+// ---- o Caramelo (visível, câmera em 3ª pessoa) ----
+const cao=montaCaramelo(scene);
 
 // ================= CÃO (física do jogo 1, passo fixo de 60 fps) =================
-const OLHO=.55; // altura dos olhos acima dos pés (em tiles)
 const PASSO=1/60;
 let P=criaJogador(F,"CARAMELO"),acum=0,msgT=0;
-let passo=0;
+let passo=0,rumo=0,cam=null;
 const teclas={},elPos=document.getElementById("pos"),elMsg=document.getElementById("msg");
 addEventListener("keydown",e=>{teclas[e.code]=true;if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();});
 addEventListener("keyup",e=>{teclas[e.code]=false;});
@@ -149,19 +148,23 @@ function atualiza(dt){
     }
   }
   // por enquanto, vencer também reinicia a fase (próxima fase entra na etapa 5)
-  if(P.estado==="morto"||P.estado==="venceu"){msgT-=dt;if(msgT<=0){P=criaJogador(F,"CARAMELO");acum=0;elMsg.textContent="";}}
-  const p=posicao3D(P,F),andando=P.onGround&&Math.abs(P.vx)>.3;
-  if(andando)passo+=Math.abs(P.vx)*dt*5;
-  const bob=andando?Math.sin(passo)*.03:0;
-  camera.position.set(p.x,p.y+OLHO+bob,0);
-  camera.rotation.set(0,-Math.PI/2,0,"YXZ"); // sempre olhando para frente (+x); ↓ anda de costas
-  cao.anima(dt,andando?Math.min(1,Math.abs(P.vx)/2.2):0,!P.onGround);
+  if(P.estado==="morto"||P.estado==="venceu"){msgT-=dt;if(msgT<=0){P=criaJogador(F,"CARAMELO");acum=0;cam=null;elMsg.textContent="";}}
+  const p=posicao3D(P,F),andar=P.onGround?Math.min(1,Math.abs(P.vx)/P.cao.max):0;
+  passo+=dt*(2+andar*14);
+  rumo=suavizaAngulo(rumo,rumoCao(p.dir),dt,12); // ↓ vira o cão; a câmera continua olhando +x
+  cao.atualiza(p,poseCao(passo,andar,p.vy,p.noChao),rumo,chaoAbaixo(F,p.x,p.y));
+  // câmera atrás e acima, seguindo com suavização (mais solta na vertical para o pulo não sacudir)
+  const a=alvoCamera(p);
+  if(!cam)cam={x:a.pos.x,y:a.pos.y,oy:a.olhar.y};
+  cam.x=suaviza(cam.x,a.pos.x,dt,10);cam.y=suaviza(cam.y,a.pos.y,dt,4);cam.oy=suaviza(cam.oy,a.olhar.y,dt,4);
+  camera.position.set(cam.x,cam.y,a.pos.z);
+  camera.lookAt(cam.x+(a.olhar.x-a.pos.x),cam.oy,a.olhar.z);
   cenario.segue(p.x);
   ossos.forEach(o=>o.rotation.y+=dt*2);
   elPos.textContent=`X ${Math.floor(p.x)}/${F.cols}`;
 }
 
-function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?95:75;camera.updateProjectionMatrix();}
+function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?80:60;camera.updateProjectionMatrix();}
 addEventListener("resize",redimensiona);redimensiona();
 
 let ult=performance.now();

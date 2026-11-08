@@ -1,6 +1,6 @@
 # As Aventuras do Caramelo
 
-Jogo de plataforma 8-bit no navegador. Jogo 1 (2D) em `index.html`; jogo 2 (3D, 1ª pessoa) em `3d/`.
+Jogo de plataforma 8-bit no navegador. Jogo 1 (2D) em `index.html`; jogo 2 (3D, 3ª pessoa) em `3d/`.
 
 ## Stack
 - HTML + JS puro, sem build. Jogo 2 usa Three.js via CDN (jsdelivr, importmap).
