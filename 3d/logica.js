@@ -101,3 +101,88 @@ export function parseLevel(L) {
   return { name: L.name, sub: L.sub, theme: L.theme, time: L.time, boss: !!L.boss,
     rows, cols, grid, ents, items, plats, start, house, tile, solid };
 }
+
+// ================= FÍSICA DO JOGADOR (porta do jogo 1) =================
+// Trabalha em PIXELS do jogo 1 (TS=16, y para baixo, 60 passos/s), idêntico ao original.
+// Só posicao3D() converte para unidades 3D (1 tile = 1 unidade, y para cima).
+export const TS = 16;
+// Stats dos cães (index.html do jogo 1, tabela CHARS, linhas 233-242): max = vel. máxima,
+// jump = impulso do pulo, hold = gravidade com o botão segurado
+export const CAES = {
+  CARAMELO: { max: 2.2, jump: 6.2, hold: .28 },
+  PAÇOCA: { max: 2.5, jump: 5.9, hold: .28 },
+  PIPOCA: { max: 1.95, jump: 6.6, hold: .27 },
+  FLOQUINHO: { max: 2.2, jump: 6.3, hold: .28 },
+  TROVÃO: { max: 2.5, jump: 6.2, hold: .28 },
+  NEVASCA: { max: 2.5, jump: 6.5, hold: .27 },
+  PARAFUSO: { max: 2.3, jump: 6.3, hold: .28 },
+};
+
+// solid() do jogo 1 (linha 460): fora das laterais é parede; acima/abaixo do mapa é vazio
+const solido = (f, c, r) => {
+  if (c < 0 || c >= f.cols) return true;
+  if (r < 0 || r >= f.rows) return false;
+  return f.solid(c, r);
+};
+
+// moveX/moveY/overlap: jogo 1, linhas 549-558
+export function moveX(f, e, dx) {
+  e.x += dx;
+  const r0 = Math.floor(e.y / TS), r1 = Math.floor((e.y + e.h - .01) / TS);
+  if (dx > 0) { const c = Math.floor((e.x + e.w - .01) / TS); for (let r = r0; r <= r1; r++) if (solido(f, c, r)) { e.x = c * TS - e.w; return true; } }
+  else if (dx < 0) { const c = Math.floor(e.x / TS); for (let r = r0; r <= r1; r++) if (solido(f, c, r)) { e.x = (c + 1) * TS; return true; } }
+  return false;
+}
+// Retorna null, ou {r, hits} se bateu a cabeça (r = linha do bloco, hits = colunas atingidas)
+export function moveY(f, e, dy) {
+  e.y += dy;
+  const c0 = Math.floor(e.x / TS), c1 = Math.floor((e.x + e.w - .01) / TS);
+  if (dy > 0) { const r = Math.floor((e.y + e.h - .01) / TS); for (let c = c0; c <= c1; c++) if (solido(f, c, r)) { e.y = r * TS - e.h; e.vy = 0; e.onGround = true; return null; } }
+  else if (dy < 0) {
+    const r = Math.floor(e.y / TS), hits = [];
+    for (let c = c0; c <= c1; c++) if (solido(f, c, r)) hits.push(c);
+    if (hits.length) { e.y = (r + 1) * TS; e.vy = 0; return { r, hits }; }
+  }
+  return null;
+}
+export const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+// Jogador no S do mapa (loadLevel, linhas 465 e 484): 12x14 px
+export function criaJogador(f, cao = "CARAMELO") {
+  const house = f.house ? { x: f.house.x * TS, y: (f.house.y + 1) * TS - 32, w: 32, h: 32 } : null;
+  return { x: f.start.x * TS + 2, y: (f.start.y + 1) * TS - 14, w: 12, h: 14, vx: 0, vy: 0, face: 1,
+    onGround: false, coyote: 0, jbuf: 0, jPrev: false, anim: 0, bateu: null,
+    estado: "jogando", cao: CAES[cao] || CAES.CARAMELO, house };
+}
+
+// Um passo de 1/60 s (updPlayer, linhas 566-602, sem poderes/plataformas/bump).
+// input = {l, r, j}; o "toque" do pulo (jumpEdge) é detectado aqui pela borda de j.
+export function passoJogador(P, f, input) {
+  if (P.estado !== "jogando") return P;
+  const C = P.cao, inp = input, edge = inp.j && !P.jPrev;
+  P.jPrev = !!inp.j;
+  const ax = P.onGround ? .15 : .1;
+  if (inp.l && !inp.r) { P.vx -= P.vx > 0 ? .3 : ax; P.face = -1; }
+  else if (inp.r && !inp.l) { P.vx += P.vx < 0 ? .3 : ax; P.face = 1; }
+  else if (P.onGround) { P.vx = Math.abs(P.vx) < .18 ? 0 : P.vx - Math.sign(P.vx) * .18; }
+  P.vx = Math.max(-C.max, Math.min(C.max, P.vx));
+  if (edge) P.jbuf = 6; else if (P.jbuf > 0) P.jbuf--;           // buffer de pulo: 6 quadros
+  if (P.onGround) P.coyote = 6; else if (P.coyote > 0) P.coyote--; // coyote time: 6 quadros
+  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -C.jump; P.jbuf = 0; P.coyote = 0; }
+  else { P.vy += (P.vy < 0 && inp.j) ? C.hold : .8; if (P.vy > 6) P.vy = 6; }
+  if (moveX(f, P, P.vx)) P.vx = 0;
+  P.onGround = false;
+  P.bateu = moveY(f, P, P.vy);
+  P.anim = P.onGround && Math.abs(P.vx) > .3 ? P.anim + Math.abs(P.vx) * .08 : 0;
+  if (P.y > f.rows * TS + 8) P.estado = "morto"; // buraco (die(true), linha 602)
+  else if (P.house && P.x + P.w > P.house.x + 10 && P.x < P.house.x + 22 && P.y + P.h > P.house.y + 10) {
+    P.estado = "venceu"; P.vx = 0; // chegada na casinha (linha 700)
+  }
+  return P;
+}
+
+// Saída em unidades 3D: x = centro do cão, y = pés (y para cima, 1 tile = 1 unidade)
+export function posicao3D(P, f) {
+  return { x: (P.x + P.w / 2) / TS, y: f.rows - (P.y + P.h) / TS, vx: P.vx / TS * 60, vy: -P.vy / TS * 60,
+    noChao: P.onGround, dir: P.face };
+}

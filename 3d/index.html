@@ -11,6 +11,8 @@
   canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
   #hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;
     font:12px "Press Start 2P",monospace;color:#f8f8f0;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none}
+  #msg{position:fixed;top:40%;left:0;right:0;text-align:center;font:20px "Press Start 2P",monospace;
+    color:#f8d878;text-shadow:3px 3px 0 #0b0b1a;pointer-events:none}
   #ajuda{position:fixed;bottom:12px;left:0;right:0;text-align:center;font:10px "Press Start 2P",monospace;
     color:#f8f8f0;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none}
 </style>
@@ -18,15 +20,16 @@
 </head>
 <body>
 <div id="hud"><span id="fase"></span><span id="pos"></span></div>
-<div id="ajuda">← → ANDAR · ESPAÇO SOBE · ↓ DESCE</div>
+<div id="msg"></div>
+<div id="ajuda">↑ FRENTE · ↓ TRÁS · ESPAÇO PULA</div>
 <script type="module">
 import * as THREE from "three";
-import { LEVELS, parseLevel } from "./logica.js";
+import { LEVELS, parseLevel, criaJogador, passoJogador, posicao3D } from "./logica.js";
+import { montaCenario, montaCao } from "./cenario.js";
 
 // ================= PALETA (a mesma do jogo 1) =================
 const PAL={K:"#0b0b1a",W:"#f8f8f0",k:"#1a1c3a",n:"#3a3f7a",s:"#78b8f8",b:"#c4e4fc",o:"#f89838",O:"#a85820",
   y:"#f8d878",g:"#48a838",G:"#206830",r:"#d83838",p:"#c86890",q:"#7c7c8c",Q:"#44465a",t:"#e8b888"};
-const CEU=[PAL.s,"#f8a868",PAL.k]; // quintal (dia), parque (entardecer), cidade (noite)
 const LARG=3; // largura do corredor em tiles (eixo z)
 
 // ================= TEXTURAS 8-BIT (desenhadas em canvas 16x16) =================
@@ -65,8 +68,7 @@ const sol=new THREE.DirectionalLight(0xffffff,1.4);sol.position.set(-3,10,6);sce
 const params=new URLSearchParams(location.search);
 const nFase=Math.min(Math.max(parseInt(params.get("fase")||"1",10)-1,0),LEVELS.length-1);
 const F=parseLevel(LEVELS[nFase]);
-scene.background=new THREE.Color(CEU[F.theme]);
-scene.fog=new THREE.Fog(CEU[F.theme],14,40);
+const cenario=montaCenario(scene,F);
 document.getElementById("fase").textContent=`${nFase+1}. ${F.name}`;
 
 // mapa → mundo: x igual, y invertido (linha 0 é o topo), corredor centrado em z=0
@@ -121,39 +123,45 @@ if(F.house){
   g.position.set(F.house.x+1,wy(F.house.y),0);scene.add(g);
 }
 
-// ---- focinho e patas do cão (presos à câmera) ----
-const corCaramelo=new THREE.MeshLambertMaterial({color:PAL.o}),corEscura=new THREE.MeshLambertMaterial({color:PAL.O});
-const focinho=new THREE.Mesh(new THREE.BoxGeometry(.1,.06,.16),corCaramelo);focinho.position.set(0,-.2,-.42);camera.add(focinho);
-const nariz=new THREE.Mesh(new THREE.BoxGeometry(.05,.035,.03),new THREE.MeshBasicMaterial({color:PAL.K}));nariz.position.set(0,-.17,-.5);camera.add(nariz);
-const patas=[-1,1].map(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.14),corEscura);p.position.set(s*.2,-.32,-.45);camera.add(p);return p;});
+// ---- focinho, orelhas e patas do cão (presos à câmera) ----
+const cao=montaCao(camera);
 
-// ================= CÃO (etapa 1: passeio livre, sem física) =================
-const P={x:F.start.x+.5,y:wy(F.start.y),dir:1,yaw:-Math.PI/2,passo:0};
+// ================= CÃO (física do jogo 1, passo fixo de 60 fps) =================
 const OLHO=.55; // altura dos olhos acima dos pés (em tiles)
-const teclas={},elPos=document.getElementById("pos");
+const PASSO=1/60;
+let P=criaJogador(F,"CARAMELO"),acum=0,msgT=0;
+let passo=0;
+const teclas={},elPos=document.getElementById("pos"),elMsg=document.getElementById("msg");
 addEventListener("keydown",e=>{teclas[e.code]=true;if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();});
 addEventListener("keyup",e=>{teclas[e.code]=false;});
 addEventListener("blur",()=>{for(const k in teclas)teclas[k]=false;});
+// ↑/W anda para frente, ↓/S anda para trás (sem virar a câmera), Espaço pula
+const leInput=()=>({l:!!(teclas.ArrowDown||teclas.KeyS),r:!!(teclas.ArrowUp||teclas.KeyW),j:!!teclas.Space});
 
 function atualiza(dt){
-  const dirX=(teclas.ArrowRight||teclas.KeyD?1:0)-(teclas.ArrowLeft||teclas.KeyA?1:0);
-  const dirY=(teclas.Space||teclas.ArrowUp||teclas.KeyW?1:0)-(teclas.ArrowDown||teclas.KeyS?1:0);
-  P.x=Math.min(Math.max(P.x+dirX*6*dt,.5),F.cols-.5);
-  P.y=Math.min(Math.max(P.y+dirY*5*dt,0),F.rows+4);
-  if(dirX)P.dir=dirX;
-  // olhar para +x é yaw -π/2; ao andar para trás, gira suavemente 180°
-  const alvo=P.dir>0?-Math.PI/2:Math.PI/2;
-  P.yaw+=(alvo-P.yaw)*Math.min(1,dt*8);
-  P.passo+=Math.abs(dirX)*dt*12;
-  const bob=Math.abs(dirX)?Math.sin(P.passo)*.03:0;
-  camera.position.set(P.x,P.y+OLHO+bob,0);
-  camera.rotation.set(0,P.yaw,0,"YXZ");
-  patas.forEach((p,i)=>{p.position.z=-.45+(Math.abs(dirX)?Math.sin(P.passo+i*Math.PI)*.06:0);});
+  acum=Math.min(acum+dt,.25);
+  while(acum>=PASSO){
+    acum-=PASSO;
+    if(P.estado==="jogando"){
+      passoJogador(P,F,leInput());
+      if(P.estado==="morto"){msgT=1;elMsg.textContent="OPS!";}
+      else if(P.estado==="venceu"){msgT=3;elMsg.textContent="FASE CONCLUÍDA!";}
+    }
+  }
+  // por enquanto, vencer também reinicia a fase (próxima fase entra na etapa 5)
+  if(P.estado==="morto"||P.estado==="venceu"){msgT-=dt;if(msgT<=0){P=criaJogador(F,"CARAMELO");acum=0;elMsg.textContent="";}}
+  const p=posicao3D(P,F),andando=P.onGround&&Math.abs(P.vx)>.3;
+  if(andando)passo+=Math.abs(P.vx)*dt*5;
+  const bob=andando?Math.sin(passo)*.03:0;
+  camera.position.set(p.x,p.y+OLHO+bob,0);
+  camera.rotation.set(0,-Math.PI/2,0,"YXZ"); // sempre olhando para frente (+x); ↓ anda de costas
+  cao.anima(dt,andando?Math.min(1,Math.abs(P.vx)/2.2):0,!P.onGround);
+  cenario.segue(p.x);
   ossos.forEach(o=>o.rotation.y+=dt*2);
-  elPos.textContent=`X ${Math.floor(P.x)}/${F.cols}`;
+  elPos.textContent=`X ${Math.floor(p.x)}/${F.cols}`;
 }
 
-function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?95:75;camera.updateProjectionMatrix();}
 addEventListener("resize",redimensiona);redimensiona();
 
 let ult=performance.now();

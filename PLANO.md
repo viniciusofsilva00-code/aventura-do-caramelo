@@ -44,7 +44,7 @@ Quem já joga o jogo 1, no celular (toque e modo app) e no computador (teclado).
 
 ## Etapas
 - [x] 1. Esqueleto `/3d/`: Three.js carregando, corredor do Quintal renderizado em cubos, câmera em 1ª pessoa andando com teclado (sem física ainda). Pronto: dá pra "passear" pela fase.
-- [ ] 2. `logica.js` com física e colisão (testes): gravidade, pulo segurado, colisão com chão e blocos, queda = morte. Pronto: dá pra jogar a fase de ponta a ponta até a casinha.
+- [x] 2. `logica.js` com física e colisão (testes): gravidade, pulo segurado, colisão com chão e blocos, queda = morte. Pronto: dá pra jogar a fase de ponta a ponta até a casinha.
 - [ ] 3. Itens e inimigos: ossos, blocos com item, pernil (2ª forma), gatos com pisão e dano, HUD. Pronto: o Quintal fica completo no modo Médio.
 - [ ] 4. Toque e celular: botões na tela, tela cheia, manifest/ícone do 3D e link entre os dois jogos. Pronto: dá pra jogar no celular.
 - [ ] 5. Menus: título, escolha de cão (Caramelo, Paçoca, Pipoca), modos, vitória/derrota, save e código secreto.
@@ -62,6 +62,9 @@ Quem já joga o jogo 1, no celular (toque e modo app) e no computador (teclado).
 - Lógica separada do render: permite testar com `cd 3d && node --test` e manter a física idêntica.
 - Código copiado do jogo 1 em vez de compartilhado: alterar o jogo 1 poderia quebrá-lo.
 - MVP primeiro: segue o método PILOTA, com etapas pequenas e verificáveis.
+
+- Cenário low-poly em volta do corredor (inspirado em Megabonk), em `3d/cenario.js`: árvores, cerca, morros, nuvens, montanhas; prédios e estrelas na cidade.
+- Controles do 3D: ↑/W frente, ↓/S trás (câmera sempre olhando para frente), Espaço pula (pedido do usuário em 2026-11-08).
 
 ## Dúvidas em aberto
 - Inimigos vistos de frente em 1ª pessoa podem ficar difíceis de pisar. Se for o caso, avaliar na etapa 3 uma sombra no chão e um leve olhar para baixo no pulo.
