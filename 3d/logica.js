@@ -173,15 +173,14 @@ export function passoJogador(P, f, input, plats = []) {
   if (edge) P.jbuf = 6; else if (P.jbuf > 0) P.jbuf--;           // buffer de pulo: 6 quadros
   if (P.onGround) P.coyote = 6; else if (P.coyote > 0) P.coyote--; // coyote time: 6 quadros
   if (P.onGround) P.airJ = 2;
-  let pulou = false; // (o port do jogo 1 da etapa 2 não aplica gravidade no quadro do pulo; mantido)
-  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -(sp && nome === "PIPOCA" ? 8.2 : C.jump); P.jbuf = 0; P.coyote = 0; P.ride = null; pulou = true; }
+  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -(sp && nome === "PIPOCA" ? 8.2 : C.jump); P.jbuf = 0; P.coyote = 0; P.ride = null; }
   else if (sp && nome === "FLOQUINHO" && edge && !P.onGround && P.airJ > 0) { // PULO TRIPLO: mais dois pulos no ar
     P.airJ--; P.vy = -C.jump * .95; P.jbuf = 0; P.pulouAr = true;
   }
   if (sp && nome === "CARAMELO" && inp.j && !P.onGround) { // VOO: segurar o pulo no ar sustenta e sobe
     P.vy = P.vy < -2.4 ? P.vy + C.hold : Math.max(-2.4, P.vy - .45);
     if (P.y < -20) { P.y = -20; P.vy = Math.max(P.vy, 0); }
-  } else if (!pulou) { P.vy += (P.vy < 0 && inp.j) ? C.hold : .8; if (P.vy > 6) P.vy = 6; }
+  } else { P.vy += (P.vy < 0 && inp.j) ? C.hold : .8; if (P.vy > 6) P.vy = 6; }
   const fallV = P.vy, noAr = !P.onGround;
   P.prevB = P.y + P.h;
   if (moveX(f, P, P.vx)) P.vx = 0;
@@ -249,7 +248,9 @@ export function criaJogo(f, cao = "CARAMELO", prev = {}) {
     spd: Math.min(2.1, ([1.6, 1.7, 1.72][i] || 1.7) * dm), lead: [300, 260, 230][i] || 240,
     crackEvery: Math.max(45, [110, 90, 75, 60][diff] - i * 10), rockEvery: Math.max(55, [160, 125, 100, 80][diff] - i * 12),
     crackT: 90, rockT: 120, cracks: {} };
-  return { F: f, caoNome: cao, diff, P: criaJogador(f, cao), desmorona, rnd: Math.random, allyN: 0,
+  const P = criaJogador(f, cao);
+  P.jPrev = true; // jogo 1: a tecla já segurada ao (re)aparecer não é uma nova pressão (sem pulo automático)
+  return { F: f, caoNome: cao, diff, P, desmorona, rnd: Math.random, allyN: 0,
     ents: aplicaModo(f, gatos, diff), plats,
     items: f.items.filter(i => i.t === "o").map(i => ({ t: "bone", x: i.x * TS + 2, y: i.y * TS + 4, w: 12, h: 8, bob: i.x * 7 })),
     bumps: {}, ev: [], tremor: 0, combo: 0, frame: 0, tClock: 0,

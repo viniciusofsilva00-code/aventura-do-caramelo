@@ -128,9 +128,42 @@ test("pulo em jogo: bater a cabeça corta a subida", () => {
   const P = criaJogador(f);
   P.x = 0;
   roda(P, f, NADA, 10);
-  let bateu = false;
-  for (let i = 0; i < 30; i++) { passoJogador(P, f, { l: false, r: false, j: true }); if (P.y === 2 * TS && P.vy >= 0) bateu = true; }
-  assert.ok(P.y >= 2 * TS - 0.001);
+  let bateu = false, minY = Infinity;
+  for (let i = 0; i < 30; i++) {
+    passoJogador(P, f, { l: false, r: false, j: true });
+    minY = Math.min(minY, P.y);
+    if (P.bateu) { bateu = true; assert.equal(P.vy, 0); assert.equal(P.y, 2 * TS); assert.deepEqual(P.bateu, { r: 1, hits: [0] }); }
+  }
+  assert.ok(bateu, "devia bater a cabeça no bloco");
+  assert.equal(minY, 2 * TS, "nunca entra no bloco");
+});
+
+test("pulo: trajetória igual à do jogo 1 (gravidade já no quadro do pulo)", () => {
+  const f = mini(["....", "....", "....", "....", "....", "....", "S...", "####"]);
+  for (const segura of [true, false]) {
+    const P = criaJogador(f);
+    roda(P, f, NADA, 10);
+    // referência: updPlayer do jogo 1 (vy = -jump; depois vy += (vy<0 && segurando) ? hold : .8)
+    let y = P.y, vy = -P.cao.jump;
+    const esperado = [];
+    const y0 = y;
+    for (let i = 0; i < 60; i++) { vy += (vy < 0 && (segura || i === 0)) ? P.cao.hold : .8; if (vy > 6) vy = 6; y += vy; if (y >= y0) break; esperado.push(y); }
+    const obtido = [];
+    passoJogador(P, f, { l: false, r: false, j: true });
+    obtido.push(P.y);
+    for (let i = 1; i < esperado.length; i++) { passoJogador(P, f, { l: false, r: false, j: segura }); obtido.push(P.y); }
+    assert.deepEqual(obtido, esperado, segura ? "segurando" : "soltando");
+  }
+});
+
+test("respawn com Espaço segurado não pula sozinho (jogo 1: sem nova borda)", () => {
+  const f = mini(["S...", "####"]);
+  const J = criaJogo(f);
+  for (let i = 0; i < 20; i++) passoJogo(J, { l: false, r: false, j: true });
+  assert.ok(J.P.onGround, "ficou no chão");
+  passoJogo(J, NADA);
+  passoJogo(J, { l: false, r: false, j: true }); // nova pressão pula
+  assert.ok(J.P.vy < 0);
 });
 
 test("posicao3D converte px do jogo 1 em tiles 3D (y para cima)", () => {
@@ -144,7 +177,9 @@ test("posicao3D converte px do jogo 1 em tiles 3D (y para cima)", () => {
 
 // ---------- itens, blocos, gatos, vidas, placar, tempo (regras do jogo 1) ----------
 const passos = (J, input, n) => { for (let i = 0; i < n; i++) passoJogo(J, input); return J; };
-const jogo = map => criaJogo(mini(map), "CARAMELO");
+// jPrev = false: nos testes o Espaço começa solto (no jogo real o respawn começa com jPrev = true)
+const solta = J => { J.P.jPrev = false; return J; };
+const jogo = map => solta(criaJogo(mini(map), "CARAMELO"));
 
 test("criaJogo: 3 vidas, placar zerado, tempo da fase, gatos e ossos do mapa", () => {
   const J = criaJogo(parseLevel(LEVELS[0]), "CARAMELO");
@@ -600,7 +635,7 @@ test("modo difícil: extras seguem o tipo oposto (gato→aspirador, aspirador→
 
 // ---------- etapa 7: super poderes dos cães iniciais (jogo 1: SUPER_TIME 900, ativa no 2º pernil, sem tecla) ----------
 import { SUPER_TIME } from "./logica.js";
-const jogoCao = (map, cao) => criaJogo(mini(map), cao);
+const jogoCao = (map, cao) => solta(criaJogo(mini(map), cao));
 const mkCat = (x, y, vx = 0) => ({ t: "cat", x, y, w: 12, h: 12, vx, vy: 0, active: true, dead: 0 });
 const pernilNoCao = J => J.items.push({ t: "treat", x: J.P.x, y: J.P.y, w: 12, h: 12, vx: 0, vy: 0, rise: 0 });
 
@@ -694,7 +729,7 @@ test("TERREMOTO (Pipoca): pulo 8,2 com super; aterrissar (queda > 3) derruba ini
   J.P.sup = SUPER_TIME;
   J.P.x = 3 * TS; J.P.y = 4 * TS - 14; J.P.onGround = true;
   passoJogo(J, { l: false, r: false, j: true });
-  assert.equal(J.P.vy, -8.2);
+  assert.ok(Math.abs(J.P.vy - (-8.2 + .27)) < 1e-9); // impulso 8,2 e já com a gravidade do quadro (segurando)
   const perto = mkCat(5 * TS, 4 * TS - 12, 0), longe = mkCat(12 * TS, 4 * TS - 12, 0);
   perto.onGround = true; longe.onGround = true; J.ents.push(perto, longe);
   let terremoto = false;
@@ -711,7 +746,7 @@ test("sem super, aterrissar não faz terremoto e o pulo da Pipoca é 6,6", () =>
   const J = jogoCao(["S.........", "..........", "..........", "..........", "##########"], "PIPOCA");
   J.P.x = 3 * TS; J.P.y = 4 * TS - 14; J.P.onGround = true;
   passoJogo(J, { l: false, r: false, j: true });
-  assert.equal(J.P.vy, -6.6);
+  assert.ok(Math.abs(J.P.vy - (-6.6 + .27)) < 1e-9);
   let t = false;
   for (let i = 0; i < 90; i++) { passoJogo(J, NADA); t = t || J.ev.includes("terremoto"); }
   assert.equal(t, false);
@@ -723,7 +758,7 @@ test("PULO TRIPLO (Floquinho): com super, mais dois pulos no ar (impulso x .95),
   const J = jogoCao(["S....", ".....", ".....", ".....", ".....", ".....", "#####"], "FLOQUINHO");
   J.P.sup = SUPER_TIME; J.P.x = 2 * TS; J.P.y = 6 * TS - 14; J.P.onGround = true;
   passoJogo(J, SOBE);                           // pulo do chão (6,3)
-  assert.equal(J.P.vy, -6.3);
+  assert.ok(Math.abs(J.P.vy - (-6.3 + .28)) < 1e-9);
   passoJogo(J, NADA); passoJogo(J, NADA);
   passoJogo(J, SOBE);                           // 1º pulo no ar
   assert.ok(Math.abs(J.P.vy - (-6.3 * .95 + .28)) < 1e-9 || J.P.vy < -5, `vy=${J.P.vy}`);
