@@ -99,7 +99,7 @@ export function parseLevel(L) {
   const tile = (x, y) => (y >= 0 && y < rows && x >= 0 && x < cols ? grid[y][x] : ".");
   const solid = (x, y) => tile(x, y) !== ".";
   const mapa0 = grid.map(l => l.slice()); // cópia original (blocos ? e P viram usados no jogo)
-  return { name: L.name, sub: L.sub, theme: L.theme, time: L.time, boss: !!L.boss,
+  return { name: L.name, sub: L.sub, theme: L.theme, idx: LEVELS.indexOf(L), time: L.time, boss: !!L.boss,
     rows, cols, grid, mapa0, ents, items, plats, start, house, tile, solid };
 }
 
@@ -243,7 +243,13 @@ export function criaJogo(f, cao = "CARAMELO", prev = {}) {
   const gatos = f.ents.filter(e => e.t === "c" || e.t === "m").map(e => e.t === "c" ? novoInimigo("cat", e.x * TS + 2, e.y) : novoInimigo("vac", e.x * TS + 1, e.y));
   const plats = f.plats.map(p => ({ kind: p.t === "<" ? "h" : "v", x0: p.x * TS, y0: p.y * TS, x: p.x * TS, y: p.y * TS, w: 48, h: 8, dx: 0, dy: 0,
     A: p.t === "<" ? 32 : 36, per: p.t === "<" ? 240 : 210 }));
-  return { F: f, caoNome: cao, diff, P: criaJogador(f, cao),
+  const i = f.idx >= 0 ? f.idx : 0, dm = [.92, 1, 1.05, 1.1][diff];
+  // Parafuso: o chão desmorona atrás dele, cada fase mais rápido (loadLevel do jogo 1); a onda nunca fica mais longe que "lead" px
+  const desmorona = { on: cao === "PARAFUSO" && !f.boss, x: -48, col: -3, delay: 60,
+    spd: Math.min(2.1, ([1.6, 1.7, 1.72][i] || 1.7) * dm), lead: [300, 260, 230][i] || 240,
+    crackEvery: Math.max(45, [110, 90, 75, 60][diff] - i * 10), rockEvery: Math.max(55, [160, 125, 100, 80][diff] - i * 12),
+    crackT: 90, rockT: 120, cracks: {} };
+  return { F: f, caoNome: cao, diff, P: criaJogador(f, cao), desmorona, rnd: Math.random, allyN: 0,
     ents: aplicaModo(f, gatos, diff), plats,
     items: f.items.filter(i => i.t === "o").map(i => ({ t: "bone", x: i.x * TS + 2, y: i.y * TS + 4, w: 12, h: 8, bob: i.x * 7 })),
     bumps: {}, ev: [], tremor: 0, combo: 0, frame: 0, tClock: 0,
@@ -277,6 +283,39 @@ export function bump(J, c, r) {
   else J.ev.push("bump");
 }
 
+// Parafuso: topo sólido de uma coluna (topRow do jogo 1)
+function topoColuna(f, c) { if (c < 0 || c >= f.cols) return -1; for (let r = 0; r < f.rows; r++) if (f.grid[r][c] !== ".") return r; return -1; }
+// crumbleStep do jogo 1: a onda come o chão coluna por coluna; rachaduras à frente e pedras caindo
+function desmoronaStep(J) {
+  const D = J.desmorona, f = J.F, P = J.P;
+  if (!D.on) return;
+  if (D.delay > 0) { D.delay--; return; }
+  const gap = P.x - D.x, pertoPlat = J.plats.some(m => Math.abs(m.x0 + m.w / 2 - P.x) < 110); // perto de plataforma a onda desacelera
+  D.x += gap > D.lead ? Math.max(D.spd, 2.9) : D.spd * (pertoPlat ? .55 : 1);
+  for (const k in D.cracks) if (--D.cracks[k] <= 0) { // rachadura vence: cai só o chão "#" da coluna
+    const c = +k; delete D.cracks[k];
+    for (let r = 0; r < f.rows; r++) if (f.grid[r][c] === "#") f.grid[r][c] = ".";
+    J.ev.push("rachadura");
+  }
+  if (--D.crackT <= 0) { D.crackT = D.crackEvery;
+    for (let tries = 0; tries < 8; tries++) {
+      const c = Math.floor((P.x + 70 + J.rnd() * 130) / TS), top = topoColuna(f, c);
+      let plano = top >= 0 && f.grid[top][c] === "#";
+      for (let d = 1; d <= 4 && plano; d++) plano = topoColuna(f, c - d) === top && topoColuna(f, c + d) === top;
+      if (!plano) continue;
+      if (D.cracks[c - 1] || D.cracks[c + 1] || D.cracks[c - 2] || D.cracks[c + 2] || (f.house && c * TS > f.house.x * TS - 48)) continue;
+      D.cracks[c] = 55; break;
+    }
+  }
+  if (--D.rockT <= 0) { D.rockT = D.rockEvery; J.items.push({ t: "rock", x: P.x + 30 + J.rnd() * 120 + P.vx * 20, y: -14, w: 10, h: 10, vy: 0, warn: 45 }); }
+  const c = Math.floor(D.x / TS);
+  while (D.col < c && D.col < f.cols) {
+    const cc = D.col++; if (cc < 0) continue;
+    for (let r = 0; r < f.rows; r++) f.grid[r][cc] = ".";
+    J.plats = J.plats.filter(m => m.x0 + m.w > (cc + 1) * TS);
+  }
+}
+
 // TERREMOTO: a pancada da aterrissagem derruba inimigos no chão por perto (quake() do jogo 1)
 function terremoto(J) {
   const P = J.P;
@@ -306,6 +345,10 @@ function updEnts(J) {
     if (e.dead) { if (--e.dead <= 0) e.gone = true; if (e.flip) { e.vy += .3; e.y += e.vy; if (e.vx) e.x += e.vx * .5; } continue; }
     if (!e.active) { if (e.x < P.x + ATIVA) e.active = true; else continue; }
     if (congela) { e.frozen = true; continue; }
+    if (e.t === "vac" && P.nome === "PARAFUSO") { // aliado: segue o Parafuso
+      const k = (e.allyIdx ??= J.allyN++), d = P.x - P.face * (22 + k % 4 * 14) - e.x;
+      e.vx = Math.abs(d) < 4 ? 0 : Math.max(-1.7, Math.min(1.7, d * .06)); e.ally = true;
+    }
     e.vy = Math.min(6, e.vy + .5);
     if (moveX(f, e, e.vx)) e.vx = -e.vx;
     e.onGround = false; moveY(f, e, e.vy);
@@ -328,11 +371,17 @@ function updItems(J) {
   const f = J.F, P = J.P;
   for (const it of J.items) {
     if (it.t === "bone") {
+      if (P.sup > 0 && P.nome === "PARAFUSO" && Math.abs(it.x - P.x) < 140 && Math.abs(it.y - P.y) < 120) { it.x += (P.x - it.x) * .12; it.y += (P.y - it.y) * .12; } // ÍMÃ
       if (overlap(P, it)) { it.gone = true; addOssos(J, 1); addPontos(J, 10); J.ev.push("osso"); }
     } else if (it.t === "wave") {
       it.x += it.vx;
       if (--it.life <= 0 || solido(f, Math.floor((it.x + 4) / TS), Math.floor((it.y + 8) / TS))) it.gone = true;
       for (const e of J.ents) if (e.active && !e.dead && overlap(it, e)) { e.dead = 40; e.flip = true; e.vy = -4; addPontos(J, 200); J.ev.push("pisao"); }
+    } else if (it.t === "rock") { // pedra: aviso no topo e depois a queda
+      if (it.warn > 0) { it.warn--; continue; }
+      it.vy = Math.min(7, it.vy + .35); it.y += it.vy;
+      if (overlap(P, it)) { it.gone = true; hurt(J); J.ev.push("pedra"); }
+      else if ((it.y > 0 && solido(f, Math.floor((it.x + 5) / TS), Math.floor((it.y + 10) / TS))) || it.y > f.rows * TS) it.gone = true;
     } else if (it.t === "pop") { it.y -= 1.4; if (--it.life <= 0) it.gone = true; }
     else if (it.t === "treat") {
       if (it.rise > 0) { it.y -= .5; it.rise -= .5; }
@@ -352,6 +401,10 @@ function colide(J, input) {
   const P = J.P;
   for (const e of J.ents) {
     if (e.dead || !e.active || !overlap(P, e)) continue;
+    if (P.nome === "PARAFUSO") { // engole gatos; aspiradores são aliados
+      if (e.t === "vac") continue;
+      e.dead = 1; e.gone = true; addPontos(J, 200); J.ev.push("nhac"); continue;
+    }
     if (e.frozen) { // congelado: encostar derruba (+200)
       e.dead = 40; e.flip = true; e.vy = -3; addPontos(J, 200); J.ev.push("quebra"); continue;
     }
@@ -388,6 +441,7 @@ export function passoJogo(J, input) {
     if (P.inv > 0) P.inv--;
     if (P.estado === "morto") die(J, true); // buraco
     if (J.estado === "jogando") { updItems(J); colide(J, input); }
+    desmoronaStep(J);
     if (J.estado === "jogando") {
       if (++J.tClock >= 60) { J.tClock = 0; if (--J.tempo <= 0) { J.tempo = 0; die(J, false); } }
       if (J.estado === "jogando" && P.estado === "venceu") { J.estado = "venceu"; J.estadoT = TEMPO_VENCER; P.vx = 0; J.ev.push("vitoria"); }

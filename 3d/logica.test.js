@@ -806,3 +806,178 @@ test("os 3 cães liberáveis têm os stats e nomes de super poder do jogo 1", ()
   assert.deepEqual([INFO_CAES.FLOQUINHO.sup, INFO_CAES["TROVÃO"].sup, INFO_CAES.NEVASCA.sup], ["PULO TRIPLO", "LATIDO SÔNICO", "CONGELAR"]);
   assert.equal(criaJogador(mini(["S.", "##"]), "NEVASCA").nome, "NEVASCA");
 });
+
+// ---------- etapa 9: Parafuso (chão que se desfaz, rachaduras, pedras, aliados, ímã) ----------
+const plano = n => ["S" + ".".repeat(n - 1), "#".repeat(n), "#".repeat(n)];
+const mkParafuso = (map, diff = 1, nivel = 0) => { const f = mini(map); f.idx = nivel; return criaJogo(f, "PARAFUSO", { diff }); };
+
+test("Parafuso: só ele e fora do chefão liga o chão que desmorona (parâmetros do jogo 1, loadLevel)", () => {
+  const J = criaJogo(parseLevel(LEVELS[0]), "PARAFUSO", { diff: 1 });
+  assert.equal(J.desmorona.on, true);
+  assert.equal(J.desmorona.x, -48);
+  assert.equal(J.desmorona.col, -3);
+  assert.equal(J.desmorona.delay, 60);
+  assert.equal(J.desmorona.spd, 1.6);        // min(2.1, 1.6 * dm) na fase 1, modo médio (dm 1)
+  assert.equal(J.desmorona.lead, 300);
+  assert.equal(criaJogo(parseLevel(LEVELS[0]), "CARAMELO").desmorona.on, false);
+  assert.equal(criaJogo(parseLevel(LEVELS[3]), "PARAFUSO").desmorona.on, false); // arena do chefão
+});
+
+test("velocidade do chão por fase e modo (fases 1-3 x fácil..impossível) e intervalos de rachadura/pedra", () => {
+  const d = (nivel, diff) => mkParafuso(plano(20), diff, nivel).desmorona;
+  assert.equal(d(0, 1).spd, 1.6);
+  assert.equal(d(1, 1).spd, 1.7);
+  assert.equal(d(2, 1).spd, 1.72);
+  assert.ok(Math.abs(d(0, 0).spd - 1.6 * .92) < 1e-9);
+  assert.equal(d(2, 3).spd, Math.min(2.1, 1.72 * 1.1));
+  assert.equal(d(0, 1).lead, 300); assert.equal(d(1, 1).lead, 260); assert.equal(d(2, 1).lead, 230);
+  assert.equal(d(0, 1).crackEvery, 90); assert.equal(d(2, 1).crackEvery, 70);
+  assert.equal(d(0, 0).crackEvery, 110); assert.equal(d(2, 3).crackEvery, 45);
+  assert.equal(d(0, 1).rockEvery, 125); assert.equal(d(2, 3).rockEvery, Math.max(55, 80 - 24));
+});
+
+test("o chão espera 60 quadros e depois some coluna por coluna (todas as linhas), atrás do cão", () => {
+  const J = mkParafuso(plano(40));
+  J.P.x = 5 * TS; J.P.onGround = true; J.P.y = 1 * TS - 14; // perto: a onda não acelera
+  J.rnd = () => .99;
+  passos(J, NADA, 60);
+  assert.equal(J.F.tile(0, 1), "#");
+  assert.equal(J.desmorona.x, -48);
+  passos(J, NADA, 30);
+  assert.ok(J.desmorona.x > -48);
+  // x chega a ~ -48 + 1.6*30 = 0 ... coluna 0 cai quando x >= 16
+  passos(J, NADA, 30);
+  assert.equal(J.F.tile(0, 1), ".");
+  assert.equal(J.F.tile(0, 2), ".");
+  assert.equal(J.F.tile(30, 1), "#");
+});
+
+test("a onda acelera (>= 2,9) quando o cão está além da distância-limite e perde velocidade perto de plataforma", () => {
+  const J = mkParafuso(plano(80));
+  J.desmorona.delay = 0; J.P.x = 70 * TS; J.rnd = () => .99; J.P.y = 1 * TS - 14;
+  J.desmorona.x = 0;
+  passoJogo(J, NADA);
+  assert.ok(J.desmorona.x >= 2.9);
+  const K = mkParafuso(plano(80));
+  K.desmorona.delay = 0; K.desmorona.x = 0; K.rnd = () => .99; K.P.x = 10;
+  K.plats.push({ kind: "h", x0: 0, y0: 0, x: 0, y: 0, w: 48, h: 8, dx: 0, dy: 0, A: 0, per: 240 });
+  passoJogo(K, NADA);
+  assert.ok(Math.abs(K.desmorona.x - 1.6 * .55) < 1e-9);
+});
+
+test("plataforma móvel some junto com a coluna que desmorona", () => {
+  const J = mkParafuso(plano(40));
+  J.P.x = 30 * TS; J.P.y = TS - 14; J.rnd = () => .99;
+  J.plats.push({ kind: "h", x0: 0, y0: 5, x: 0, y: 5, w: 48, h: 8, dx: 0, dy: 0, A: 0, per: 240 });
+  J.desmorona.delay = 0; J.desmorona.x = 100;
+  passoJogo(J, NADA);
+  assert.equal(J.plats.length, 0);
+});
+
+test("rachadura: marca uma coluna de chão plano à frente, 55 quadros depois só o '#' dessa coluna cai", () => {
+  const J = mkParafuso(plano(60));
+  J.P.x = 5 * TS; J.P.y = TS - 14; J.P.onGround = true;
+  J.rnd = () => 0;                                  // coluna = floor((P.x + 70) / 16)
+  J.desmorona.delay = 0; J.desmorona.crackT = 1; J.desmorona.rockT = 999; J.desmorona.x = -999;
+  passoJogo(J, NADA);
+  const col = Math.floor((J.P.x + 70) / TS);
+  assert.equal(J.desmorona.cracks[col], 55);
+  passos(J, NADA, 54);
+  assert.equal(J.F.tile(col, 1), "#");
+  passoJogo(J, NADA);
+  assert.equal(J.F.tile(col, 1), ".");
+  assert.equal(J.F.tile(col, 2), ".");
+  assert.equal(J.F.tile(col + 1, 1), "#");
+  assert.equal(J.desmorona.cracks[col], undefined);
+});
+
+test("rachadura não escolhe coluna perto da casinha nem fora de chão plano", () => {
+  const J = mkParafuso(["S.........", "...H......", "#########."]);
+  J.desmorona.delay = 0; J.desmorona.crackT = 1; J.desmorona.x = -999; J.desmorona.rockT = 999;
+  J.rnd = () => 0;
+  passoJogo(J, NADA);
+  assert.deepEqual(Object.keys(J.desmorona.cracks), []);
+});
+
+test("pedra: a cada rockEvery cai uma pedra 10x10 (aviso de 45 quadros, depois queda)", () => {
+  const J = mkParafuso(plano(60));
+  J.P.x = 5 * TS; J.P.y = TS - 14; J.P.onGround = true; J.rnd = () => .5;
+  J.desmorona.delay = 0; J.desmorona.rockT = 1; J.desmorona.crackT = 999; J.desmorona.x = -999;
+  passoJogo(J, NADA);
+  const r = J.items.find(i => i.t === "rock");
+  assert.ok(r);
+  assert.equal(r.w, 10); assert.equal(r.warn, 45); assert.equal(r.y, -14);
+  assert.equal(r.x, J.P.x + 30 + .5 * 120 + J.P.vx * 20);
+  assert.equal(J.desmorona.rockT, J.desmorona.rockEvery);
+  passos(J, NADA, 45);
+  assert.equal(r.y, -14, "ainda avisando");
+  passos(J, NADA, 5);
+  assert.ok(r.y > -14, "caiu");
+});
+
+test("pedra machuca o Parafuso (morre sem 2ª forma); some ao bater no chão", () => {
+  const J = mkParafuso(plano(60));
+  J.P.x = 20 * TS; J.P.y = TS - 14; J.P.onGround = true; J.desmorona.on = false;
+  J.items.push({ t: "rock", x: J.P.x + 1, y: J.P.y, w: 10, h: 10, vy: 0, warn: 0 });
+  passoJogo(J, NADA);
+  assert.equal(J.estado, "morrendo");
+  const K = mkParafuso(plano(60)); K.desmorona.on = false;
+  K.items.push({ t: "rock", x: 40 * TS, y: 0, w: 10, h: 10, vy: 0, warn: 0 });
+  passos(K, NADA, 20);
+  assert.equal(K.items.filter(i => i.t === "rock").length, 0);
+  assert.equal(K.estado, "jogando");
+});
+
+test("com 2ª forma a pedra tira só a forma; sem chão (buraco) o Parafuso morre por queda", () => {
+  const J = mkParafuso(plano(60)); J.desmorona.on = false; J.P.power = true;
+  J.P.x = 20 * TS; J.P.y = TS - 14; J.P.onGround = true;
+  J.items.push({ t: "rock", x: J.P.x + 1, y: J.P.y, w: 10, h: 10, vy: 0, warn: 0 });
+  passoJogo(J, NADA);
+  assert.equal(J.estado, "jogando");
+  assert.equal(J.P.power, false);
+  const K = mkParafuso(plano(60));
+  K.P.x = 0; K.P.y = TS - 14; K.P.onGround = true; K.rnd = () => .99;
+  K.desmorona.delay = 0; K.desmorona.x = 5 * TS;
+  passos(K, NADA, 90);
+  assert.ok(["morrendo", "reinicia"].includes(K.estado));
+});
+
+test("aliados: aspirador segue o Parafuso (vel. máx 1,7), fica parado perto e nunca machuca", () => {
+  const J = mkParafuso(["S...............", "................", "################"]);
+  J.desmorona.on = false;
+  const v = mkVac(10 * TS, 2 * TS - 10, -.95); J.ents.push(v);
+  J.P.x = 2 * TS; J.P.y = 2 * TS - 14; J.P.onGround = true; J.P.face = 1;
+  passos(J, NADA, 5);
+  assert.equal(v.ally, true);
+  assert.ok(v.vx < 0 && v.vx >= -1.7);
+  passos(J, NADA, 400);
+  assert.ok(Math.abs(v.x - (J.P.x - J.P.face * 22)) < 6, `x=${v.x} P=${J.P.x}`);
+  assert.equal(J.estado, "jogando");
+});
+
+test("Parafuso engole gatos ao encostar (+200, sem dano, sem pisão); outros cães não", () => {
+  const J = mkParafuso(["S.....", "......", "######"]); J.desmorona.on = false;
+  const g = mkCat(2 * TS, 2 * TS - 12, 0); J.ents.push(g);
+  J.P.x = 2 * TS; J.P.y = 2 * TS - 14; J.P.onGround = true; J.P.prevB = J.P.y + J.P.h;
+  passoJogo(J, NADA);
+  assert.ok(J.ev.includes("nhac"));
+  passoJogo(J, NADA);
+  assert.equal(J.estado, "jogando");
+  assert.equal(J.pontos, 200);
+  assert.equal(J.ents.includes(g), false);
+});
+
+test("ÍMÃ DE OSSOS: com super, ossos até 140 x 120 px vêm até o Parafuso (12% por passo)", () => {
+  const J = mkParafuso(plano(60)); J.desmorona.on = false;
+  J.P.sup = SUPER_TIME; J.P.x = 20 * TS; J.P.y = TS - 14;
+  const perto = { t: "bone", x: J.P.x + 100, y: J.P.y, w: 12, h: 8, bob: 0 };
+  const longe = { t: "bone", x: J.P.x + 200, y: J.P.y, w: 12, h: 8, bob: 0 };
+  J.items.push(perto, longe);
+  passoJogo(J, NADA);
+  assert.ok(Math.abs(perto.x - (J.P.x + 100 - 100 * .12)) < 1.5);
+  assert.equal(longe.x, J.P.x + 200);
+  const K = mkParafuso(plano(60)); K.desmorona.on = false;
+  const o = { t: "bone", x: K.P.x + 60, y: K.P.y, w: 12, h: 8, bob: 0 }; const x0 = o.x; K.items.push(o);
+  passoJogo(K, NADA);
+  assert.equal(o.x, x0, "sem super não puxa");
+});

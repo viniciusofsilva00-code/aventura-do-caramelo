@@ -24,6 +24,10 @@
   #poder .tira{display:block;width:82px;height:7px;background:#0b0b1a;border:1px solid #0b0b1a}
   #poder .tira i{display:block;height:100%;background:#f8d878}
   #poder .dica{color:#f8f8f0}
+  /* Parafuso: tom vermelho pulsando e bordas escuras (dangerTint do jogo 1) */
+  #perigo{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:radial-gradient(ellipse at center,rgba(60,0,0,0) 45%,rgba(60,0,0,.75) 100%)}
+  #perigo::after{content:"";position:absolute;inset:0;background:#d83838;opacity:.2;animation:pulsaPerigo 2.6s ease-in-out infinite}
+  @keyframes pulsaPerigo{0%,100%{opacity:.15}50%{opacity:.27}}
   #msg{position:fixed;top:40%;left:0;right:0;text-align:center;font:20px "Press Start 2P",monospace;
     color:#f8d878;text-shadow:3px 3px 0 #0b0b1a;pointer-events:none}
   #ajuda{position:fixed;bottom:12px;left:0;right:0;text-align:center;font:10px "Press Start 2P",monospace;
@@ -85,6 +89,7 @@
 </head>
 <body>
 <div id="hud"><span id="fase"></span><span id="placar"></span><span id="tempo"></span></div>
+<div id="perigo"></div>
 <div id="poder"></div>
 <div id="msg"></div>
 <div id="menu" aria-live="polite"></div>
@@ -194,15 +199,23 @@ function montaBlocos(){
     (grupos[k]||=[]).push([x,wy(y)]);
   }
   const m=new THREE.Matrix4();
+  instChao.length=0;
   for(const [k,lista] of Object.entries(grupos)){
     const im=new THREE.InstancedMesh(geo,MAT[k],lista.length);
-    lista.forEach(([x,y],i)=>{m.makeTranslation(x+.5,y+.5,0);im.setMatrixAt(i,m);});
+    lista.forEach(([x,y],i)=>{m.makeTranslation(x+.5,y+.5,0);im.setMatrixAt(i,m);instChao.push({im,i,x,y:F.rows-1-y,vis:true});});
     scene.add(im);
   }
 }
+// chão que se desfaz (Parafuso): instância some (escala 0) quando o tile vira vazio e volta quando a fase recomeça
+const instChao=[],zero=new THREE.Matrix4().makeScale(0,0,0),mTmp=new THREE.Matrix4();
 // material e balanço (bump) de cada peça conforme o estado do jogo
 function atualizaBlocos(J){
+  let mudou=new Set();
+  for(const c of instChao){const vazio=F.tile(c.x,c.y)===".";
+    if(vazio===c.vis){c.vis=!vazio;c.im.setMatrixAt(c.i,c.vis?mTmp.makeTranslation(c.x+.5,wy(c.y)+.5,0):zero);mudou.add(c.im);}}
+  mudou.forEach(im=>{im.instanceMatrix.needsUpdate=true;});
   for(const b of blocosEsp){
+    b.m.visible=F.tile(b.x,b.y)!==".";
     b.m.material=MAT[F.tile(b.x,b.y)==="U"?"U":b.t];
     const k=J.bumps[b.y+","+b.x];
     b.m.position.y=wy(b.y)+.5+(k?Math.sin((10-k)/10*Math.PI)*5/TS:0);
@@ -229,6 +242,35 @@ function pernil(){
 function ondaLatido(){
   const g=new THREE.Group();
   for(let a=0;a<3;a++){const m=new THREE.Mesh(new THREE.BoxGeometry(.08,.3+a*.25,LARG-.6),new THREE.MeshBasicMaterial({color:a===1?PAL.s:PAL.W,transparent:true,opacity:.75}));m.position.x=-a*.25;g.add(m);}
+  return g;
+}
+
+// ---- pedra que cai (Parafuso): pedra cinza + aviso vermelho piscando no topo antes da queda ----
+function pedra(){
+  const g=new THREE.Group(),corpo=new THREE.Group();g.add(corpo);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(.62,.62,.62),new THREE.MeshLambertMaterial({color:PAL.Q}));corpo.add(b);
+  const t=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.64),new THREE.MeshLambertMaterial({color:PAL.q}));t.position.set(-.1,.18,0);corpo.add(t);
+  const aviso=new THREE.Group();g.add(aviso);
+  const m=new THREE.MeshBasicMaterial({color:PAL.r});
+  const barra=new THREE.Mesh(new THREE.BoxGeometry(.25,.6,.25),m);barra.position.y=.2;aviso.add(barra);
+  const ponto=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.25),m);ponto.position.y=-.3;aviso.add(ponto);
+  g.userData={corpo,aviso};
+  return g;
+}
+// rachadura (Parafuso): placa escura piscando no topo da coluna que vai cair
+function rachadura(){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(1.02,.08,LARG),new THREE.MeshBasicMaterial({color:PAL.K})));
+  const f=new THREE.Mesh(new THREE.BoxGeometry(.12,.1,LARG*.8),new THREE.MeshBasicMaterial({color:PAL.r}));f.rotation.y=.3;g.add(f);
+  return g;
+}
+const topoColuna=c=>{for(let r=0;r<F.rows;r++)if(F.tile(c,r)!==".")return r;return -1;};
+// parede escura da onda que come o chão (vx = limite da onda em px)
+function paredeOnda(){
+  const g=new THREE.Group(),h=F.rows+6;
+  const veu=new THREE.Mesh(new THREE.BoxGeometry(40,h,LARG+6),new THREE.MeshBasicMaterial({color:PAL.K,transparent:true,opacity:.5,depthWrite:false}));veu.position.set(-20,h/2-3,0);g.add(veu);
+  const borda=new THREE.Mesh(new THREE.BoxGeometry(.25,h,LARG+6),new THREE.MeshBasicMaterial({color:PAL.r,transparent:true,opacity:.8}));borda.position.y=h/2-3;g.add(borda);
+  g.userData={borda};g.visible=false;scene.add(g);
   return g;
 }
 
@@ -276,7 +318,8 @@ function plataforma(){
 }
 
 // ---- entidades do estado (ossos, pernil, gatos, aspiradores, plataformas): um objeto 3D por item, criado/removido conforme o jogo ----
-const objsItens=new Map(),objsGatos=new Map(),objsPlats=new Map();
+const objsItens=new Map(),objsGatos=new Map(),objsPlats=new Map(),objsRach=new Map();
+let parede=null; // parede da onda do Parafuso (refeita em monta())
 function sincroniza(mapa,lista,cria,atual){
   const vistos=new Set(lista);
   for(const e of lista){
@@ -287,9 +330,16 @@ function sincroniza(mapa,lista,cria,atual){
 }
 const cx3=e=>(e.x+e.w/2)/TS, cy3=e=>F.rows-(e.y+e.h/2)/TS;
 function atualizaEntidades(J,t){
-  sincroniza(objsItens,J.items,i=>i.t==="treat"?pernil():i.t==="wave"?ondaLatido():osso(),(o,i)=>{
+  sincroniza(objsItens,J.items,i=>i.t==="treat"?pernil():i.t==="wave"?ondaLatido():i.t==="rock"?pedra():osso(),(o,i)=>{
+    if(i.t==="rock"){const u=o.userData,aviso=i.warn>0;u.corpo.visible=!aviso;u.aviso.visible=aviso&&i.warn%10<6;
+      o.position.set(cx3(i),aviso?F.rows-2.2:cy3(i),0);o.rotation.y=t*3;u.aviso.rotation.y=-t*3;return;}
     o.position.set(cx3(i),cy3(i)+(i.t==="bone"?Math.sin(t*3+i.bob)*.05:0),0);
     o.rotation.y=i.t==="treat"?0:i.t==="wave"?(i.vx<0?Math.PI:0):t*2;});
+  const D=J.desmorona;
+  sincroniza(objsRach,D.on?Object.keys(D.cracks).map(Number):[],rachadura,(o,c)=>{
+    const top=topoColuna(c);o.visible=top>=0;o.position.set(c+.5+(J.frame%4<2?.04:-.04),wy(top)+1.05,0);});
+  if(!parede)parede=paredeOnda();
+  parede.visible=D.on&&D.delay<=0&&D.x>-8;parede.position.x=D.x/TS;parede.userData.borda.material.color.set(Math.floor(t*8)%2?PAL.r:PAL.o);
   sincroniza(objsPlats,J.plats,plataforma,(o,m)=>o.position.set((m.x+m.w/2)/TS,F.rows-(m.y+m.h/2)/TS,0));
   sincroniza(objsGatos,J.ents,e=>e.t==="vac"?aspirador():gato(),(o,e)=>{
     const u=o.userData,andando=e.active&&!e.dead;
@@ -299,7 +349,7 @@ function atualizaEntidades(J,t){
     u.corpoG.scale.y=e.dead&&!e.flip?.3:1;                 // achatado no pisão
     o.rotation.z=e.flip?Math.PI:0;                          // inimigo derrubado vira de cabeça para baixo
     if(e.flip)o.position.y+=.4;
-    if(e.t==="vac"){u.luz.material.color.set(Math.floor(t*8)%2?PAL.y:PAL.r);u.rodas.forEach((w,i)=>{w.position.y=.07+(andando?Math.max(0,Math.sin(t*20+i*Math.PI))*.03:0);});return;}
+    if(e.t==="vac"){u.luz.material.color.set(e.ally?PAL.g:Math.floor(t*8)%2?PAL.y:PAL.r);u.rodas.forEach((w,i)=>{w.position.y=.07+(andando?Math.max(0,Math.sin(t*20+i*Math.PI))*.03:0);});return;}
     u.patas.forEach((p,i)=>{p.position.y=.08+(andando?Math.max(0,Math.sin(t*12+(i%2)*Math.PI))*.06:0);});
     u.rabo.rotation.z=-.4+Math.sin(t*5+e.x)*.25;
   });
@@ -357,7 +407,7 @@ if(F.house){
 // ---- monta (ou refaz) o mundo de uma fase com o cão escolhido (visível, câmera em 3ª pessoa) ----
 function monta(n,cores){
   scene.clear();luzes.forEach(l=>scene.add(l));
-  objsItens.clear();objsGatos.clear();objsPlats.clear();blocosEsp.length=0;
+  objsItens.clear();objsGatos.clear();objsPlats.clear();objsRach.clear();parede=null;blocosEsp.length=0;
   F=parseLevel(LEVELS[n]);cenario=montaCenario(scene,F);MAT=materiais(F.theme);iluminaTema(F.theme);
   montaBlocos();montaCasinha();cao=montaCaramelo(scene,cores);fx=montaFx();
 }
@@ -371,7 +421,7 @@ const CORES_BLOQ={pelo:"#44465a",escuro:"#1a1c3a",claro:"#44465a"};
 const coresCao=()=>G.lib[G.cao]?INFO_CAES[nomeCao()].cores:CORES_BLOQ;
 function salva(){try{localStorage.setItem(SAVE_KEY,serializaSave(G.lib));}catch(e){}}
 let J=null,acum=0,fimT=0,avisoT=0,aviso="",tempoTotal=0,passo=0,rumo=0,cam=null;
-const AVISOS={vida:"1UP!",pernil:"PERNIL! FICOU GRANDE",super:"+1000"};
+const AVISOS={vida:"1UP!",pernil:"PERNIL! FICOU GRANDE",super:"+1000",nhac:"NHAC!"};
 const supNome=()=>tx(INFO_CAES[nomeCao()].sup);
 
 function carregaFase(n){G.fase=n;monta(n,coresCao());}
@@ -462,7 +512,7 @@ const sincTela=()=>{const mostra=ehToque&&!emTela()&&!ehApp();if(bFull.hidden===
 document.addEventListener("fullscreenchange",sincTela);document.addEventListener("webkitfullscreenchange",sincTela);
 
 // ================= MENUS (overlay HTML: fonte e paleta 8-bit, teclado e toque) =================
-const elMenu=document.getElementById("menu"),elHud=document.getElementById("hud"),elAjuda=document.getElementById("ajuda"),elVoltar=document.getElementById("voltar");
+const elMenu=document.getElementById("menu"),elHud=document.getElementById("hud"),elAjuda=document.getElementById("ajuda"),elVoltar=document.getElementById("voltar"),elPerigo=document.getElementById("perigo");
 // A fonte não tem algumas maiúsculas acentuadas; troca pela letra sem acento (como no jogo 1)
 const ACC={"Ó":"O","Í":"I","Ê":"E","Ô":"O","Ú":"U","Á":"A","Â":"A","Õ":"O","À":"A"};
 const tx=s=>String(s).replace(/[ÓÍÊÔÚÁÂÕÀ]/g,c=>ACC[c]);
@@ -490,6 +540,7 @@ const MENUS={
     +`<div class="painel c peq">${dica}</div><button class="bt" data-a="voltar">◀ VOLTAR</button>`,
   card:()=>{const L=LEVELS[G.fase];return `<div class="grande c ${L.boss?"r":""}">${L.boss?"CHEFÃO":"FASE "+(G.fase+1)}</div><div class="o c">${tx(L.name)} · ${tx(L.sub)}</div>
     <div class="c">VIDAS x ${J.vidas}</div><div class="c">OSSOS x ${String(J.ossos).padStart(2,"0")}</div><div class="b c">${String(J.pontos).padStart(6,"0")} PONTOS</div>
+    ${nomeCao()==="PARAFUSO"&&!L.boss?`<div class="r c">O CHÃO VAI DESMORONAR. CORRA!</div><div class="o c">CUIDADO: RACHADURAS E PEDRAS</div>`:""}
     <div class="b c peq">MODO ${tx(MODOS[G.diff][0])}</div>`;},
   pause:()=>`<div class="painel"><div class="grande c">PAUSA</div>`+["CONTINUAR","MENU INICIAL"].map((o,i)=>
       `<button class="opcao2 ${G.pausaSel===i?"sel y":""}" data-p="${i}">${G.pausaSel===i?"&gt; ":"&nbsp; "}${o}</button>`).join("")
@@ -509,6 +560,7 @@ function desenhaMenu(){
   const k=e+"|"+G.cao+"|"+G.diff+"|"+G.pausaSel+"|"+(G.secretT>0)+"|"+G.novoCao+"|"+G.fase+"|"+(e==="card"||e==="over"||e==="win"?J.vidas+","+J.pontos+","+J.ossos:"");
   if(k!==chaveMenu){chaveMenu=k;elMenu.innerHTML=visivel?MENUS[e]():"";elMenu.className=(visivel?"on ":"")+(CHEIO.includes(e)?"cheio":e==="pause"?"pausa":"");}
   const jogo=e==="play"||e==="pause";
+  elPerigo.style.display=nomeCao()==="PARAFUSO"&&(jogo||e==="card")?"block":"none";
   elHud.style.display=jogo?"flex":"none";elAjuda.style.display=jogo?"":"none";
   elVoltar.style.display=e==="title"?"":"none";
 }
