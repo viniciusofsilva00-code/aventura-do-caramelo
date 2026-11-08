@@ -152,14 +152,15 @@ export const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y
 export function criaJogador(f, cao = "CARAMELO") {
   const house = f.house ? { x: f.house.x * TS, y: (f.house.y + 1) * TS - 32, w: 32, h: 32 } : null;
   return { x: f.start.x * TS + 2, y: (f.start.y + 1) * TS - 14, w: 12, h: 14, vx: 0, vy: 0, face: 1,
-    onGround: false, coyote: 0, jbuf: 0, jPrev: false, anim: 0, bateu: null, inv: 0, power: false, hidden: false, prevB: 0,
+    onGround: false, coyote: 0, jbuf: 0, ride: null, jPrev: false, anim: 0, bateu: null, inv: 0, power: false, hidden: false, prevB: 0,
     estado: "jogando", cao: CAES[cao] || CAES.CARAMELO, house };
 }
 
-// Um passo de 1/60 s (updPlayer, linhas 566-602, sem poderes/plataformas/bump).
+// Um passo de 1/60 s (updPlayer, linhas 566-602, sem poderes/bump). `plats` = plataformas móveis do jogo.
 // input = {l, r, j}; o "toque" do pulo (jumpEdge) é detectado aqui pela borda de j.
-export function passoJogador(P, f, input) {
+export function passoJogador(P, f, input, plats = []) {
   if (P.estado !== "jogando") return P;
+  if (P.ride) { moveX(f, P, P.ride.dx); P.y += P.ride.dy; } // carona na plataforma
   const C = P.cao, inp = input, edge = inp.j && !P.jPrev;
   P.jPrev = !!inp.j;
   const ax = P.onGround ? .15 : .1;
@@ -169,11 +170,16 @@ export function passoJogador(P, f, input) {
   P.vx = Math.max(-C.max, Math.min(C.max, P.vx));
   if (edge) P.jbuf = 6; else if (P.jbuf > 0) P.jbuf--;           // buffer de pulo: 6 quadros
   if (P.onGround) P.coyote = 6; else if (P.coyote > 0) P.coyote--; // coyote time: 6 quadros
-  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -C.jump; P.jbuf = 0; P.coyote = 0; }
+  if (P.jbuf > 0 && P.coyote > 0) { P.vy = -C.jump; P.jbuf = 0; P.coyote = 0; P.ride = null; }
   else { P.vy += (P.vy < 0 && inp.j) ? C.hold : .8; if (P.vy > 6) P.vy = 6; }
+  P.prevB = P.y + P.h;
   if (moveX(f, P, P.vx)) P.vx = 0;
   P.onGround = false;
   P.bateu = moveY(f, P, P.vy);
+  P.ride = null;
+  if (P.vy >= 0) for (const m of plats) { // pousa em cima da plataforma (só descendo)
+    if (P.x + P.w > m.x + 1 && P.x < m.x + m.w - 1 && P.prevB <= m.y + Math.abs(m.dy) + 2 && P.y + P.h >= m.y) { P.y = m.y - P.h; P.vy = 0; P.onGround = true; P.ride = m; break; }
+  }
   P.anim = P.onGround && Math.abs(P.vx) > .3 ? P.anim + Math.abs(P.vx) * .08 : 0;
   if (P.y > f.rows * TS + 8) P.estado = "morto"; // buraco (die(true), linha 602)
   else if (P.house && P.x + P.w > P.house.x + 10 && P.x < P.house.x + 22 && P.y + P.h > P.house.y + 10) {
@@ -190,22 +196,27 @@ export function posicao3D(P, f) {
 
 // ================= JOGO: itens, blocos, gatos, vidas, placar, tempo =================
 // Porta de loadLevel/updEnts/updItems/collide/hurt/die/bump/update do jogo 1 (sem poderes,
-// plataformas, aspiradores e chefão: entram nas etapas 6 a 10). Tudo em px do jogo 1, 60 passos/s.
+// poderes, aliados e chefão: entram nas etapas 7 a 10). Tudo em px do jogo 1, 60 passos/s.
 const ATIVA = 260;        // gato acorda quando está a menos de 260 px à frente (jogo 1: borda da tela + 24)
 const OSSOS_POR_VIDA = 20;
 const TEMPO_MORRER = 110, TEMPO_VENCER = 60;
 
 // Modo (jogo 1, loadLevel): fácil mantém metade dos inimigos; difícil/impossível põem inimigos extras perto de cada um
-// (aqui sempre gatos: os aspiradores só chegam na etapa 6); impossível ainda acelera 1,3x.
+// de tipo alternado (gato → aspirador, aspirador → gato); impossível ainda acelera 1,3x em todos.
+// Gato (12x12, -.55) ou aspirador (14x10, -.95) com os pés no fim da linha `row`; `x` em px
+const novoInimigo = (t, x, row) => t === "cat"
+  ? { t, x, y: (row + 1) * TS - 12, w: 12, h: 12, vx: -.55, vy: 0, active: false, dead: 0 }
+  : { t, x, y: (row + 1) * TS - 10, w: 14, h: 10, vx: -.95, vy: 0, active: false, dead: 0 };
+
 function aplicaModo(f, ents, diff) {
   if (diff === 0) return ents.filter((e, i) => i % 2 === 0);
   if (diff < 2) return ents;
   const sx = f.start.x * TS + 2, casaX = f.house ? f.house.x * TS : null, extra = [], offs = diff === 3 ? [2, -2, 4, -4, 6] : [0];
   for (const e of ents) for (const o of offs) {
-    const tx = Math.floor(e.x / TS) + (o || 3), ty = Math.floor((e.y + e.h - 1) / TS);
+    const tx = Math.floor(e.x / TS) + (o || (e.t === "cat" ? 3 : -3)), ty = Math.floor((e.y + e.h - 1) / TS);
     if (tx > 4 && tx < f.cols - 4 && tx * TS > sx + 80 && !solido(f, tx, ty) && solido(f, tx, ty + 1) && !(casaX !== null && Math.abs(tx * TS - casaX) < 80)
       && !ents.concat(extra).some(q => Math.abs(q.x - tx * TS) < 14 && Math.abs(q.y - ty * TS) < 20))
-      extra.push({ t: "cat", x: tx * TS + 2, y: (ty + 1) * TS - 12, w: 12, h: 12, vx: -.55, vy: 0, active: false, dead: 0 });
+      extra.push(novoInimigo(e.t === "cat" ? "vac" : "cat", tx * TS + 2, ty));
   }
   const todos = ents.concat(extra);
   if (diff === 3) for (const e of todos) e.vx *= 1.3;
@@ -216,9 +227,11 @@ function aplicaModo(f, ents, diff) {
 export function criaJogo(f, cao = "CARAMELO", prev = {}) {
   for (let r = 0; r < f.rows; r++) for (let c = 0; c < f.cols; c++) f.grid[r][c] = f.mapa0[r][c]; // blocos de volta
   const pontos = prev.pontos || 0, ossos = prev.ossos || 0, diff = prev.diff ?? 1;
-  const gatos = f.ents.filter(e => e.t === "c").map(e => ({ t: "cat", x: e.x * TS + 2, y: (e.y + 1) * TS - 12, w: 12, h: 12, vx: -.55, vy: 0, active: false, dead: 0 }));
+  const gatos = f.ents.filter(e => e.t === "c" || e.t === "m").map(e => e.t === "c" ? novoInimigo("cat", e.x * TS + 2, e.y) : novoInimigo("vac", e.x * TS + 1, e.y));
+  const plats = f.plats.map(p => ({ kind: p.t === "<" ? "h" : "v", x0: p.x * TS, y0: p.y * TS, x: p.x * TS, y: p.y * TS, w: 48, h: 8, dx: 0, dy: 0,
+    A: p.t === "<" ? 32 : 36, per: p.t === "<" ? 240 : 210 }));
   return { F: f, caoNome: cao, diff, P: criaJogador(f, cao),
-    ents: aplicaModo(f, gatos, diff),
+    ents: aplicaModo(f, gatos, diff), plats,
     items: f.items.filter(i => i.t === "o").map(i => ({ t: "bone", x: i.x * TS + 2, y: i.y * TS + 4, w: 12, h: 8, bob: i.x * 7 })),
     bumps: {}, ev: [], combo: 0, frame: 0, tClock: 0,
     vidas: prev.vidas || 3, pontos, ossos, lifeMark: prev.lifeMark || 0, snap: { pontos, ossos },
@@ -272,10 +285,19 @@ function updEnts(J) {
     e.vy = Math.min(6, e.vy + .5);
     if (moveX(f, e, e.vx)) e.vx = -e.vx;
     e.onGround = false; moveY(f, e, e.vy);
-    if (e.onGround) { const ax = e.vx > 0 ? e.x + e.w + 1 : e.x - 1; if (!solido(f, Math.floor(ax / TS), Math.floor((e.y + e.h + 2) / TS))) e.vx = -e.vx; } // vira na beirada
+    if (e.t === "cat" && e.onGround) { const ax = e.vx > 0 ? e.x + e.w + 1 : e.x - 1; if (!solido(f, Math.floor(ax / TS), Math.floor((e.y + e.h + 2) / TS))) e.vx = -e.vx; } // vira na beirada
     if (e.y > f.rows * TS + 32) e.gone = true;
   }
   J.ents = J.ents.filter(e => !e.gone);
+}
+
+// updPlats do jogo 1: seno com amplitude A e período per (quadros); dx/dy = deslocamento do passo (o cão é levado junto)
+function updPlats(J) {
+  for (const m of J.plats) {
+    const ph = Math.sin(J.frame * 2 * Math.PI / m.per) * m.A;
+    const nx = m.kind === "h" ? m.x0 + ph : m.x0, ny = m.kind === "v" ? m.y0 + ph : m.y0;
+    m.dx = nx - m.x; m.dy = ny - m.y; m.x = nx; m.y = ny;
+  }
 }
 
 function updItems(J) {
@@ -308,7 +330,7 @@ function colide(J, input) {
   }
 }
 
-// Um passo de 1/60 s (ordem do update() do jogo 1: gatos, jogador, itens, colisões, tempo, casinha)
+// Um passo de 1/60 s (ordem do update() do jogo 1: plataformas, inimigos, jogador, itens, colisões, tempo, casinha)
 export function passoJogo(J, input) {
   const { F, P } = J;
   J.ev = [];
@@ -316,9 +338,9 @@ export function passoJogo(J, input) {
   for (const k in J.bumps) if (--J.bumps[k] <= 0) delete J.bumps[k];
   if (J.estado === "jogando") {
     J.frame++;
+    updPlats(J);
     updEnts(J);
-    P.prevB = P.y + P.h;
-    passoJogador(P, F, input);
+    passoJogador(P, F, input, J.plats);
     if (P.bateu) { const cc = Math.floor((P.x + P.w / 2) / TS); bump(J, P.bateu.hits.includes(cc) ? cc : P.bateu.hits[0], P.bateu.r); }
     if (P.onGround) J.combo = 0;
     if (P.inv > 0) P.inv--;
@@ -377,8 +399,8 @@ export function navCao(i, dir) {
   return (i + 7 + d) % 7;
 }
 export function navModo(i, dir) { return (i + 4 + (dir === "cima" || dir === "esq" ? -1 : 1)) % 4; }
-// Fases do jogo 1: Parafuso vai até o chefão, os demais até a cidade. O 3D só tem as FASES_PRONTAS (sobe nas etapas 6 e 10).
-export const FASES_PRONTAS = 1;
+// Fases do jogo 1: Parafuso vai até o chefão, os demais até a cidade. O 3D só tem as FASES_PRONTAS (chefão na etapa 10).
+export const FASES_PRONTAS = 3;
 export const ultimaFase = (caoNome, prontas = FASES_PRONTAS) => Math.min(prontas, caoNome === "PARAFUSO" ? LEVELS.length : LEVELS.length - 1) - 1;
 // Ao concluir a fase `nivel`: próxima fase ou vitória (libera o cão prêmio 3+modo). Muda `lib`.
 export function fimDeFase(nivel, caoNome, diff, lib, prontas = FASES_PRONTAS) {

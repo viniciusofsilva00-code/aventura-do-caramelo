@@ -440,7 +440,7 @@ test("navegação dos modos circula nos 4", () => {
 test("sequência de fases: Parafuso vai até o chefão, os outros até a cidade (limitado às fases prontas)", () => {
   assert.equal(ultimaFase("CARAMELO", 4), 2);
   assert.equal(ultimaFase("PARAFUSO", 4), 3);
-  assert.equal(ultimaFase("CARAMELO"), 0); // por enquanto só o Quintal está pronto no 3D
+  assert.equal(ultimaFase("CARAMELO"), 2); // por enquanto Quintal, Parque e Cidade (chefão na etapa 10)
 });
 
 test("fimDeFase: vai à próxima fase ou vence e libera o cão prêmio do modo (3+modo)", () => {
@@ -463,4 +463,137 @@ test("modo fácil mantém metade dos gatos; impossível acelera 1,3x e põe gato
   assert.ok(Math.abs(imp.ents[0].vx) > Math.abs(med.ents[0].vx));
   assert.equal(med.diff, 1);
   assert.equal(proximaTentativa({ ...fac, estado: "reinicia" }).ents.length, fac.ents.length);
+});
+
+// ---------- etapa 6: aspiradores, plataformas móveis e modos (regras do jogo 1) ----------
+const mkVac = (x, y, vx = -.95) => ({ t: "vac", x, y, w: 14, h: 10, vx, vy: 0, active: true, dead: 0 });
+
+test("aspirador (m): 14x10 px, vx -.95, nasce em x*16+1; Parque tem aspiradores e plataformas", () => {
+  const J = criaJogo(parseLevel(LEVELS[1]), "CARAMELO");
+  const vacs = J.ents.filter(e => e.t === "vac");
+  assert.ok(vacs.length > 10 && J.ents.some(e => e.t === "cat"));
+  assert.ok(vacs.every(e => e.vx === -.95 && e.w === 14 && e.h === 10 && e.x % TS === 1));
+  assert.ok(J.plats.some(p => p.kind === "h") && J.plats.some(p => p.kind === "v"));
+  assert.ok(J.plats.every(p => p.w === 48 && p.h === 8));
+});
+
+test("aspirador anda reto a .95 px/passo e NÃO vira na beirada (cai do buraco)", () => {
+  const J = jogo(["S.......", "........", "####...."]);
+  const v = mkVac(2 * TS + 1, 2 * TS - 10, .95); J.ents.push(v);
+  passos(J, NADA, 40);
+  assert.ok(v.vx > 0, "continua indo para a direita");
+  assert.ok(v.y > 2 * TS - 10, "caiu no buraco");
+});
+
+test("aspirador vira ao bater na parede", () => {
+  const J = jogo(["S.......", ".....#..", "########"]);
+  const v = mkVac(3 * TS + 1, 2 * TS - 10, .95); J.ents.push(v);
+  passos(J, NADA, 60);
+  assert.ok(v.vx < 0);
+});
+
+test("aspirador só acorda perto do cão", () => {
+  const J = criaJogo(parseLevel(LEVELS[1]), "CARAMELO");
+  const longe = J.ents[J.ents.length - 1], x0 = longe.x;
+  passos(J, NADA, 5);
+  assert.equal(longe.x, x0);
+});
+
+test("pisão no aspirador: morre (30), +100, cão quica; encostar de lado machuca", () => {
+  const J = jogo(["S.....", "......", "######"]);
+  const v = mkVac(60, 2 * TS - 10, 0); J.ents.push(v);
+  J.P.x = 60; J.P.y = 2 * TS - 10 - 14 - 2; J.P.vy = 3; J.P.onGround = false;
+  passoJogo(J, NADA);
+  assert.equal(v.dead, 30);
+  assert.equal(J.pontos, 100);
+  assert.ok(J.P.vy < 0);
+  const K = jogo(["S.....", "......", "######"]);
+  K.ents.push(mkVac(2 * TS + 4, 2 * TS - 10, 0));
+  K.P.x = 2 * TS; K.P.y = 2 * TS - 14; K.P.onGround = true; K.P.prevB = K.P.y + K.P.h;
+  passoJogo(K, NADA);
+  assert.equal(K.estado, "morrendo");
+});
+
+test("bloco acertado também derruba o aspirador em cima dele (+100)", () => {
+  const J = jogo(["S....", "#.###"]);
+  const v = mkVac(2 * TS + 1, 1 * TS - 10, 0); J.ents.push(v);
+  bump(J, 2, 1);
+  assert.equal(v.dead, 40);
+  assert.equal(J.pontos, 100);
+});
+
+test("plataforma horizontal: seno de amplitude 32 px e período 240 quadros", () => {
+  const J = criaJogo(parseLevel(LEVELS[1]), "CARAMELO");
+  const m = J.plats.find(p => p.kind === "h"), x0 = m.x0;
+  assert.equal(m.A, 32); assert.equal(m.per, 240);
+  passos(J, NADA, 60); // quarto de período = pico
+  assert.ok(Math.abs(m.x - (x0 + 32)) < 1e-6);
+  assert.equal(m.y, m.y0);
+  assert.ok(Math.abs(m.dx) < 1 && m.dy === 0);
+});
+
+test("plataforma vertical: amplitude 36 px e período 210 quadros", () => {
+  const J = criaJogo(parseLevel(LEVELS[1]), "CARAMELO");
+  const m = J.plats.find(p => p.kind === "v");
+  assert.equal(m.A, 36); assert.equal(m.per, 210);
+  passos(J, NADA, 52); // quase um quarto de período = pico
+  assert.ok(m.y < m.y0 + 36 + 1e-6 && m.y > m.y0 + 30);
+  assert.equal(m.x, m.x0);
+});
+
+test("pousar na plataforma: o cão fica em cima e é carregado junto (horizontal)", () => {
+  const f = mini(["S.............", "..............", "..............", "##############"]);
+  f.plats.push({ t: "<", x: 1, y: 1 });
+  const J2 = criaJogo(f, "CARAMELO");
+  const m = J2.plats[0];
+  J2.P.x = m.x + 10; J2.P.y = m.y - 14 - 6; J2.P.vy = 2; J2.P.onGround = false;
+  passos(J2, NADA, 3);
+  assert.equal(J2.P.onGround, true);
+  assert.equal(J2.P.y, m.y - 14);
+  const x0 = J2.P.x, mx0 = m.x;
+  passos(J2, NADA, 30);
+  assert.ok(Math.abs((J2.P.x - x0) - (m.x - mx0)) < 1e-6, "acompanha a plataforma");
+  assert.equal(J2.P.y, m.y - 14);
+});
+
+test("plataforma vertical carrega o cão para cima e para baixo", () => {
+  const f = mini(["S.............", "..............", "..............", "..............", "..............", "..............", "##############"]);
+  f.plats.push({ t: "^", x: 1, y: 3 });
+  const J = criaJogo(f, "CARAMELO"), m = J.plats[0];
+  J.P.x = m.x + 10; J.P.y = m.y - 14 - 1; J.P.vy = 1; J.P.onGround = false;
+  passos(J, NADA, 3);
+  assert.equal(J.P.y, m.y - 14);
+  passos(J, NADA, 50); // chega ao ponto mais baixo (≈ frame 52)
+  assert.equal(J.P.y, m.y - 14);
+  assert.ok(m.y > m.y0 + 30, "desceu junto");
+  passos(J, NADA, 105); // meio período depois, no ponto mais alto
+  assert.equal(J.P.y, m.y - 14);
+  assert.ok(m.y < m.y0 - 30, "subiu junto");
+});
+
+test("plataforma: por baixo (subindo) o cão atravessa; pulo desgruda do carona", () => {
+  const f = mini(["S.............", "..............", "..............", "##############"]);
+  f.plats.push({ t: "<", x: 6, y: 1 });
+  const J = criaJogo(f, "CARAMELO"), m = J.plats[0];
+  J.P.x = m.x + 10; J.P.y = m.y + 10; J.P.vy = -3; J.P.onGround = false; J.P.prevB = J.P.y + 14;
+  passoJogo(J, NADA);
+  assert.equal(J.P.ride, null);
+  assert.ok(J.P.y < m.y + 10);
+  const K = criaJogo(f, "CARAMELO"), n = K.plats[0];
+  K.P.x = n.x + 10; K.P.y = n.y - 14 - 1; K.P.vy = 1; K.P.onGround = false;
+  passos(K, NADA, 3);
+  assert.ok(K.P.ride);
+  passoJogo(K, { l: false, r: false, j: true });
+  assert.equal(K.P.ride, null);
+  assert.ok(K.P.vy < 0);
+});
+
+test("modo difícil: extras seguem o tipo oposto (gato→aspirador, aspirador→gato); impossível 1,3x em todos", () => {
+  const f = parseLevel(LEVELS[1]);
+  const med = criaJogo(f, "CARAMELO", { diff: 1 }), dif = criaJogo(f, "CARAMELO", { diff: 2 }), imp = criaJogo(f, "CARAMELO", { diff: 3 });
+  const extras = dif.ents.slice(med.ents.length);
+  assert.ok(extras.length > 0 && extras.some(e => e.t === "cat") && extras.some(e => e.t === "vac"));
+  assert.ok(extras.filter(e => e.t === "vac").every(e => e.w === 14 && e.h === 10 && e.vx === -.95));
+  assert.ok(imp.ents.some(e => e.t === "vac" && Math.abs(e.vx - -.95 * 1.3) < 1e-9));
+  assert.ok(imp.ents.some(e => e.t === "cat" && Math.abs(e.vx - -.55 * 1.3) < 1e-9));
 });
