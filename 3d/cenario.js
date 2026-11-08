@@ -243,38 +243,102 @@ export function montaCenario(scene,F){
   };
 }
 
-// ================= CARAMELO (modelo low-poly visível, 3ª pessoa) =================
+// ================= CÃES (modelo low-poly visível, 3ª pessoa) =================
 // Olha para +x, pés em y=0; cabe na caixa de colisão do jogo 1 (12x14 px ≈ .75 x .875 tile).
-export function montaCaramelo(scene,cores={pelo:"#f89838",escuro:"#a85820",claro:"#e8b888"}){
-  const pelo=lambert(cores.pelo),escuro=lambert(cores.escuro),claro=lambert(cores.claro),preto=lambert("#0b0b1a");
+// Um só construtor para os 7 cães; o ESTILO muda forma, proporções, orelhas, focinho, rabo, manchas e acessórios:
+//   corpo {l,h,w, redondo}  pernas {h,g, pompom}  cabeca {s, topete}  focinho {c,a, escuro}  nariz
+//   orelha: caida | pe | grande | botao | pompom | antena      rabo: curvo | enrolado | comprido | pompom | mola
+//   manchas: costas, olho, listras, sela, husky, patasClaras (pug: focinho.escuro)      acessorios: coleira, coroa, capacete, laco, raio, cachecol, gelo, antena, parafusos, visor
+//   acento: cor dos acessórios      silhueta: cão bloqueado (tudo chapado numa cor escura)
+export const ESTILOS={
+  CARAMELO:{corpo:{l:.62,h:.32,w:.34},pernas:{h:.28,g:.1},cabeca:{s:1},focinho:{c:.16,a:.13},orelha:"caida",rabo:"curvo",manchas:["costas","olho"],acessorios:["coleira"],acento:"#d83838"},
+  "PAÇOCA":{corpo:{l:.92,h:.26,w:.28},pernas:{h:.15,g:.09},cabeca:{s:.95},focinho:{c:.26,a:.1},orelha:"grande",rabo:"comprido",manchas:["patasClaras"],acessorios:["capacete","coleira"],acento:"#f8d878"},
+  PIPOCA:{corpo:{l:.5,h:.38,w:.4},pernas:{h:.2,g:.12},cabeca:{s:1.2},focinho:{c:.08,a:.12,escuro:true},orelha:"botao",rabo:"enrolado",manchas:[],acessorios:["coroa"],acento:"#f8d878"},
+  FLOQUINHO:{corpo:{l:.5,h:.36,w:.4,redondo:true},pernas:{h:.3,g:.08,pompom:true},cabeca:{s:1.05,topete:true},focinho:{c:.18,a:.1},orelha:"pompom",rabo:"pompom",manchas:[],acessorios:["laco"],acento:"#f06eaa"},
+  "TROVÃO":{corpo:{l:.66,h:.34,w:.32},pernas:{h:.3,g:.1},cabeca:{s:1},focinho:{c:.24,a:.11},orelha:"pe",rabo:"comprido",manchas:["sela","patasClaras"],acessorios:["raio","coleira"],acento:"#f8d878"},
+  NEVASCA:{corpo:{l:.6,h:.34,w:.38},pernas:{h:.26,g:.11},cabeca:{s:1.05},focinho:{c:.14,a:.12},orelha:"pe",rabo:"enrolado",manchas:["husky","listras"],acessorios:["cachecol","gelo"],acento:"#6cc4f0",olho:"#5ab0f0"},
+  PARAFUSO:{corpo:{l:.6,h:.34,w:.36},pernas:{h:.28,g:.1},cabeca:{s:1},focinho:{c:.14,a:.13},orelha:"antena",rabo:"mola",manchas:[],acessorios:["visor","antena","parafusos"],acento:"#f8d878",metal:true},
+};
+export function montaCaramelo(scene,cores={pelo:"#f89838",escuro:"#a85820",claro:"#e8b888"},estilo=ESTILOS.CARAMELO){
+  const E={...ESTILOS.CARAMELO,...estilo},C=E.corpo,Pn=E.pernas,Fo=E.focinho,man=E.manchas||[],acc=E.acessorios||[];
+  const sil=E.silhueta?new THREE.MeshBasicMaterial({color:"#1d1f3c"}):null; // bloqueado: silhueta chapada
+  const mat=(cor,extra)=>sil||lambert(cor,extra);
+  const pelo=mat(cores.pelo,E.metal?{emissive:"#202838"}:{}),escuro=mat(cores.escuro),claro=mat(cores.claro),preto=mat("#0b0b1a"),acento=mat(E.acento||cores.claro);
   const caixa=(w,h,d,m,x=0,y=0,z=0,pai)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);pai.add(b);return b;};
+  const esfera=(r,m,x,y,z,pai,sx=1,sy=1,sz=1)=>{const b=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),m);b.position.set(x,y,z);b.scale.set(sx,sy,sz);pai.add(b);return b;};
+  const cone=(r,h,m,x,y,z,pai,seg=4)=>{const b=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),m);b.position.set(x,y,z);pai.add(b);return b;};
+  const cil=(r,h,m,x,y,z,pai)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,8),m);b.position.set(x,y,z);pai.add(b);return b;};
 
   const raiz=new THREE.Group();scene.add(raiz);   // posição e rumo
   const elast=new THREE.Group();raiz.add(elast);   // squash/stretch do pulo e do pouso (pivô nos pés)
-  const corpo=new THREE.Group();corpo.position.y=.42;elast.add(corpo); // inclina no pulo
+  const quadril=-C.h/2+.04;                        // altura do quadril em relação ao centro do corpo
+  const corpo=new THREE.Group();corpo.position.y=Pn.h-quadril+.02;elast.add(corpo); // inclina no pulo
 
-  caixa(.62,.32,.34,pelo,0,0,0,corpo);
-  caixa(.42,.06,.28,claro,.04,-.16,0,corpo);      // barriga
-  caixa(.22,.04,.3,escuro,-.12,.17,0,corpo);      // mancha no lombo
+  // ---- corpo: caixa (magro/comprido/fofinho) ou elipsoide (poodle fofo)
+  if(C.redondo){esfera(.5,pelo,0,0,0,corpo,C.l,C.h*1.05,C.w*1.1);}
+  else caixa(C.l,C.h,C.w,pelo,0,0,0,corpo);
+  caixa(C.l*.68,.06,C.w*.82,claro,.04,-C.h/2,0,corpo); // barriga
+  if(man.includes("costas"))caixa(C.l*.35,.04,C.w*.88,escuro,-.12,C.h/2+.005,0,corpo);          // mancha no lombo
+  if(man.includes("sela"))caixa(C.l*.6,.04,C.w*1.02,escuro,-.02,C.h/2-.01,0,corpo);                // sela escura (pastor)
+  if(man.includes("listras"))for(const x of[-.2,-.05,.1])caixa(.05,.04,C.w*.9,escuro,x*C.l/.6,C.h/2+.005,0,corpo); // listras no lombo
+  if(man.includes("husky"))caixa(C.l*.3,C.h*.9,C.w*1.02,claro,C.l/2-.1,-.02,0,corpo);              // peito branco
 
-  const cabeca=new THREE.Group();cabeca.position.set(.36,.24,0);corpo.add(cabeca);
-  caixa(.3,.28,.3,pelo,0,0,0,cabeca);
-  caixa(.16,.13,.18,claro,.2,-.06,0,cabeca);      // focinho
-  caixa(.05,.05,.08,preto,.29,-.01,0,cabeca);     // nariz
-  for(const z of[-.08,.08])caixa(.02,.05,.05,preto,.151,.05,z,cabeca); // olhos
-  for(const s of[-1,1]){const o=caixa(.08,.17,.07,escuro,-.04,.06,s*.17,cabeca);o.rotation.x=s*.5;} // orelhas caídas
+  // ---- cabeça
+  const cabeca=new THREE.Group();cabeca.position.set(C.l/2+.05,C.h/2+.08,0);cabeca.scale.setScalar(E.cabeca.s);corpo.add(cabeca);
+  if(C.redondo)esfera(.17,pelo,0,0,0,cabeca,1,1.05,1);else caixa(.3,.28,.3,pelo,0,0,0,cabeca);
+  const mf=Fo.escuro?escuro:claro;
+  caixa(Fo.c,Fo.a,.18,mf,.12+Fo.c/2,-.06,0,cabeca);                                  // focinho
+  if(man.includes("husky"))caixa(.02,.2,.26,claro,.15,0,0,cabeca);                    // máscara branca
+  caixa(.05,.05,.08,E.metal?acento:preto,.13+Fo.c,-.01+(Fo.a-.13)/2,0,cabeca);       // nariz
+  if(Fo.escuro)for(const z of[-.06,.06])caixa(.03,.03,.04,preto,.15,.0,z*1.2,cabeca);   // focinho achatado: narinas
+  const olho=E.olho?mat(E.olho):preto;
+  for(const z of[-.08,.08])caixa(.02,E.metal?.06:.05,E.metal?.07:.05,E.metal?acento:olho,.151,.05,z,cabeca); // olhos
+  if(man.includes("olho"))caixa(.025,.09,.1,escuro,.149,.05,.08,cabeca);               // mancha num olho
+  if(E.cabeca.topete)esfera(.1,pelo,0,.17,0,cabeca,1.1,.9,1.1);                       // topete do poodle
+  // orelhas
+  for(const s of[-1,1]){
+    const o=E.orelha;
+    if(o==="caida"){const e=caixa(.08,.17,.07,escuro,-.04,.06,s*.17,cabeca);e.rotation.x=s*.5;}
+    else if(o==="botao"){const e=caixa(.07,.09,.06,escuro,-.02,.11,s*.13,cabeca);e.rotation.x=s*.3;}
+    else if(o==="grande"){const e=caixa(.09,.32,.08,escuro,-.04,-.02,s*.17,cabeca);e.rotation.x=s*.18;}
+    else if(o==="pe"){cone(.09,.24,pelo,-.02,.24,s*.09,cabeca);cone(.05,.16,escuro,.0,.22,s*.09,cabeca);}
+    else if(o==="pompom"){esfera(.12,pelo,-.04,-.04,s*.23,cabeca,.9,1.5,.9);}
+    else if(o==="antena"){cil(.012,.2,escuro,-.02,.24,s*.1,cabeca);esfera(.035,acento,-.02,.36,s*.1,cabeca);}
+  }
 
-  // pernas: pivô no quadril; ordem [frente esq, frente dir, trás esq, trás dir] (a mesma de poseCao)
-  const pernas=[[.2,-.1],[.2,.1],[-.2,-.1],[-.2,.1]].map(([x,z])=>{
-    const piv=new THREE.Group();piv.position.set(x,-.12,z);corpo.add(piv);
-    caixa(.1,.28,.1,pelo,0,-.14,0,piv);
-    caixa(.12,.05,.13,claro,.02,-.28,0,piv);
+  // ---- pernas: pivô no quadril; ordem [frente esq, frente dir, trás esq, trás dir] (a mesma de poseCao)
+  const px=C.l*.32,pz=C.w*.3;
+  const pernas=[[px,-pz],[px,pz],[-px,-pz],[-px,pz]].map(([x,z])=>{
+    const piv=new THREE.Group();piv.position.set(x,quadril,z);corpo.add(piv);
+    const mp=man.includes("patasClaras")?claro:pelo;
+    if(E.metal)cil(Pn.g*.55,Pn.h,pelo,0,-Pn.h/2,0,piv);else caixa(Pn.g,Pn.h,Pn.g,mp,0,-Pn.h/2,0,piv);
+    if(Pn.pompom)esfera(.075,pelo,0,-Pn.h+.04,0,piv);
+    caixa(Pn.g+.02,.05,Pn.g+.03,E.metal?escuro:claro,.02,-Pn.h-.005,0,piv);
     return piv;
   });
 
-  const rabo=new THREE.Group();rabo.position.set(-.3,.1,0);corpo.add(rabo);
-  const r=caixa(.07,.26,.07,pelo,0,.12,0,rabo);r.rotation.z=.5;
-  caixa(.07,.07,.07,claro,-.06,.24,0,rabo);       // pontinha clara
+  // ---- rabo (pivô na base; gira em x no balanço)
+  const rabo=new THREE.Group();rabo.position.set(-C.l/2+.01,C.h/2-.08,0);corpo.add(rabo);
+  if(E.rabo==="curvo"){const r=caixa(.07,.26,.07,pelo,0,.12,0,rabo);r.rotation.z=.5;caixa(.07,.07,.07,claro,-.06,.24,0,rabo);}
+  else if(E.rabo==="comprido"){const r=caixa(.06,.4,.06,pelo,-.1,.1,0,rabo);r.rotation.z=1.15;caixa(.07,.08,.07,escuro,-.28,.0,0,rabo);}
+  else if(E.rabo==="enrolado"){caixa(.07,.14,.07,pelo,-.02,.07,0,rabo);caixa(.14,.07,.07,pelo,.03,.17,0,rabo);caixa(.07,.1,.07,claro,.1,.12,0,rabo);}
+  else if(E.rabo==="pompom"){caixa(.04,.14,.04,pelo,-.03,.06,0,rabo).rotation.z=.4;esfera(.11,pelo,-.07,.17,0,rabo);}
+  else if(E.rabo==="mola"){for(let k=0;k<4;k++)caixa(.1,.03,.1,k%2?escuro:pelo,-.02-k*.015,.04+k*.06,0,rabo);esfera(.04,acento,-.05,.3,0,rabo);}
+
+  // ---- acessórios
+  const peso=C.l/2-.02;
+  if(acc.includes("coleira")){caixa(.07,C.h+.03,C.w+.03,acento,peso,0,0,corpo);caixa(.03,.07,.05,E.metal?escuro:mat("#f8d878"),peso+.05,-C.h/2-.02,0,corpo);}
+  if(acc.includes("cachecol")){caixa(.11,C.h+.07,C.w+.06,acento,peso,0,0,corpo);const t=caixa(.07,.28,.05,acento,peso-.06,-.14,C.w/2+.04,corpo);t.rotation.z=.2;caixa(.07,.04,.05,mat("#f8f8f0"),peso-.08,-.26,C.w/2+.04,corpo);}
+  if(acc.includes("coroa")){caixa(.2,.05,.2,acento,0,.16,0,cabeca);for(const[x,z]of[[-.08,-.08],[-.08,.08],[.08,-.08],[.08,.08]])cone(.035,.08,acento,x,.22,z,cabeca);}
+  if(acc.includes("capacete")){caixa(.33,.1,.33,escuro,-.01,.17,0,cabeca);caixa(.12,.03,.33,escuro,.17,.13,0,cabeca);
+    for(const z of[-.08,.08])caixa(.04,.08,.08,acento,.165,.05,z,cabeca);caixa(.03,.03,.34,acento,.17,.07,0,cabeca);} // óculos de piloto
+  if(acc.includes("laco")){for(const s of[-1,1])cone(.06,.1,acento,-.03,.2,.07+s*.04,cabeca).rotation.x=s*1.4;esfera(.03,acento,-.03,.2,.07,cabeca);}
+  if(acc.includes("raio"))for(const s of[-1,1]){const g=new THREE.Group();g.position.set(-.03,0,s*(C.w/2+.012));corpo.add(g);
+    const b1=caixa(.05,.2,.012,acento,.04,.04,0,g);b1.rotation.z=.5;const b2=caixa(.05,.2,.012,acento,-.04,-.04,0,g);b2.rotation.z=.5;caixa(.12,.04,.012,acento,0,0,0,g);}
+  if(acc.includes("gelo"))for(const[x,h]of[[-.18,.2],[-.02,.26],[.14,.18]])cone(.04,h,mat("#bfe8ff",{transparent:true,opacity:.85}),x*C.l/.6,C.h/2+h/2-.01,0,corpo);
+  if(acc.includes("antena")){cil(.015,.16,escuro,.0,.2,0,cabeca);esfera(.045,acento,0,.3,0,cabeca);}
+  if(acc.includes("parafusos"))for(const s of[-1,1])for(const x of[-.2,.2])cil(.035,.03,escuro,x,.08,s*(C.w/2+.012),corpo).rotation.x=Math.PI/2;
+  if(acc.includes("visor"))caixa(.02,.07,.2,acento,.153,.05,0,cabeca);
 
   // sombra redonda no chão (ajuda a mirar o pisão)
   const sombra=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));

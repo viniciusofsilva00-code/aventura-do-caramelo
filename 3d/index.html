@@ -42,6 +42,15 @@
   #menu.on{display:flex}
   body.touch #menu{padding-bottom:120px}
   #menu.cheio{background:rgba(11,11,26,.82);justify-content:center}
+  #menu.selecao{justify-content:space-between;padding-top:8px;padding-bottom:8px}
+  #menu .sel2{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center}#menu .sel2>div{min-width:150px}
+  @media (min-aspect-ratio:5/4){
+    #menu.selecao{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;justify-items:center;align-items:center;gap:6px}
+    #menu.selecao>.grande,#menu.selecao>.grade{grid-column:1/3}
+    #menu.selecao>.fim{grid-column:2;grid-row:3;align-self:center;max-width:460px}
+  }
+  #menu .nome{font-size:22px;text-align:center;margin:0 0 2px}
+  #menu .fim{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
   #menu.pausa{background:rgba(11,11,26,.5);justify-content:center}
   #menu .painel{background:rgba(11,11,26,.82);border:2px solid var(--fg);padding:10px 14px;width:100%;max-width:440px;box-sizing:border-box;margin:0}
   #menu .titulo{text-align:center;font-size:12px}
@@ -120,7 +129,7 @@
 import * as THREE from "three";
 import { LEVELS, parseLevel, criaJogo, passoJogo, proximaTentativa, posicao3D, TS, SUPER_TIME,
   SAVE_KEY, MODOS, ORDEM_CAES, INFO_CAES, carregaSave, serializaSave, liberaTodos, avancaCodigo, navCao, navModo, fimDeFase, FASES_PRONTAS } from "./logica.js";
-import { montaCenario, montaCaramelo } from "./cenario.js";
+import { montaCenario, montaCaramelo, ESTILOS } from "./cenario.js";
 import { audioOn, alternaMudo, tone, SFX, musTick, musicaPara, tocaEvento } from "./audio.js";
 import { alvoCamera, fovCamera, impactoPouso, bloqueiaVista, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
 
@@ -192,6 +201,16 @@ luzes[1].position.set(-3,10,6);luzes.forEach(l=>scene.add(l));
 
 // luz de cada tema: dia claro, entardecer alaranjado, noite azulada
 const LUZES_TEMA=[[0xffffff,0x806040,1.6,0xffffff,1.4],[0xffe0b0,0x7a5040,1.6,0xffc080,1.4],[0xa0a8f0,0x3a3c70,1.8,0xc0ccff,1.2],[0xffc0c8,0x70404c,2.3,0xffd0c0,1.7]];
+// vitrine da escolha de cão: pedestal redondo + luz de frente e contraluz (só ligada na tela de seleção)
+let vitrine=null;
+function montaVitrine(){
+  const g=new THREE.Group(),m1=new THREE.MeshLambertMaterial({color:"#3a3f7a",flatShading:true}),m2=new THREE.MeshLambertMaterial({color:"#f8d878",flatShading:true});
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.9,.28,24),m1);base.position.y=.14;g.add(base);
+  const topo=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.5,.12,24),m2);topo.position.y=.34;g.add(topo);
+  const frente=new THREE.DirectionalLight(0xffffff,0),luz2=new THREE.PointLight(0xffe8b0,0,14,1.5);
+  frente.position.set(3,5,7);luz2.position.set(-3,3,-3);g.add(frente,frente.target,luz2);
+  g.visible=false;scene.add(g);vitrine={g,frente,luz2};
+}
 function iluminaTema(t){const [c,ch,i,d,di]=LUZES_TEMA[t]||LUZES_TEMA[0];luzes[0].color.set(c);luzes[0].groundColor.set(ch);luzes[0].intensity=i;luzes[1].color.set(d);luzes[1].intensity=di;}
 let F,cenario,cao; // fase atual, cenário e cão (refeitos por monta())
 
@@ -496,7 +515,7 @@ function monta(n,cores){
   objsItens.clear();objsGatos.clear();objsPlats.clear();objsRach.clear();objsChefe.clear();parede=null;blocosEsp.length=0;
   F=parseLevel(LEVELS[n]);if(F.boss)F.theme=3; // arena do chefão tem visual próprio (tema 3)
   cenario=montaCenario(scene,F);MAT=materiais(F.theme);iluminaTema(F.theme);
-  montaBlocos();montaCasinha();montaArena();cao=montaCaramelo(scene,cores);fx=montaFx();
+  montaVitrine();montaBlocos();montaCasinha();montaArena();cao=montaCaramelo(scene,cores,estiloCao());fx=montaFx();
 }
 
 // ================= ESTADO (fluxo do jogo 1: título → cão → modo → cartão → jogo → vitória/derrota) =================
@@ -506,6 +525,7 @@ const G={estado:"title",cao:0,diff:1,fase:0,lib:carregaSave(lerSave()),code:"",s
 const nomeCao=()=>ORDEM_CAES[G.cao];
 const CORES_BLOQ={pelo:"#44465a",escuro:"#1a1c3a",claro:"#44465a"};
 const coresCao=()=>G.lib[G.cao]?INFO_CAES[nomeCao()].cores:CORES_BLOQ;
+const estiloCao=()=>({...ESTILOS[nomeCao()],silhueta:!G.lib[G.cao]}); // bloqueado: silhueta
 function salva(){try{localStorage.setItem(SAVE_KEY,serializaSave(G.lib));}catch(e){}}
 const sq={sx:1,sy:1,noChao:true,vyAnt:0}; // estado do squash/stretch
 let J=null,acum=0,fimT=0,avisoT=0,aviso="",tempoTotal=0,passo=0,rumo=0,cam=null,sacode=0;
@@ -513,7 +533,7 @@ const AVISOS={vida:"1UP!",pernil:"PERNIL! FICOU GRANDE",super:"+1000",nhac:"NHAC
 const supNome=()=>tx(INFO_CAES[nomeCao()].sup);
 
 function carregaFase(n){G.fase=n;monta(n,coresCao());}
-function trocaCao(){cao.remove();cao=montaCaramelo(scene,coresCao());}
+function trocaCao(){cao.remove();cao=montaCaramelo(scene,coresCao(),estiloCao());}
 function entraCartao(){G.estado="card";G.cardT=CARTAO;cam=null;acum=0;fimT=0;aviso="";avisoT=0;}
 // mundo atrás dos menus: Quintal com o cão parado na largada
 function voltaTitulo(){G.estado="title";G.code="";carregaFase(0);J=criaJogo(F,nomeCao(),{diff:G.diff});cam=null;}
@@ -618,12 +638,12 @@ const MENUS={
     <div class="b c peq">${ehToque?"":"F: TELA CHEIA · M: SOM E MÚSICA"}</div>`,
   select:()=>{const n=nomeCao(),c=INFO_CAES[n],bloq=!G.lib[G.cao];
     const cartas=ORDEM_CAES.map((m,i)=>`<button class="carta ${i===G.cao?"sel":""}" data-cao="${i}" aria-label="${tx(m)}">${avatar(INFO_CAES[m].cores,!G.lib[i])}</button>`).join("");
-    const info=bloq?`<div class="grande c">???</div><div class="c">VENÇA O JOGO NO MODO</div><div class="c ${G.cao===6?"r":"y"}">${tx(MODOS[G.cao-3][0])}</div><div class="c">PARA LIBERAR</div>`
-      :`<div class="y">${tx(n)}</div><div class="${c.robo?"g":"b"}">${tx(c.robo?"ROBÔ · ENGOLE GATOS":c.raca)}</div>
-        <div class="linha">VEL ${barras(c.vel,"o")}</div><div class="linha">PULO ${barras(c.pulo,"g")}</div>
-        <div class="o">1 PERNIL: ${tx(c.forma)}</div><div class="y">2 PERNIS: SUPER ${tx(c.sup)}</div><div class="b">${tx(c.supHint)}</div>`;
-    return `<div class="grande c">ESCOLHA SEU CÃO</div><div class="grade">${cartas}</div><div class="painel">${info}</div>
-      <div class="painel c peq">${dica}</div><button class="bt" data-a="voltar">◀ VOLTAR</button>`;},
+    const info=bloq?`<div class="nome c">???</div><div class="c">VENÇA O JOGO NO MODO <span class="${G.cao===6?"r":"y"}">${tx(MODOS[G.cao-3][0])}</span> PARA LIBERAR</div>`
+      :`<div class="nome y">${tx(n)}</div><div class="c ${c.robo?"g":"b"}">${tx(c.robo?"ROBÔ · ENGOLE GATOS":c.raca)}</div>
+        <div class="sel2"><div><div class="linha">VEL ${barras(c.vel,"o")}</div><div class="linha">PULO ${barras(c.pulo,"g")}</div><div class="o">1 PERNIL: ${tx(c.forma)}</div></div>
+        <div><div class="y">2 PERNIS: SUPER ${tx(c.sup)}</div><div class="b">${tx(c.supHint)}</div></div></div>`;
+    return `<div class="grande c">ESCOLHA SEU CÃO</div><div class="grade">${cartas}</div><div class="fim"><div class="painel">${info}</div>
+      <div class="peq c">${dica}</div><button class="bt" data-a="voltar">◀ VOLTAR</button></div>`;},
   mode:()=>`<div class="grande c">ESCOLHA O MODO</div>`+MODOS.map((m,i)=>{const u=3+i,n=ORDEM_CAES[u],lib=G.lib[u];
       return `<button class="painel opcao ${G.diff===i?"sel":""}" data-modo="${i}">${avatar(INFO_CAES[n].cores,!lib)}
         <span><span class="${G.diff===i?(i===3?"r":"y"):""}">${tx(m[0])}</span><br><span class="b">${tx(m[1])}</span><br>
@@ -650,7 +670,7 @@ let chaveMenu="";
 function desenhaMenu(){
   const e=G.estado,visivel=!!MENUS[e];
   const k=e+"|"+G.cao+"|"+G.diff+"|"+G.pausaSel+"|"+(G.secretT>0)+"|"+G.novoCao+"|"+G.fase+"|"+(e==="card"||e==="over"||e==="win"?J.vidas+","+J.pontos+","+J.ossos:"");
-  if(k!==chaveMenu){chaveMenu=k;elMenu.innerHTML=visivel?MENUS[e]():"";elMenu.className=(visivel?"on ":"")+(CHEIO.includes(e)?"cheio":e==="pause"?"pausa":"");}
+  if(k!==chaveMenu){chaveMenu=k;elMenu.innerHTML=visivel?MENUS[e]():"";elMenu.className=(visivel?"on ":"")+(CHEIO.includes(e)?"cheio":e==="pause"?"pausa":e==="select"?"selecao":"");}
   const jogo=e==="play"||e==="pause";
   elPerigo.style.display=nomeCao()==="PARAFUSO"&&!LEVELS[G.fase].boss&&(jogo||e==="card")?"block":"none"; // no chefão o chão não desmorona
   elHud.style.display=jogo?"flex":"none";elAjuda.style.display=jogo?"":"none";
@@ -728,8 +748,11 @@ function atualiza(dt){
   }else sq.noChao=true;
   const alvoY=p.noChao||G.estado!=="play"?1:1+Math.min(.18,Math.abs(p.vy)*.008);
   sq.sy=suaviza(sq.sy,alvoY,dt,14);sq.sx=suaviza(sq.sx,1/Math.sqrt(sq.sy),dt,14);
-  cao.atualiza(p,poseCao(passo,andar,p.vy,p.noChao),rumo,chaoAbaixo(F,p.x,p.y),sq);
-  cao.raiz.scale.setScalar(P.power?1.3:1);                          // 2ª forma: cão maior
+  const vit=G.estado==="select"; // vitrine: cão grande no pedestal, bem iluminado
+  vitrine.g.visible=vit;vitrine.frente.intensity=vit?2.6:0;vitrine.luz2.intensity=vit?30:0;vitrine.g.position.set(p.x,p.y,0);
+  const pc=vit?{...p,y:p.y+.4}:p;
+  cao.atualiza(pc,poseCao(passo,andar,p.vy,p.noChao),rumo,chaoAbaixo(F,p.x,p.y),sq);
+  cao.raiz.scale.setScalar(vit?2.4:P.power?1.3:1);                  // 2ª forma: cão maior
   cao.raiz.visible=!P.hidden&&!(P.inv>0&&Math.floor(P.inv/4)%2);    // pisca na invencibilidade
   // câmera 3/4: atrás, ao lado (z) e acima, com antecipação pela velocidade, FOV que abre ao correr e tremor no impacto
   // (parâmetros em CAM, camera.js); suavizada, mais solta na vertical para o pulo não sacudir
@@ -745,6 +768,8 @@ function atualiza(dt){
   const sh=cam.shake*.25,tt=tempoTotal*70;
   camera.position.set(cam.x+tr+Math.sin(tt*1.3)*sh,cam.y+Math.abs(tr)*.5+Math.cos(tt)*sh,a.pos.z);
   camera.lookAt(cam.x+cam.ox,cam.oy,a.olhar.z);
+  if(vit){const dx=camera.aspect>1.25?2.1:0; // em tela larga o cão fica à esquerda, o painel à direita
+    camera.position.set(p.x+dx,p.y+3.6,6.6);camera.lookAt(p.x+dx,p.y+1.7,0);}
   cam.fov=suaviza(cam.fov||fovBase,fovCamera(fovBase,p.vx),dt,3);
   if(Math.abs(camera.fov-cam.fov)>.05){camera.fov=cam.fov;camera.updateProjectionMatrix();}
   cenario.segue(p.x);cenario.anima(tempoTotal);
