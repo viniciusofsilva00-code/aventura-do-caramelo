@@ -4,10 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>As Aventuras do Caramelo 3D</title>
-<link rel="icon" href="../favicon.svg">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caramelo 3D">
+<meta name="theme-color" content="#0b0b1a">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-  html,body{margin:0;height:100%;background:#0b0b1a;overflow:hidden;touch-action:none}
+  :root{--bg:#0b0b1a;--bezel:#1a1c3a;--fg:#f8f8f0;--accent:#f89838;--pixel:"Press Start 2P",ui-monospace,"Courier New",monospace}
+  html,body{margin:0;height:100%;background:#0b0b1a;overflow:hidden;touch-action:none;overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
   canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
   #hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;
     font:12px "Press Start 2P",monospace;color:#f8f8f0;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none}
@@ -15,13 +24,57 @@
     color:#f8d878;text-shadow:3px 3px 0 #0b0b1a;pointer-events:none}
   #ajuda{position:fixed;bottom:12px;left:0;right:0;text-align:center;font:10px "Press Start 2P",monospace;
     color:#f8f8f0;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none}
+  #voltar{position:fixed;top:calc(34px + env(safe-area-inset-top,0px));left:12px;z-index:5;font:8px var(--pixel);color:#c4e4fc;
+    text-shadow:2px 2px 0 #0b0b1a;text-decoration:none}
+  #voltar:focus-visible,#bFull:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  /* Botões de toque (mesmo visual do jogo 1); só aparecem em aparelhos de toque */
+  #pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;z-index:4;
+    padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));pointer-events:none}
+  body.touch #pad{display:flex}
+  body.touch #ajuda{display:none}
+  #pad,#pad *{touch-action:none}
+  .grp{display:flex;gap:14px;align-items:flex-end;pointer-events:auto}
+  .btn{width:68px;height:68px;border-radius:50%;border:3px solid #000;background:rgba(58,63,122,.78);
+    color:var(--fg);font:12px/1 var(--pixel);display:flex;align-items:center;justify-content:center;
+    touch-action:none;box-shadow:0 4px 0 #000;padding:0}
+  .btn.on{transform:translateY(3px);box-shadow:0 1px 0 #000;background:rgba(248,152,56,.85);color:#0b0b1a}
+  .btn.jump{width:84px;height:84px;background:rgba(216,56,56,.8)}
+  .btn.small{width:52px;height:40px;border-radius:10px;font-size:9px}
+  .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .arrow{width:0;height:0;border-top:12px solid transparent;border-bottom:12px solid transparent}
+  .arrow.l{border-right:16px solid currentColor}.arrow.r{border-left:16px solid currentColor}
+  #bFull{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));right:12px;z-index:5;padding:10px 14px;border:3px solid #000;border-radius:10px;
+    background:rgba(248,152,56,.92);color:#0b0b1a;font:10px/1 var(--pixel);box-shadow:0 4px 0 #000;touch-action:none}
+  #bFull:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+  #bFull[hidden],#fsHelp[hidden]{display:none}
+  #fsHelp{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,11,26,.88)}
+  #fsHelp .box{max-width:30em;background:var(--bezel);border:3px solid var(--fg);border-radius:6px;padding:18px;font:11px/1.9 var(--pixel);color:var(--fg)}
+  #fsHelp b{color:var(--accent);font-weight:normal}
+  #fsHelp button{margin-top:12px;padding:10px 16px;border:3px solid #000;border-radius:8px;background:var(--accent);color:#0b0b1a;font:10px/1 var(--pixel)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="hud"><span id="fase"></span><span id="placar"></span><span id="tempo"></span></div>
 <div id="msg"></div>
-<div id="ajuda">↑ FRENTE · ↓ TRÁS · ESPAÇO PULA</div>
+<div id="ajuda">↑ FRENTE · ↓ TRÁS · ESPAÇO PULA · F TELA CHEIA</div>
+<a id="voltar" href="../">◀ VOLTAR AO CLÁSSICO</a>
+<button id="bFull" hidden aria-label="Tela cheia">TELA CHEIA</button>
+<div id="fsHelp" hidden role="dialog" aria-label="Como jogar em tela cheia"><div class="box">
+  <div>Este navegador não deixa o jogo entrar em tela cheia sozinho.</div>
+  <div>No Safari: toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.</div>
+  <div>Abra o jogo pelo ícone do Caramelo 3D: ele roda sem a barra do navegador.</div>
+  <button id="fsClose">ENTENDI</button></div></div>
+<div id="pad" aria-label="Controles de toque">
+  <div class="grp">
+    <button class="btn" id="bL" aria-label="Para trás"><span class="arrow l"></span></button>
+    <button class="btn" id="bR" aria-label="Para frente"><span class="arrow r"></span></button>
+  </div>
+  <div class="grp">
+    <button class="btn small" id="bF" aria-label="Tela cheia">TELA</button>
+    <button class="btn jump" id="bJ" aria-label="Pular">PULO</button>
+  </div>
+</div>
 <script type="module">
 import * as THREE from "three";
 import { LEVELS, parseLevel, criaJogo, passoJogo, proximaTentativa, posicao3D, TS } from "./logica.js";
@@ -179,11 +232,46 @@ let J=criaJogo(F,"CARAMELO"),acum=0,fimT=0,avisoT=0,aviso="",tempoTotal=0;
 let passo=0,rumo=0,cam=null;
 const teclas={},elFase=document.getElementById("fase"),elPlacar=document.getElementById("placar"),elTempo=document.getElementById("tempo"),elMsg=document.getElementById("msg");
 elFase.textContent=`${nFase+1}. ${F.name}`;
-addEventListener("keydown",e=>{teclas[e.code]=true;if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();});
+const toque={l:false,r:false,j:false}; // botões na tela; l = trás, r = frente, j = pulo (poder: etapa 7)
+addEventListener("keydown",e=>{teclas[e.code]=true;if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();if(e.code==="KeyF"&&!e.repeat)alternaTela();});
 addEventListener("keyup",e=>{teclas[e.code]=false;});
-addEventListener("blur",()=>{for(const k in teclas)teclas[k]=false;});
-// ↑/W anda para frente, ↓/S anda para trás (sem virar a câmera), Espaço pula
-const leInput=()=>({l:!!(teclas.ArrowDown||teclas.KeyS),r:!!(teclas.ArrowUp||teclas.KeyW),j:!!teclas.Space});
+addEventListener("blur",()=>{for(const k in teclas)teclas[k]=false;toque.l=toque.r=toque.j=false;});
+// ↑/W anda para frente, ↓/S anda para trás (sem virar a câmera), Espaço pula; os botões de toque somam ao teclado
+const leInput=()=>({l:!!(teclas.ArrowDown||teclas.KeyS||toque.l),r:!!(teclas.ArrowUp||teclas.KeyW||toque.r),j:!!(teclas.Space||toque.j)});
+
+// ---- toque e tela cheia (mesma lógica do jogo 1) ----
+const ehToque=matchMedia("(pointer: coarse)").matches||"ontouchstart" in window;
+if(ehToque)document.body.classList.add("touch");
+function ligaBotao(id,liga,desliga){const el=document.getElementById(id);
+  el.addEventListener("pointerdown",e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}el.classList.add("on");liga();});
+  const solta=()=>{el.classList.remove("on");desliga&&desliga();};
+  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>el.addEventListener(t,solta));
+  el.addEventListener("contextmenu",e=>e.preventDefault());}
+ligaBotao("bL",()=>toque.l=true,()=>toque.l=false);
+ligaBotao("bR",()=>toque.r=true,()=>toque.r=false);
+ligaBotao("bJ",()=>toque.j=true,()=>toque.j=false);
+ligaBotao("bF",()=>{});document.getElementById("bF").addEventListener("click",()=>alternaTela());
+// Sem zoom dentro do jogo: bloqueia pinça, gestos do Safari e toque duplo
+document.addEventListener("touchmove",e=>{if(e.touches.length>1||e.scale&&e.scale!==1)e.preventDefault();},{passive:false});
+document.addEventListener("touchstart",e=>{if(e.touches.length>1&&!e.target.closest(".btn"))e.preventDefault();},{passive:false});
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+let ultToque=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-ultToque<350&&!e.target.closest(".btn,#bFull,#fsHelp,#voltar"))e.preventDefault();ultToque=n;},{passive:false});
+document.addEventListener("dblclick",e=>e.preventDefault());
+addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
+const emTela=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const ehApp=()=>navigator.standalone===true||matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches;
+const ajudaTela=()=>{document.getElementById("fsHelp").hidden=false;};
+function alternaTela(){try{
+  if(emTela()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;
+  if(!f||!(document.fullscreenEnabled||document.webkitFullscreenEnabled)){if(ehToque&&!ehApp())ajudaTela();return;}
+  const pr=f.call(el);if(pr&&pr.catch)pr.catch(()=>{if(ehToque&&!ehApp())ajudaTela();});}catch(e){if(ehToque&&!ehApp())ajudaTela();}}
+document.getElementById("fsClose").addEventListener("click",()=>{document.getElementById("fsHelp").hidden=true;});
+// Botão grande de tela cheia: só em aparelho de toque que ainda não está em tela cheia nem instalado como app
+const bFull=document.getElementById("bFull");
+bFull.addEventListener("click",e=>{e.preventDefault();alternaTela();});
+const sincTela=()=>{const mostra=ehToque&&!emTela()&&!ehApp();if(bFull.hidden===mostra)bFull.hidden=!mostra;setTimeout(redimensiona,50);};
+document.addEventListener("fullscreenchange",sincTela);document.addEventListener("webkitfullscreenchange",sincTela);
 const AVISOS={vida:"1UP!",pernil:"PERNIL! FICOU GRANDE",super:"+1000"};
 function novoJogo(){J=proximaTentativa(J);acum=0;cam=null;fimT=0;aviso="";avisoT=0;}
 
@@ -221,7 +309,7 @@ function atualiza(dt){
 }
 
 function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?80:60;camera.updateProjectionMatrix();}
-addEventListener("resize",redimensiona);redimensiona();
+addEventListener("resize",redimensiona);redimensiona();sincTela();
 
 let ult=performance.now();
 renderer.setAnimationLoop(t=>{const dt=Math.min((t-ult)/1000,.05);ult=t;atualiza(dt);renderer.render(scene,camera);});
