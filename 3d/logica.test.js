@@ -1285,3 +1285,61 @@ test("evento desmorona: a onda do Parafuso derruba coluna de chão (colunas pare
   for (let i = 0; i < 300 && !ev; i++) { passoJogo(J, NADA); ev = J.ev.includes("desmorona"); }
   assert.ok(ev);
 });
+
+// ================= CÓDIGO "LIBERA TUDO" E ESCOLHA DE FASE =================
+import { CODIGOS_TUDO, avancaLiberaTudo, teclaCodigo, tudoLiberado, navFase, fasesEscolhaveis } from "./logica.js";
+
+const digita = (tokens, buf = "") => { let r = { buf, ok: false }; for (const t of tokens) { r = avancaLiberaTudo(r.buf, t); if (r.ok) break; } return r; };
+
+test("LIBERATUDO digitado libera (aceita lixo antes) e zera o buffer", () => {
+  assert.ok(CODIGOS_TUDO.includes("LIBERATUDO"));
+  const r = digita([..."XYZLIBERATUDO"]);
+  assert.equal(r.ok, true);
+  assert.equal(r.buf, "");
+});
+
+test("código Konami ↑↑↓↓←→←→BA libera", () => {
+  const r = digita([..."↑↑↓↓←→←→BA"]);
+  assert.equal(r.ok, true);
+  assert.equal(r.buf, "");
+});
+
+test("código incompleto ou errado não libera; o buffer guarda só o tamanho do maior código", () => {
+  assert.equal(digita([..."LIBERATUD"]).ok, false);
+  assert.equal(digita([..."↑↑↓↓←→←→B"]).ok, false);
+  assert.equal(digita([..."LIBERATUDX"]).ok, false);
+  const r = digita([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]);
+  assert.ok(r.buf.length <= 12);
+});
+
+test("teclaCodigo converte KeyboardEvent.code em ficha do código (setas e letras)", () => {
+  assert.equal(teclaCodigo("ArrowUp"), "↑");
+  assert.equal(teclaCodigo("ArrowDown"), "↓");
+  assert.equal(teclaCodigo("ArrowLeft"), "←");
+  assert.equal(teclaCodigo("ArrowRight"), "→");
+  assert.equal(teclaCodigo("KeyB"), "B");
+  assert.equal(teclaCodigo("Space"), null);
+  assert.equal(teclaCodigo("Digit1"), null);
+});
+
+test("tudoLiberado: todos os cães liberados; liberaTodos antes e depois", () => {
+  const lib = caesIniciais();
+  assert.equal(tudoLiberado(lib), false);
+  liberaTodos(lib);
+  assert.equal(tudoLiberado(lib), true);
+  assert.equal(tudoLiberado(carregaSave(serializaSave(lib))), true, "sobrevive ao salvar e carregar");
+});
+
+test("fasesEscolhaveis: Parafuso vai até o chefão, os outros até a cidade", () => {
+  assert.equal(fasesEscolhaveis("CARAMELO"), 3);
+  assert.equal(fasesEscolhaveis("PARAFUSO"), 4);
+  assert.equal(fasesEscolhaveis("PARAFUSO", 3), 3);
+});
+
+test("navFase gira entre as fases", () => {
+  assert.equal(navFase(0, "dir", 3), 1);
+  assert.equal(navFase(2, "dir", 3), 0);
+  assert.equal(navFase(0, "esq", 3), 2);
+  assert.equal(navFase(1, "baixo", 3), 2);
+  assert.equal(navFase(1, "cima", 3), 0);
+});

@@ -29,6 +29,7 @@
   #chefe i.vida{background:#d83838}
   /* Parafuso: tom vermelho pulsando e bordas escuras (dangerTint do jogo 1) */
   #perigo{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:radial-gradient(ellipse at center,rgba(60,0,0,0) 45%,rgba(60,0,0,.75) 100%)}
+  #tudo{font:inherit;text-shadow:inherit;position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:5;display:none;pointer-events:none;padding:12px 22px;background:rgba(11,11,26,.9);border:3px solid #f8d878;color:#f8d878;font-size:20px;text-align:center;animation:pisca 1s steps(1) infinite}
   #perigo::after{content:"";position:absolute;inset:0;background:#d83838;opacity:.2;animation:pulsaPerigo 2.6s ease-in-out infinite}
   @keyframes pulsaPerigo{0%,100%{opacity:.15}50%{opacity:.27}}
   #msg{position:fixed;top:40%;left:0;right:0;text-align:center;font:20px "Press Start 2P",monospace;
@@ -102,6 +103,7 @@
 <body>
 <div id="hud"><span id="fase"></span><span id="placar"></span><span id="tempo"></span></div>
 <div id="perigo"></div>
+<div id="tudo">TUDO LIBERADO!</div>
 <div id="poder"></div>
 <div id="chefe"></div>
 <div id="msg"></div>
@@ -128,7 +130,8 @@
 <script type="module">
 import * as THREE from "three";
 import { LEVELS, parseLevel, criaJogo, passoJogo, proximaTentativa, posicao3D, TS, SUPER_TIME,
-  SAVE_KEY, MODOS, ORDEM_CAES, INFO_CAES, carregaSave, serializaSave, liberaTodos, avancaCodigo, navCao, navModo, fimDeFase, FASES_PRONTAS } from "./logica.js";
+  SAVE_KEY, MODOS, ORDEM_CAES, INFO_CAES, carregaSave, serializaSave, liberaTodos, avancaCodigo, navCao, navModo, fimDeFase, FASES_PRONTAS,
+  avancaLiberaTudo, teclaCodigo, tudoLiberado, fasesEscolhaveis, navFase } from "./logica.js";
 import { montaCenario, montaCaramelo, ESTILOS } from "./cenario.js";
 import { audioOn, alternaMudo, tone, SFX, musTick, musicaPara, tocaEvento } from "./audio.js";
 import { alvoCamera, fovCamera, impactoPouso, bloqueiaVista, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
@@ -521,7 +524,7 @@ function monta(n,cores){
 // ================= ESTADO (fluxo do jogo 1: título → cão → modo → cartão → jogo → vitória/derrota) =================
 const PASSO=1/60,CARTAO=2.5;
 const lerSave=()=>{try{return localStorage.getItem(SAVE_KEY);}catch(e){return null;}};
-const G={estado:"title",cao:0,diff:1,fase:0,lib:carregaSave(lerSave()),code:"",secretT:0,secretMsg:"",novoCao:-1,cardT:0,pausaSel:0,final:{pontos:0,ossos:0}};
+const G={estado:"title",cao:0,diff:1,fase:0,lib:carregaSave(lerSave()),code:"",cheat:"",faseIni:0,faseSel:0,secretT:0,secretMsg:"",novoCao:-1,cardT:0,pausaSel:0,final:{pontos:0,ossos:0}};
 const nomeCao=()=>ORDEM_CAES[G.cao];
 const CORES_BLOQ={pelo:"#44465a",escuro:"#1a1c3a",claro:"#44465a"};
 const coresCao=()=>G.lib[G.cao]?INFO_CAES[nomeCao()].cores:CORES_BLOQ;
@@ -537,7 +540,7 @@ function trocaCao(){cao.remove();cao=montaCaramelo(scene,coresCao(),estiloCao())
 function entraCartao(){G.estado="card";G.cardT=CARTAO;cam=null;acum=0;fimT=0;aviso="";avisoT=0;}
 // mundo atrás dos menus: Quintal com o cão parado na largada
 function voltaTitulo(){G.estado="title";G.code="";carregaFase(0);J=criaJogo(F,nomeCao(),{diff:G.diff});cam=null;}
-function comeca(){carregaFase(0);J=criaJogo(F,nomeCao(),{diff:G.diff});entraCartao();} // recomeço sempre na fase 1
+function comeca(n=G.faseIni){carregaFase(n);J=criaJogo(F,nomeCao(),{diff:G.diff});entraCartao();}// recomeça na fase escolhida (fase 1, a não ser com tudo liberado)
 function aoConcluir(){
   const r=fimDeFase(G.fase,nomeCao(),G.diff,G.lib);
   if(r.proxima!==undefined){const a=J;carregaFase(r.proxima);J=criaJogo(F,nomeCao(),{vidas:a.vidas,pontos:a.pontos,ossos:a.ossos,lifeMark:a.lifeMark,diff:G.diff});entraCartao();}
@@ -555,7 +558,7 @@ function acao(a){
   else if(e==="title"){
     if(a==="esq"||a==="dir"){ // código secreto: ← ← → → ← → ← → libera todos os cães
       const r=avancaCodigo(G.code,a==="esq"?"L":"R");G.code=r.code;
-      if(r.ok){const n=liberaTodos(G.lib);if(n)salva();G.secretT=2.5;G.secretMsg=n?"TODOS OS CÃES LIBERADOS!":"JÁ ESTÁ TUDO LIBERADO";SFX.life();}}
+      if(r.ok)liberaTudo();}
     else if(a==="ok"){SFX.bark();G.estado="select";}}
   else if(e==="select"){
     if(a==="voltar"){G.estado="title";tone(520,330,.08);}
@@ -563,14 +566,21 @@ function acao(a){
     else if(MAPA_NAV.includes(a)){G.cao=navCao(G.cao,a);trocaCao();tone(660,660,.05);}}
   else if(e==="mode"){
     if(a==="voltar"){G.estado="select";tone(520,330,.08);}
-    else if(a==="ok"){SFX.bark();comeca();}
+    else if(a==="ok"){SFX.bark();G.faseIni=0;if(tudoLiberado(G.lib)){G.faseSel=0;G.estado="stage";}else comeca();}
     else if(MAPA_NAV.includes(a)){G.diff=navModo(G.diff,a);tone(660,660,.05);}}
+  else if(e==="stage"){ // tudo liberado: escolhe a fase inicial
+    const n=fasesEscolhaveis(nomeCao());
+    if(a==="voltar"){G.estado="mode";tone(520,330,.08);}
+    else if(a==="ok"){SFX.bark();G.faseIni=G.faseSel;comeca();}
+    else if(MAPA_NAV.includes(a)){G.faseSel=navFase(G.faseSel,a,n);tone(660,660,.05);}}
   else if(e==="pause"){
     if(MAPA_NAV.includes(a)){G.pausaSel=1-G.pausaSel;tone(660,660,.05);}
     else if(a==="ok"){SFX.pause();if(G.pausaSel===0){G.estado="play";acum=0;}else voltaTitulo();}}
   else if(e==="over"){if(a==="ok")comeca();}
   else if(e==="win"){if(a==="ok")voltaTitulo();}
 }
+// código "libera tudo" (LIBERATUDO ou Konami): libera cães e modos, salva e mostra o aviso
+function liberaTudo(){liberaTodos(G.lib);salva();G.secretT=2.5;G.secretMsg="TUDO LIBERADO!";SFX.life();}
 const MAPA_NAV=["esq","dir","cima","baixo"];
 addEventListener("keydown",e=>{
   audioOn();teclas[e.code]=true;
@@ -578,6 +588,7 @@ addEventListener("keydown",e=>{
   if(e.repeat)return;
   if(e.code==="KeyF"){alternaTela();return;}
   if(e.code==="KeyM"){alternaMudo();return;} // M: liga/desliga som e música
+  if(G.estado==="title"||G.estado==="select"){const f=teclaCodigo(e.code);if(f){const r=avancaLiberaTudo(G.cheat,f);G.cheat=r.buf;if(r.ok)liberaTudo();}}
   if(G.estado==="play"){if(e.code==="Enter"||e.code==="NumpadEnter"||e.code==="Escape")acao("pausa");}
   else if(MAPA[e.code])acao(MAPA[e.code]);});
 addEventListener("keyup",e=>{teclas[e.code]=false;});
@@ -623,7 +634,7 @@ const sincTela=()=>{const mostra=ehToque&&!emTela()&&!ehApp();if(bFull.hidden===
 document.addEventListener("fullscreenchange",sincTela);document.addEventListener("webkitfullscreenchange",sincTela);
 
 // ================= MENUS (overlay HTML: fonte e paleta 8-bit, teclado e toque) =================
-const elMenu=document.getElementById("menu"),elHud=document.getElementById("hud"),elAjuda=document.getElementById("ajuda"),elVoltar=document.getElementById("voltar"),elPerigo=document.getElementById("perigo");
+const elTudo=document.getElementById("tudo"),elMenu=document.getElementById("menu"),elHud=document.getElementById("hud"),elAjuda=document.getElementById("ajuda"),elVoltar=document.getElementById("voltar"),elPerigo=document.getElementById("perigo");
 // A fonte não tem algumas maiúsculas acentuadas; troca pela letra sem acento (como no jogo 1)
 const ACC={"Ó":"O","Í":"I","Ê":"E","Ô":"O","Ú":"U","Á":"A","Â":"A","Õ":"O","À":"A"};
 const tx=s=>String(s).replace(/[ÓÍÊÔÚÁÂÕÀ]/g,c=>ACC[c]);
@@ -649,6 +660,9 @@ const MENUS={
         <span><span class="${G.diff===i?(i===3?"r":"y"):""}">${tx(m[0])}</span><br><span class="b">${tx(m[1])}</span><br>
         <span class="${lib?"g":"o"}">${lib?"LIBERADO: "+tx(n):"PRÊMIO: CÃO SECRETO"}</span></span></button>`;}).join("")
     +`<div class="painel c peq">${dica}</div><button class="bt" data-a="voltar">◀ VOLTAR</button>`,
+  stage:()=>`<div class="grande c">ESCOLHA A FASE</div>`+LEVELS.slice(0,fasesEscolhaveis(nomeCao())).map((L,i)=>
+      `<button class="painel opcao ${G.faseSel===i?"sel":""}" data-fase="${i}"><span><span class="${L.boss?"r":"y"}">${L.boss?"CHEFÃO":"FASE "+(i+1)}</span><br><span class="o">${tx(L.name)}</span> <span class="b">${tx(L.sub)}</span></span></button>`).join("")
+    +`<div class="painel c peq">${dica}</div><button class="bt" data-a="voltar">◀ VOLTAR</button>`,
   card:()=>{const L=LEVELS[G.fase];return `<div class="grande c ${L.boss?"r":""}">${L.boss?"CHEFÃO":"FASE "+(G.fase+1)}</div><div class="o c">${tx(L.name)} · ${tx(L.sub)}</div>
     <div class="c">VIDAS x ${J.vidas}</div><div class="c">OSSOS x ${String(J.ossos).padStart(2,"0")}</div><div class="b c">${String(J.pontos).padStart(6,"0")} PONTOS</div>
     ${L.boss?`<div class="y c">PULE 5 VEZES NA CABEÇA DELE</div>`:""}
@@ -659,7 +673,7 @@ const MENUS={
     +`<div class="b c peq">${ehToque?"◀ ▶ ESCOLHE · PULO OK":"SETAS · ENTER OK"}</div></div>`,
   over:()=>`<div class="grande r c">FIM DE JOGO</div><div class="c">PAROU NA FASE ${G.fase+1} · ${tx(LEVELS[G.fase].name)}</div>
     <div class="b c">${String(J.snap.pontos).padStart(6,"0")} PONTOS</div><div class="c">A JORNADA RECOMEÇA</div>
-    <div class="y c pisca">${ehToque?"START":"ENTER"}: VOLTAR À FASE 1</div>`,
+    <div class="y c pisca">${ehToque?"START":"ENTER"}: VOLTAR À FASE ${G.faseIni+1}</div>`,
   win:()=>{const nu=G.novoCao;return `<div class="painel"><div class="grande y c">VITÓRIA!</div><div class="o c">${tx(nomeCao())} · ${tx(MODOS[G.diff][0])}</div>
     <div class="c">${nomeCao()==="PARAFUSO"?"CHEFÃO DERROTADO!":"MISSÃO CUMPRIDA!"}</div><div class="c">PONTOS ${String(G.final.pontos).padStart(6,"0")}</div><div class="c">OSSOS ${String(G.final.ossos).padStart(6,"0")}</div>
     ${nu>=0?`<div class="y c">NOVO CÃO LIBERADO:</div><div class="g c">${tx(ORDEM_CAES[nu])}</div>`:""}
@@ -669,19 +683,21 @@ const CHEIO=["card","over","win"];
 let chaveMenu="";
 function desenhaMenu(){
   const e=G.estado,visivel=!!MENUS[e];
-  const k=e+"|"+G.cao+"|"+G.diff+"|"+G.pausaSel+"|"+(G.secretT>0)+"|"+G.novoCao+"|"+G.fase+"|"+(e==="card"||e==="over"||e==="win"?J.vidas+","+J.pontos+","+J.ossos:"");
+  const k=e+"|"+G.cao+"|"+G.diff+"|"+G.pausaSel+"|"+(G.secretT>0)+"|"+G.novoCao+"|"+G.fase+"|"+G.faseSel+"|"+G.lib.filter(Boolean).length+"|"+(e==="card"||e==="over"||e==="win"?J.vidas+","+J.pontos+","+J.ossos:"");
   if(k!==chaveMenu){chaveMenu=k;elMenu.innerHTML=visivel?MENUS[e]():"";elMenu.className=(visivel?"on ":"")+(CHEIO.includes(e)?"cheio":e==="pause"?"pausa":e==="select"?"selecao":"");}
   const jogo=e==="play"||e==="pause";
   elPerigo.style.display=nomeCao()==="PARAFUSO"&&!LEVELS[G.fase].boss&&(jogo||e==="card")?"block":"none"; // no chefão o chão não desmorona
   elHud.style.display=jogo?"flex":"none";elAjuda.style.display=jogo?"":"none";
   elVoltar.style.display=e==="title"?"":"none";
+  elTudo.style.display=G.secretT>0&&e!=="play"?"block":"none";
 }
 // toque nos itens dos menus (na tela de título, vitória e derrota qualquer toque avança)
 elMenu.addEventListener("pointerdown",ev=>{
   ev.preventDefault();
-  const t=ev.target.closest("[data-cao],[data-modo],[data-p],[data-a]");
+  const t=ev.target.closest("[data-cao],[data-modo],[data-fase],[data-p],[data-a]");
   if(t&&t.dataset.cao!==undefined){const i=+t.dataset.cao;if(G.cao===i)acao("ok");else{G.cao=i;trocaCao();tone(660,660,.05);}}
   else if(t&&t.dataset.modo!==undefined){const i=+t.dataset.modo;if(G.diff===i)acao("ok");else{G.diff=i;tone(660,660,.05);}}
+  else if(t&&t.dataset.fase!==undefined){const i=+t.dataset.fase;if(G.faseSel===i)acao("ok");else{G.faseSel=i;tone(660,660,.05);}}
   else if(t&&t.dataset.p!==undefined){G.pausaSel=+t.dataset.p;acao("ok");}
   else if(t)acao(t.dataset.a);
   else if(["title","over","win"].includes(G.estado))acao("ok");});

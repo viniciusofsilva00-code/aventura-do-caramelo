@@ -70,10 +70,14 @@ O mesmo jogo em 3D, em terceira pessoa: a câmera fica atrás e um pouco acima d
 ### Controles do 3D
 
 - ↑ ou W: andar para a frente · ↓ ou S: andar para trás (a câmera continua olhando para a frente)
-- Espaço: pular (segurar pula mais alto)
+- Espaço: pular (segurar pula mais alto; soltar corta o pulo; no topo o cão paira um instante)
 - Enter ou Esc: pausar · Esc ou Backspace: voltar nos menus
 - F: tela cheia · M: liga e desliga som e música (o áudio só começa depois do primeiro toque ou tecla)
 - No celular: botões na tela (◀ ▶, PULO, START e TELA)
+
+### Código para liberar tudo (3D)
+
+Na tela inicial ou na escolha de cão, digite **LIBERATUDO** ou o código Konami **↑ ↑ ↓ ↓ ← → ← → B A** (teclado). Aparece "TUDO LIBERADO!": todos os cães e modos ficam liberados (salvo no navegador, chave `caramelo3d`) e, depois de escolher o modo, surge uma tela para escolher a fase inicial. No celular, o código do jogo 2D (◀ ◀ ▶ ▶ ◀ ▶ ◀ ▶ na tela inicial) também libera tudo.
 
 ### Chefão MECA-BIGODE
 

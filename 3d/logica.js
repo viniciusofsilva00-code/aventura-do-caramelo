@@ -544,6 +544,19 @@ export function avancaCodigo(code, tecla) {
   const c = (code + tecla).slice(-8);
   return c === SECRETO ? { code: "", ok: true } : { code: c, ok: false };
 }
+// Códigos "libera tudo" (novos do 3D): digitados no título/menus. Fichas: letras e setas ↑ ↓ ← →.
+export const CODIGOS_TUDO = ["LIBERATUDO", "↑↑↓↓←→←→BA"]; // LIBERATUDO e Konami
+const TAM_CODIGO = Math.max(...CODIGOS_TUDO.map(c => c.length));
+export function avancaLiberaTudo(buf, ficha) {
+  const b = (buf + ficha).slice(-TAM_CODIGO);
+  return CODIGOS_TUDO.some(c => b.endsWith(c)) ? { buf: "", ok: true } : { buf: b, ok: false };
+}
+const FICHAS_SETA = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
+export const teclaCodigo = code => FICHAS_SETA[code] || (/^Key[A-Z]$/.test(code) ? code[3] : null);
+export const tudoLiberado = lib => lib.every(Boolean);
+// Escolha da fase inicial (só com tudo liberado): o Parafuso vai até o chefão, os outros até a cidade
+export const fasesEscolhaveis = (caoNome, prontas = FASES_PRONTAS) => ultimaFase(caoNome, prontas) + 1;
+export const navFase = (i, dir, n) => (i + n + (dir === "cima" || dir === "esq" ? -1 : 1)) % n;
 // Navegação (jogo 1, update(): select e mode). dir = "esq" | "dir" | "cima" | "baixo"
 export function navCao(i, dir) {
   const d = { esq: -1, dir: 1, cima: -3, baixo: 3 }[dir] || 0;
