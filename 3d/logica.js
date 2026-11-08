@@ -195,12 +195,30 @@ const ATIVA = 260;        // gato acorda quando está a menos de 260 px à frent
 const OSSOS_POR_VIDA = 20;
 const TEMPO_MORRER = 110, TEMPO_VENCER = 60;
 
-// Cria o estado do jogo numa fase. `prev` (opcional) = {vidas, pontos, ossos, lifeMark} para tentar de novo.
+// Modo (jogo 1, loadLevel): fácil mantém metade dos inimigos; difícil/impossível põem inimigos extras perto de cada um
+// (aqui sempre gatos: os aspiradores só chegam na etapa 6); impossível ainda acelera 1,3x.
+function aplicaModo(f, ents, diff) {
+  if (diff === 0) return ents.filter((e, i) => i % 2 === 0);
+  if (diff < 2) return ents;
+  const sx = f.start.x * TS + 2, casaX = f.house ? f.house.x * TS : null, extra = [], offs = diff === 3 ? [2, -2, 4, -4, 6] : [0];
+  for (const e of ents) for (const o of offs) {
+    const tx = Math.floor(e.x / TS) + (o || 3), ty = Math.floor((e.y + e.h - 1) / TS);
+    if (tx > 4 && tx < f.cols - 4 && tx * TS > sx + 80 && !solido(f, tx, ty) && solido(f, tx, ty + 1) && !(casaX !== null && Math.abs(tx * TS - casaX) < 80)
+      && !ents.concat(extra).some(q => Math.abs(q.x - tx * TS) < 14 && Math.abs(q.y - ty * TS) < 20))
+      extra.push({ t: "cat", x: tx * TS + 2, y: (ty + 1) * TS - 12, w: 12, h: 12, vx: -.55, vy: 0, active: false, dead: 0 });
+  }
+  const todos = ents.concat(extra);
+  if (diff === 3) for (const e of todos) e.vx *= 1.3;
+  return todos;
+}
+
+// Cria o estado do jogo numa fase. `prev` (opcional) = {vidas, pontos, ossos, lifeMark, diff} para tentar de novo.
 export function criaJogo(f, cao = "CARAMELO", prev = {}) {
   for (let r = 0; r < f.rows; r++) for (let c = 0; c < f.cols; c++) f.grid[r][c] = f.mapa0[r][c]; // blocos de volta
-  const pontos = prev.pontos || 0, ossos = prev.ossos || 0;
-  return { F: f, caoNome: cao, P: criaJogador(f, cao),
-    ents: f.ents.filter(e => e.t === "c").map(e => ({ t: "cat", x: e.x * TS + 2, y: (e.y + 1) * TS - 12, w: 12, h: 12, vx: -.55, vy: 0, active: false, dead: 0 })),
+  const pontos = prev.pontos || 0, ossos = prev.ossos || 0, diff = prev.diff ?? 1;
+  const gatos = f.ents.filter(e => e.t === "c").map(e => ({ t: "cat", x: e.x * TS + 2, y: (e.y + 1) * TS - 12, w: 12, h: 12, vx: -.55, vy: 0, active: false, dead: 0 }));
+  return { F: f, caoNome: cao, diff, P: criaJogador(f, cao),
+    ents: aplicaModo(f, gatos, diff),
     items: f.items.filter(i => i.t === "o").map(i => ({ t: "bone", x: i.x * TS + 2, y: i.y * TS + 4, w: 12, h: 8, bob: i.x * 7 })),
     bumps: {}, ev: [], combo: 0, frame: 0, tClock: 0,
     vidas: prev.vidas || 3, pontos, ossos, lifeMark: prev.lifeMark || 0, snap: { pontos, ossos },
@@ -209,9 +227,9 @@ export function criaJogo(f, cao = "CARAMELO", prev = {}) {
 
 // Depois de "reinicia" (perdeu vida) ou "fim" (sem vidas) ou "concluida": novo jogo da mesma fase
 export function proximaTentativa(J) {
-  if (J.estado === "reinicia") return criaJogo(J.F, J.caoNome, { vidas: J.vidas, pontos: J.snap.pontos, ossos: J.snap.ossos, lifeMark: J.lifeMark });
-  if (J.estado === "concluida") return criaJogo(J.F, J.caoNome, { vidas: J.vidas, pontos: J.pontos, ossos: J.ossos, lifeMark: J.lifeMark });
-  return criaJogo(J.F, J.caoNome); // fim: recomeça com vidas cheias
+  if (J.estado === "reinicia") return criaJogo(J.F, J.caoNome, { vidas: J.vidas, pontos: J.snap.pontos, ossos: J.snap.ossos, lifeMark: J.lifeMark, diff: J.diff });
+  if (J.estado === "concluida") return criaJogo(J.F, J.caoNome, { vidas: J.vidas, pontos: J.pontos, ossos: J.ossos, lifeMark: J.lifeMark, diff: J.diff });
+  return criaJogo(J.F, J.caoNome, { diff: J.diff }); // fim: recomeça com vidas cheias
 }
 
 const addPontos = (J, n) => { J.pontos += n; };
@@ -321,4 +339,50 @@ export function passoJogo(J, input) {
     if (J.tempo <= 0 && J.estadoT > -60) J.estadoT--;
   }
   return J;
+}
+
+// ================= MENUS, SAVE, CÓDIGO SECRETO E MODOS (jogo 1: CHARS, SECRET, MODES, unlock) =================
+export const SAVE_KEY = "caramelo3d";
+export const SECRETO = "LLRRLRLR"; // ← ← → → ← → ← →
+export const MODOS = [["FÁCIL", "MENOS INIMIGOS"], ["MÉDIO", "INIMIGOS NORMAIS"], ["DIFÍCIL", "MAIS INIMIGOS"], ["IMPOSSÍVEL", "MUITO MAIS INIMIGOS"]];
+export const ORDEM_CAES = ["CARAMELO", "PAÇOCA", "PIPOCA", "FLOQUINHO", "TROVÃO", "NEVASCA", "PARAFUSO"];
+// Texto da escolha de cão (CHARS do jogo 1) e cores do modelo 3D (pelo/escuro/claro tiradas dos sprites)
+export const INFO_CAES = {
+  CARAMELO: { raca: "VIRA-LATA", forma: "CAPA DE HERÓI", sup: "VOO", supHint: "SEGURE O PULO NO AR", vel: 2, pulo: 2, cores: { pelo: "#f89838", escuro: "#a85820", claro: "#e8b888" } },
+  "PAÇOCA": { raca: "SALSICHA", forma: "PILOTO", sup: "TURBO", supHint: "ATROPELA OS INIMIGOS", vel: 3, pulo: 1, cores: { pelo: "#a85820", escuro: "#6a3410", claro: "#e8b888" } },
+  PIPOCA: { raca: "PUG", forma: "REALEZA", sup: "TERREMOTO", supHint: "ATERRISSE PERTO DELES", vel: 1, pulo: 3, cores: { pelo: "#e8b888", escuro: "#1a1c3a", claro: "#e8b888" } },
+  FLOQUINHO: { raca: "POODLE", forma: "BAILARINA", sup: "PULO TRIPLO", supHint: "PULE DE NOVO NO AR", vel: 2, pulo: 2, cores: { pelo: "#f8f8f0", escuro: "#7c7c8c", claro: "#f8f8f0" } },
+  "TROVÃO": { raca: "PASTOR", forma: "POLICIAL", sup: "LATIDO SÔNICO", supHint: "LATIDOS DERRUBAM INIMIGOS", vel: 3, pulo: 2, cores: { pelo: "#1a1c3a", escuro: "#a85820", claro: "#a85820" } },
+  NEVASCA: { raca: "HUSKY", forma: "GELO", sup: "CONGELAR", supHint: "ENCOSTE NOS CONGELADOS", vel: 3, pulo: 3, cores: { pelo: "#7c7c8c", escuro: "#44465a", claro: "#f8f8f0" } },
+  PARAFUSO: { raca: "ROBÔ", robo: true, forma: "ANTENA", sup: "ÍMÃ DE OSSOS", supHint: "OSSOS VÊM ATÉ VOCÊ", vel: 2, pulo: 2, cores: { pelo: "#7c7c8c", escuro: "#44465a", claro: "#f8d878" } },
+};
+export const caesIniciais = () => [true, true, true, false, false, false, false];
+// Save = lista JSON de índices liberados (mesmo formato do jogo 1); lixo é ignorado
+export function carregaSave(texto) {
+  const lib = caesIniciais();
+  try { const l = JSON.parse(texto || "[]"); if (Array.isArray(l)) l.forEach(i => { if (Number.isInteger(i) && i >= 0 && i < 7) lib[i] = true; }); } catch (e) { /* save inválido */ }
+  return lib;
+}
+export const serializaSave = lib => JSON.stringify(lib.map((u, k) => (u ? k : -1)).filter(k => k >= 0));
+export function libera(lib, i) { if (lib[i]) return false; lib[i] = true; return true; }
+export const liberaTodos = lib => [3, 4, 5, 6].filter(i => libera(lib, i)).length;
+// Código secreto: tecla "L" ou "R"; mantém as últimas 8; ok quando bate com SECRETO
+export function avancaCodigo(code, tecla) {
+  const c = (code + tecla).slice(-8);
+  return c === SECRETO ? { code: "", ok: true } : { code: c, ok: false };
+}
+// Navegação (jogo 1, update(): select e mode). dir = "esq" | "dir" | "cima" | "baixo"
+export function navCao(i, dir) {
+  const d = { esq: -1, dir: 1, cima: -3, baixo: 3 }[dir] || 0;
+  return (i + 7 + d) % 7;
+}
+export function navModo(i, dir) { return (i + 4 + (dir === "cima" || dir === "esq" ? -1 : 1)) % 4; }
+// Fases do jogo 1: Parafuso vai até o chefão, os demais até a cidade. O 3D só tem as FASES_PRONTAS (sobe nas etapas 6 e 10).
+export const FASES_PRONTAS = 1;
+export const ultimaFase = (caoNome, prontas = FASES_PRONTAS) => Math.min(prontas, caoNome === "PARAFUSO" ? LEVELS.length : LEVELS.length - 1) - 1;
+// Ao concluir a fase `nivel`: próxima fase ou vitória (libera o cão prêmio 3+modo). Muda `lib`.
+export function fimDeFase(nivel, caoNome, diff, lib, prontas = FASES_PRONTAS) {
+  if (nivel < ultimaFase(caoNome, prontas)) return { proxima: nivel + 1 };
+  const i = 3 + diff;
+  return { vitoria: true, novoCao: libera(lib, i) ? i : -1 };
 }

@@ -358,3 +358,109 @@ test("chegar na casinha: vence e o tempo restante vira pontos (10 por s)", () =>
   assert.equal(J.tempo, 0);
   assert.equal(J.pontos, 100);
 });
+
+// ================= MENUS, SAVE, CÓDIGO SECRETO E MODOS (etapa 5) =================
+import { SAVE_KEY, MODOS, SECRETO, ORDEM_CAES, INFO_CAES, CAES, caesIniciais, carregaSave, serializaSave, libera, avancaCodigo, liberaTodos, navCao, navModo, ultimaFase, fimDeFase } from "./logica.js";
+
+test("save usa a chave caramelo3d e 3 cães iniciais liberados", () => {
+  assert.equal(SAVE_KEY, "caramelo3d");
+  assert.deepEqual(caesIniciais(), [true, true, true, false, false, false, false]);
+  assert.deepEqual(ORDEM_CAES, ["CARAMELO", "PAÇOCA", "PIPOCA", "FLOQUINHO", "TROVÃO", "NEVASCA", "PARAFUSO"]);
+});
+
+test("todo cão tem stats (CAES), info e cores", () => {
+  for (const n of ORDEM_CAES) {
+    assert.ok(CAES[n], n);
+    for (const k of ["raca", "forma", "sup", "supHint", "vel", "pulo", "cores"]) assert.ok(INFO_CAES[n][k] !== undefined, n + k);
+    for (const c of ["pelo", "escuro", "claro"]) assert.match(INFO_CAES[n].cores[c], /^#[0-9a-f]{6}$/i);
+  }
+  assert.deepEqual([INFO_CAES.CARAMELO.vel, INFO_CAES.CARAMELO.pulo], [2, 2]);
+  assert.deepEqual([INFO_CAES["PAÇOCA"].vel, INFO_CAES["PAÇOCA"].pulo], [3, 1]);
+  assert.deepEqual([INFO_CAES.PIPOCA.vel, INFO_CAES.PIPOCA.pulo], [1, 3]);
+});
+
+test("serializa/carrega o save no formato do jogo 1 (lista de índices)", () => {
+  const lib = caesIniciais(); libera(lib, 4);
+  assert.equal(serializaSave(lib), "[0,1,2,4]");
+  assert.deepEqual(carregaSave("[0,1,2,4]"), [true, true, true, false, true, false, false]);
+});
+
+test("carregaSave ignora lixo, nulo e índices fora de 0-6; iniciais sempre liberados", () => {
+  const base = caesIniciais();
+  assert.deepEqual(carregaSave(null), base);
+  assert.deepEqual(carregaSave("não é json"), base);
+  assert.deepEqual(carregaSave('{"a":1}'), base);
+  assert.deepEqual(carregaSave("[9,-1,5]"), [true, true, true, false, false, true, false]);
+});
+
+test("libera devolve true só na primeira vez", () => {
+  const lib = caesIniciais();
+  assert.equal(libera(lib, 3), true);
+  assert.equal(libera(lib, 3), false);
+  assert.equal(libera(lib, 1), false);
+});
+
+test("código secreto ← ← → → ← → ← → libera todos; guarda só os últimos 8", () => {
+  assert.equal(SECRETO, "LLRRLRLR");
+  let c = "", ok = false;
+  for (const t of "RRLLLRRLRLR".split("")) ({ code: c, ok } = avancaCodigo(c, t));
+  assert.equal(ok, true);
+  assert.equal(c, "");
+  ({ code: c, ok } = avancaCodigo("LLRRLRL", "L"));
+  assert.equal(ok, false);
+  assert.equal(c.length, 8);
+});
+
+test("liberaTodos devolve quantos cães novos liberou", () => {
+  const lib = caesIniciais(); libera(lib, 5);
+  assert.equal(liberaTodos(lib), 3);
+  assert.deepEqual(lib, [true, true, true, true, true, true, true]);
+  assert.equal(liberaTodos(lib), 0);
+});
+
+test("modos como no jogo 1", () => {
+  assert.deepEqual(MODOS.map(m => m[0]), ["FÁCIL", "MÉDIO", "DIFÍCIL", "IMPOSSÍVEL"]);
+});
+
+test("navegação da escolha de cão: ←→ circulam, ↑↓ pulam 3 (grade de 3 colunas)", () => {
+  assert.equal(navCao(0, "esq"), 6);
+  assert.equal(navCao(6, "dir"), 0);
+  assert.equal(navCao(0, "cima"), 4);
+  assert.equal(navCao(0, "baixo"), 3);
+  assert.equal(navCao(5, "baixo"), 1);
+});
+
+test("navegação dos modos circula nos 4", () => {
+  assert.equal(navModo(0, "cima"), 3);
+  assert.equal(navModo(3, "baixo"), 0);
+  assert.equal(navModo(1, "esq"), 0);
+  assert.equal(navModo(1, "dir"), 2);
+});
+
+test("sequência de fases: Parafuso vai até o chefão, os outros até a cidade (limitado às fases prontas)", () => {
+  assert.equal(ultimaFase("CARAMELO", 4), 2);
+  assert.equal(ultimaFase("PARAFUSO", 4), 3);
+  assert.equal(ultimaFase("CARAMELO"), 0); // por enquanto só o Quintal está pronto no 3D
+});
+
+test("fimDeFase: vai à próxima fase ou vence e libera o cão prêmio do modo (3+modo)", () => {
+  const lib = caesIniciais();
+  assert.deepEqual(fimDeFase(0, "CARAMELO", 1, lib, 4), { proxima: 1 });
+  assert.deepEqual(fimDeFase(2, "CARAMELO", 1, lib, 4), { vitoria: true, novoCao: 4 });
+  assert.equal(lib[4], true);
+  assert.deepEqual(fimDeFase(2, "CARAMELO", 1, lib, 4), { vitoria: true, novoCao: -1 }); // já tinha
+  assert.deepEqual(fimDeFase(2, "CARAMELO", 0, lib, 4).novoCao, 3);
+  assert.deepEqual(fimDeFase(3, "PARAFUSO", 3, lib, 4).novoCao, 6);
+});
+
+test("modo fácil mantém metade dos gatos; impossível acelera 1,3x e põe gatos extras", () => {
+  const f = parseLevel(LEVELS[0]);
+  const med = criaJogo(f, "CARAMELO", { diff: 1 }), fac = criaJogo(f, "CARAMELO", { diff: 0 });
+  const dif = criaJogo(f, "CARAMELO", { diff: 2 }), imp = criaJogo(f, "CARAMELO", { diff: 3 });
+  assert.equal(fac.ents.length, Math.ceil(med.ents.length / 2));
+  assert.ok(dif.ents.length > med.ents.length);
+  assert.ok(imp.ents.length > dif.ents.length);
+  assert.ok(Math.abs(imp.ents[0].vx) > Math.abs(med.ents[0].vx));
+  assert.equal(med.diff, 1);
+  assert.equal(proximaTentativa({ ...fac, estado: "reinicia" }).ents.length, fac.ents.length);
+});

@@ -207,6 +207,7 @@ export function montaCaramelo(scene,cores={pelo:"#f89838",escuro:"#a85820",claro
 
   return {
     raiz,
+    remove(){scene.remove(raiz);scene.remove(sombra);}, // troca de cão (escolha no menu)
     // p = posicao3D; pose = poseCao(...); rumo = rotação em y; chaoY = topo do chão abaixo (ou null)
     atualiza(p,pose,rumo,chaoY){
       raiz.position.set(p.x,p.y,0);raiz.rotation.y=rumo;
