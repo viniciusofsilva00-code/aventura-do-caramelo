@@ -71,7 +71,7 @@ export const LEVELS=[
   "################################"]}
 ];
 
-const SOLIDOS = "#B?P";
+const SOLIDOS = "#B?PU"; // U = bloco usado (só aparece em jogo)
 const ENTIDADES = "cmX";
 const ITENS = "o";
 const PLATAFORMAS = "<^";
@@ -98,8 +98,9 @@ export function parseLevel(L) {
   }
   const tile = (x, y) => (y >= 0 && y < rows && x >= 0 && x < cols ? grid[y][x] : ".");
   const solid = (x, y) => tile(x, y) !== ".";
+  const mapa0 = grid.map(l => l.slice()); // cópia original (blocos ? e P viram usados no jogo)
   return { name: L.name, sub: L.sub, theme: L.theme, time: L.time, boss: !!L.boss,
-    rows, cols, grid, ents, items, plats, start, house, tile, solid };
+    rows, cols, grid, mapa0, ents, items, plats, start, house, tile, solid };
 }
 
 // ================= FÍSICA DO JOGADOR (porta do jogo 1) =================
@@ -151,7 +152,7 @@ export const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y
 export function criaJogador(f, cao = "CARAMELO") {
   const house = f.house ? { x: f.house.x * TS, y: (f.house.y + 1) * TS - 32, w: 32, h: 32 } : null;
   return { x: f.start.x * TS + 2, y: (f.start.y + 1) * TS - 14, w: 12, h: 14, vx: 0, vy: 0, face: 1,
-    onGround: false, coyote: 0, jbuf: 0, jPrev: false, anim: 0, bateu: null,
+    onGround: false, coyote: 0, jbuf: 0, jPrev: false, anim: 0, bateu: null, inv: 0, power: false, hidden: false, prevB: 0,
     estado: "jogando", cao: CAES[cao] || CAES.CARAMELO, house };
 }
 
@@ -185,4 +186,139 @@ export function passoJogador(P, f, input) {
 export function posicao3D(P, f) {
   return { x: (P.x + P.w / 2) / TS, y: f.rows - (P.y + P.h) / TS, vx: P.vx / TS * 60, vy: -P.vy / TS * 60,
     noChao: P.onGround, dir: P.face };
+}
+
+// ================= JOGO: itens, blocos, gatos, vidas, placar, tempo =================
+// Porta de loadLevel/updEnts/updItems/collide/hurt/die/bump/update do jogo 1 (sem poderes,
+// plataformas, aspiradores e chefão: entram nas etapas 6 a 10). Tudo em px do jogo 1, 60 passos/s.
+const ATIVA = 260;        // gato acorda quando está a menos de 260 px à frente (jogo 1: borda da tela + 24)
+const OSSOS_POR_VIDA = 20;
+const TEMPO_MORRER = 110, TEMPO_VENCER = 60;
+
+// Cria o estado do jogo numa fase. `prev` (opcional) = {vidas, pontos, ossos, lifeMark} para tentar de novo.
+export function criaJogo(f, cao = "CARAMELO", prev = {}) {
+  for (let r = 0; r < f.rows; r++) for (let c = 0; c < f.cols; c++) f.grid[r][c] = f.mapa0[r][c]; // blocos de volta
+  const pontos = prev.pontos || 0, ossos = prev.ossos || 0;
+  return { F: f, caoNome: cao, P: criaJogador(f, cao),
+    ents: f.ents.filter(e => e.t === "c").map(e => ({ t: "cat", x: e.x * TS + 2, y: (e.y + 1) * TS - 12, w: 12, h: 12, vx: -.55, vy: 0, active: false, dead: 0 })),
+    items: f.items.filter(i => i.t === "o").map(i => ({ t: "bone", x: i.x * TS + 2, y: i.y * TS + 4, w: 12, h: 8, bob: i.x * 7 })),
+    bumps: {}, ev: [], combo: 0, frame: 0, tClock: 0,
+    vidas: prev.vidas || 3, pontos, ossos, lifeMark: prev.lifeMark || 0, snap: { pontos, ossos },
+    tempo: f.time || 300, estado: "jogando", estadoT: 0 };
+}
+
+// Depois de "reinicia" (perdeu vida) ou "fim" (sem vidas) ou "concluida": novo jogo da mesma fase
+export function proximaTentativa(J) {
+  if (J.estado === "reinicia") return criaJogo(J.F, J.caoNome, { vidas: J.vidas, pontos: J.snap.pontos, ossos: J.snap.ossos, lifeMark: J.lifeMark });
+  if (J.estado === "concluida") return criaJogo(J.F, J.caoNome, { vidas: J.vidas, pontos: J.pontos, ossos: J.ossos, lifeMark: J.lifeMark });
+  return criaJogo(J.F, J.caoNome); // fim: recomeça com vidas cheias
+}
+
+const addPontos = (J, n) => { J.pontos += n; };
+function addOssos(J, n) { // vida extra a cada 20 ossos, máximo 9 (gainLife do jogo 1)
+  J.ossos += n;
+  const m = Math.floor(J.ossos / OSSOS_POR_VIDA);
+  if (m > J.lifeMark) { J.lifeMark = m; if (J.vidas < 9) J.vidas++; J.ev.push("vida"); }
+}
+
+// bump(c, r) do jogo 1: cabeçada no bloco da coluna c, linha r
+export function bump(J, c, r) {
+  const ch = J.F.grid[r][c];
+  J.bumps[r + "," + c] = 10;
+  for (const e of J.ents) if (!e.dead && e.active && Math.abs(e.y + e.h - r * TS) < 2 && e.x + e.w > c * TS && e.x < c * TS + TS) {
+    e.dead = 40; e.flip = true; e.vy = -3; addPontos(J, 100); J.ev.push("pisao");
+  }
+  if (ch === "?") { J.F.grid[r][c] = "U"; addOssos(J, 1); addPontos(J, 50); J.items.push({ t: "pop", x: c * TS + 2, y: r * TS - 8, w: 12, h: 12, life: 22 }); J.ev.push("osso"); }
+  else if (ch === "P") { J.F.grid[r][c] = "U"; J.items.push({ t: "treat", x: c * TS + 2, y: r * TS, w: 12, h: 12, vx: .7, vy: 0, rise: 16 }); J.ev.push("brota"); }
+  else J.ev.push("bump");
+}
+
+function hurt(J) {
+  const P = J.P;
+  if (P.inv > 0) return;
+  if (P.power) { P.power = false; P.inv = 100; J.ev.push("dano"); }
+  else die(J, false);
+}
+function die(J, pit) {
+  if (J.estado !== "jogando") return;
+  const P = J.P;
+  J.estado = "morrendo"; J.estadoT = TEMPO_MORRER; P.vy = pit ? 0 : -5; P.vx = 0; P.power = false; P.pit = pit; P.estado = "morto";
+  J.ev.push("morte");
+}
+
+function updEnts(J) {
+  const f = J.F, P = J.P;
+  for (const e of J.ents) {
+    if (e.dead) { if (--e.dead <= 0) e.gone = true; if (e.flip) { e.vy += .3; e.y += e.vy; if (e.vx) e.x += e.vx * .5; } continue; }
+    if (!e.active) { if (e.x < P.x + ATIVA) e.active = true; else continue; }
+    e.vy = Math.min(6, e.vy + .5);
+    if (moveX(f, e, e.vx)) e.vx = -e.vx;
+    e.onGround = false; moveY(f, e, e.vy);
+    if (e.onGround) { const ax = e.vx > 0 ? e.x + e.w + 1 : e.x - 1; if (!solido(f, Math.floor(ax / TS), Math.floor((e.y + e.h + 2) / TS))) e.vx = -e.vx; } // vira na beirada
+    if (e.y > f.rows * TS + 32) e.gone = true;
+  }
+  J.ents = J.ents.filter(e => !e.gone);
+}
+
+function updItems(J) {
+  const f = J.F, P = J.P;
+  for (const it of J.items) {
+    if (it.t === "bone") {
+      if (overlap(P, it)) { it.gone = true; addOssos(J, 1); addPontos(J, 10); J.ev.push("osso"); }
+    } else if (it.t === "pop") { it.y -= 1.4; if (--it.life <= 0) it.gone = true; }
+    else if (it.t === "treat") {
+      if (it.rise > 0) { it.y -= .5; it.rise -= .5; }
+      else { it.vy = Math.min(5, it.vy + .4); if (moveX(f, it, it.vx)) it.vx = -it.vx; moveY(f, it, it.vy); if (it.y > f.rows * TS) it.gone = true; }
+      if (overlap(P, it)) {
+        it.gone = true;
+        if (P.power) { addPontos(J, 1000); J.ev.push("super"); } // jogo 1: ativa o super poder (etapa 7)
+        else { P.power = true; addPontos(J, 500); J.ev.push("pernil"); }
+      }
+    }
+  }
+  J.items = J.items.filter(i => !i.gone);
+}
+
+function colide(J, input) {
+  const P = J.P;
+  for (const e of J.ents) {
+    if (e.dead || !e.active || !overlap(P, e)) continue;
+    if (P.vy > 0 && (P.prevB <= e.y + 6 || P.y + P.h <= e.y + e.h / 2 + 3)) { // pisão
+      e.dead = 30; e.flip = false; J.combo++; addPontos(J, 100 * Math.min(8, 1 << (J.combo - 1)));
+      P.vy = input.j ? -6.5 : -4; P.y = e.y - P.h; J.ev.push("pisao");
+    } else hurt(J);
+  }
+}
+
+// Um passo de 1/60 s (ordem do update() do jogo 1: gatos, jogador, itens, colisões, tempo, casinha)
+export function passoJogo(J, input) {
+  const { F, P } = J;
+  J.ev = [];
+  if (J.estadoT > 0) J.estadoT--;
+  for (const k in J.bumps) if (--J.bumps[k] <= 0) delete J.bumps[k];
+  if (J.estado === "jogando") {
+    J.frame++;
+    updEnts(J);
+    P.prevB = P.y + P.h;
+    passoJogador(P, F, input);
+    if (P.bateu) { const cc = Math.floor((P.x + P.w / 2) / TS); bump(J, P.bateu.hits.includes(cc) ? cc : P.bateu.hits[0], P.bateu.r); }
+    if (P.onGround) J.combo = 0;
+    if (P.inv > 0) P.inv--;
+    if (P.estado === "morto") die(J, true); // buraco
+    if (J.estado === "jogando") { updItems(J); colide(J, input); }
+    if (J.estado === "jogando") {
+      if (++J.tClock >= 60) { J.tClock = 0; if (--J.tempo <= 0) { J.tempo = 0; die(J, false); } }
+      if (J.estado === "jogando" && P.estado === "venceu") { J.estado = "venceu"; J.estadoT = TEMPO_VENCER; P.vx = 0; J.ev.push("vitoria"); }
+    }
+  } else if (J.estado === "morrendo") {
+    if (!P.pit) { P.vy += .3; P.y += P.vy; }
+    if (J.estadoT <= 0) { J.vidas--; J.estado = J.vidas <= 0 ? "fim" : "reinicia"; }
+  } else if (J.estado === "venceu") {
+    const h = P.house;
+    if (h) { if (P.x < h.x + 10) P.x += .8; if (P.x > h.x + 10) P.x -= .8; P.hidden = J.estadoT < 30; }
+    if (J.tempo > 0) { if (J.estadoT <= 0) { const d = Math.min(3, J.tempo); J.tempo -= d; addPontos(J, 10 * d); } }
+    else if (J.estadoT <= -50) J.estado = "concluida";
+    if (J.tempo <= 0 && J.estadoT > -60) J.estadoT--;
+  }
+  return J;
 }

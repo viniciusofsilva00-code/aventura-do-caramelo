@@ -19,12 +19,12 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
-<div id="hud"><span id="fase"></span><span id="pos"></span></div>
+<div id="hud"><span id="fase"></span><span id="placar"></span><span id="tempo"></span></div>
 <div id="msg"></div>
 <div id="ajuda">↑ FRENTE · ↓ TRÁS · ESPAÇO PULA</div>
 <script type="module">
 import * as THREE from "three";
-import { LEVELS, parseLevel, criaJogador, passoJogador, posicao3D } from "./logica.js";
+import { LEVELS, parseLevel, criaJogo, passoJogo, proximaTentativa, posicao3D, TS } from "./logica.js";
 import { montaCenario, montaCaramelo } from "./cenario.js";
 import { alvoCamera, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
 
@@ -44,6 +44,7 @@ const TX={
   grama:tex(R=>{R(0,0,16,16,"g");[[4,2],[10,3],[14,1],[7,9],[2,12],[12,13]].forEach(([x,y])=>R(x,y,1,1,"G"));}),
   gramaLado:tex(R=>{R(0,0,16,16,"O");[[8,10],[3,13],[12,12]].forEach(([x,y])=>R(x,y,1,1,"K"));R(0,0,16,5,"g");R(0,0,16,1,"b");R(0,5,16,1,"G");R(2,5,1,2,"G");R(7,5,2,2,"G");R(12,5,1,3,"G");}),
   tijolo:tex(R=>{R(0,0,16,16,"K");R(1,1,14,14,"o");R(1,5,14,1,"O");R(1,10,14,1,"O");R(1,1,14,1,"t");R(3,3,1,1,"O");R(12,13,1,1,"O");}),
+  usado:tex(R=>{R(0,0,16,16,"K");R(1,1,14,14,"Q");R(1,1,14,1,"q");R(1,14,14,1,"K");R(2,2,1,1,"K");R(13,2,1,1,"K");R(2,13,1,1,"K");R(13,13,1,1,"K");}),
   pergunta:tex(R=>{R(0,0,16,16,"K");R(1,1,14,14,"y");R(1,1,14,1,"W");R(1,14,14,1,"O");R(6,4,4,1,"K");R(9,5,1,3,"K");R(7,8,2,1,"K");R(7,9,1,2,"K");R(7,12,1,1,"K");}),
 };
 const mat=t=>new THREE.MeshLambertMaterial({map:t});
@@ -54,6 +55,7 @@ const MAT={
   B:mat(TX.tijolo),
   "?":mat(TX.pergunta),
   P:mat(TX.pergunta),
+  U:mat(TX.usado),
 };
 
 // ================= CENA =================
@@ -69,17 +71,18 @@ const params=new URLSearchParams(location.search);
 const nFase=Math.min(Math.max(parseInt(params.get("fase")||"1",10)-1,0),LEVELS.length-1);
 const F=parseLevel(LEVELS[nFase]);
 const cenario=montaCenario(scene,F);
-document.getElementById("fase").textContent=`${nFase+1}. ${F.name}`;
 
 // mapa → mundo: x igual, y invertido (linha 0 é o topo), corredor centrado em z=0
 const wy=y=>F.rows-1-y;
 
-// ---- blocos: um InstancedMesh por material ----
+// ---- blocos: chão num InstancedMesh por material; B, ? e P são peças soltas (balançam e viram "usado") ----
+const blocosEsp=[];
 function montaBlocos(){
   const geo=new THREE.BoxGeometry(1,1,LARG);
   const grupos={};
   for(let y=0;y<F.rows;y++)for(let x=0;x<F.cols;x++){
     const t=F.tile(x,y);if(t===".")continue;
+    if("B?P".includes(t)){const m=new THREE.Mesh(geo,MAT[t]);m.position.set(x+.5,wy(y)+.5,0);scene.add(m);blocosEsp.push({m,x,y,t});continue;}
     const k=t==="#"?(F.tile(x,y-1)==="#"?"chao":"chaoTopo"):t;
     (grupos[k]||=[]).push([x,wy(y)]);
   }
@@ -91,6 +94,14 @@ function montaBlocos(){
   }
 }
 montaBlocos();
+// material e balanço (bump) de cada peça conforme o estado do jogo
+function atualizaBlocos(J){
+  for(const b of blocosEsp){
+    b.m.material=MAT[F.tile(b.x,b.y)==="U"?"U":b.t];
+    const k=J.bumps[b.y+","+b.x];
+    b.m.position.y=wy(b.y)+.5+(k?Math.sin((10-k)/10*Math.PI)*5/TS:0);
+  }
+}
 
 // ---- ossos ----
 function osso(){
@@ -99,20 +110,56 @@ function osso(){
   for(const sx of[-1,1])for(const sy of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14),m);b.position.set(sx*.27,sy*.08,0);g.add(b);}
   return g;
 }
-const ossos=F.items.filter(i=>i.t==="o").map(i=>{const o=osso();o.position.set(i.x+.5,wy(i.y)+.5,0);scene.add(o);return o;});
-
-// ---- gatos (provisório: forma simples, sem IA ainda) ----
-function gato(){
-  const g=new THREE.Group(),pelo=new THREE.MeshLambertMaterial({color:PAL.q}),esc=new THREE.MeshLambertMaterial({color:PAL.Q});
-  const corpo=new THREE.Mesh(new THREE.BoxGeometry(.7,.4,.4),pelo);corpo.position.y=.35;g.add(corpo);
-  const cab=new THREE.Mesh(new THREE.BoxGeometry(.38,.36,.38),pelo);cab.position.set(-.38,.6,0);g.add(cab);
-  for(const z of[-.12,.12]){const o=new THREE.Mesh(new THREE.ConeGeometry(.08,.16,4),esc);o.position.set(-.38,.85,z);g.add(o);
-    const olho=new THREE.Mesh(new THREE.BoxGeometry(.02,.07,.06),new THREE.MeshBasicMaterial({color:PAL.y}));olho.position.set(-.58,.64,z*.8);g.add(olho);}
-  for(const x of[-.25,.25])for(const z of[-.13,.13]){const p=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.1),esc);p.position.set(x,.08,z);g.add(p);}
-  const rabo=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.08),pelo);rabo.position.set(.38,.6,0);rabo.rotation.z=-.4;g.add(rabo);
+// pernil: o petisco do bloco P (2ª forma)
+function pernil(){
+  const g=new THREE.Group(),carne=new THREE.MeshLambertMaterial({color:PAL.O}),branco=new THREE.MeshLambertMaterial({color:PAL.W});
+  const c=new THREE.Mesh(new THREE.BoxGeometry(.5,.4,.4),carne);c.position.set(.05,.05,0);g.add(c);
+  const o=new THREE.Mesh(new THREE.BoxGeometry(.3,.1,.1),branco);o.position.set(-.3,-.05,0);g.add(o);
+  for(const z of[-.06,.06]){const b=new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.1),branco);b.position.set(-.48,-.05+z*.5,z);g.add(b);}
   return g;
 }
-for(const e of F.ents.filter(e=>e.t==="c")){const c=gato();c.position.set(e.x+.5,wy(e.y),0);scene.add(c);}
+
+// ---- gatos (o gato olha para -x; vira com a direção) ----
+function gato(){
+  const g=new THREE.Group(),corpoG=new THREE.Group(),pelo=new THREE.MeshLambertMaterial({color:PAL.q}),esc=new THREE.MeshLambertMaterial({color:PAL.Q});
+  g.add(corpoG);
+  const corpo=new THREE.Mesh(new THREE.BoxGeometry(.7,.4,.4),pelo);corpo.position.y=.35;corpoG.add(corpo);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(.38,.36,.38),pelo);cab.position.set(-.38,.6,0);corpoG.add(cab);
+  for(const z of[-.12,.12]){const o=new THREE.Mesh(new THREE.ConeGeometry(.08,.16,4),esc);o.position.set(-.38,.85,z);corpoG.add(o);
+    const olho=new THREE.Mesh(new THREE.BoxGeometry(.02,.07,.06),new THREE.MeshBasicMaterial({color:PAL.y}));olho.position.set(-.58,.64,z*.8);corpoG.add(olho);}
+  const patas=[];
+  for(const x of[-.25,.25])for(const z of[-.13,.13]){const p=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.1),esc);p.position.set(x,.08,z);corpoG.add(p);patas.push(p);}
+  const rabo=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.08),pelo);rabo.position.set(.38,.6,0);rabo.rotation.z=-.4;corpoG.add(rabo);
+  g.userData={corpoG,patas,rabo};
+  return g;
+}
+
+// ---- entidades do estado (ossos, pernil, gatos): um objeto 3D por item, criado/removido conforme o jogo ----
+const objsItens=new Map(),objsGatos=new Map();
+function sincroniza(mapa,lista,cria,atual){
+  const vistos=new Set(lista);
+  for(const e of lista){
+    let o=mapa.get(e);if(!o){o=cria(e);scene.add(o);mapa.set(e,o);}
+    atual(o,e);
+  }
+  for(const [e,o] of mapa)if(!vistos.has(e)){scene.remove(o);mapa.delete(e);}
+}
+const cx3=e=>(e.x+e.w/2)/TS, cy3=e=>F.rows-(e.y+e.h/2)/TS;
+function atualizaEntidades(J,t){
+  sincroniza(objsItens,J.items,i=>i.t==="treat"?pernil():osso(),(o,i)=>{
+    o.position.set(cx3(i),cy3(i)+(i.t==="bone"?Math.sin(t*3+i.bob)*.05:0),0);
+    o.rotation.y=i.t==="treat"?0:t*2;});
+  sincroniza(objsGatos,J.ents,gato,(o,e)=>{
+    const u=o.userData,andando=e.active&&!e.dead;
+    o.position.set(cx3(e),F.rows-(e.y+e.h)/TS,0);
+    o.rotation.y=e.vx>0?Math.PI:0;
+    u.corpoG.scale.y=e.dead&&!e.flip?.3:1;                 // achatado no pisão
+    o.rotation.z=e.flip?Math.PI:0;                          // gato derrubado vira de cabeça para baixo
+    if(e.flip)o.position.y+=.4;
+    u.patas.forEach((p,i)=>{p.position.y=.08+(andando?Math.max(0,Math.sin(t*12+(i%2)*Math.PI))*.06:0);});
+    u.rabo.rotation.z=-.4+Math.sin(t*5+e.x)*.25;
+  });
+}
 
 // ---- casinha ----
 if(F.house){
@@ -126,33 +173,40 @@ if(F.house){
 // ---- o Caramelo (visível, câmera em 3ª pessoa) ----
 const cao=montaCaramelo(scene);
 
-// ================= CÃO (física do jogo 1, passo fixo de 60 fps) =================
+// ================= JOGO (regras do jogo 1, passo fixo de 60 fps) =================
 const PASSO=1/60;
-let P=criaJogador(F,"CARAMELO"),acum=0,msgT=0;
+let J=criaJogo(F,"CARAMELO"),acum=0,fimT=0,avisoT=0,aviso="",tempoTotal=0;
 let passo=0,rumo=0,cam=null;
-const teclas={},elPos=document.getElementById("pos"),elMsg=document.getElementById("msg");
+const teclas={},elFase=document.getElementById("fase"),elPlacar=document.getElementById("placar"),elTempo=document.getElementById("tempo"),elMsg=document.getElementById("msg");
+elFase.textContent=`${nFase+1}. ${F.name}`;
 addEventListener("keydown",e=>{teclas[e.code]=true;if(e.code.startsWith("Arrow")||e.code==="Space")e.preventDefault();});
 addEventListener("keyup",e=>{teclas[e.code]=false;});
 addEventListener("blur",()=>{for(const k in teclas)teclas[k]=false;});
 // ↑/W anda para frente, ↓/S anda para trás (sem virar a câmera), Espaço pula
 const leInput=()=>({l:!!(teclas.ArrowDown||teclas.KeyS),r:!!(teclas.ArrowUp||teclas.KeyW),j:!!teclas.Space});
+const AVISOS={vida:"1UP!",pernil:"PERNIL! FICOU GRANDE",super:"+1000"};
+function novoJogo(){J=proximaTentativa(J);acum=0;cam=null;fimT=0;aviso="";avisoT=0;}
 
 function atualiza(dt){
+  tempoTotal+=dt;
   acum=Math.min(acum+dt,.25);
   while(acum>=PASSO){
     acum-=PASSO;
-    if(P.estado==="jogando"){
-      passoJogador(P,F,leInput());
-      if(P.estado==="morto"){msgT=1;elMsg.textContent="OPS!";}
-      else if(P.estado==="venceu"){msgT=3;elMsg.textContent="FASE CONCLUÍDA!";}
-    }
+    passoJogo(J,leInput());
+    for(const ev of J.ev)if(AVISOS[ev]){aviso=AVISOS[ev];avisoT=1.2;}
   }
-  // por enquanto, vencer também reinicia a fase (próxima fase entra na etapa 5)
-  if(P.estado==="morto"||P.estado==="venceu"){msgT-=dt;if(msgT<=0){P=criaJogador(F,"CARAMELO");acum=0;cam=null;elMsg.textContent="";}}
+  // morte reinicia a fase; sem vidas recomeça com vidas cheias (menus de verdade na etapa 5); vencer também reinicia
+  if(J.estado==="reinicia"||J.estado==="concluida")novoJogo();
+  else if(J.estado==="fim"){fimT+=dt;if(fimT>2.5)novoJogo();}
+  const P=J.P;
+  avisoT-=dt;
+  elMsg.textContent=J.estado==="morrendo"?"OPS!":J.estado==="venceu"?"FASE CONCLUÍDA!":J.estado==="fim"?"FIM DE JOGO":avisoT>0?aviso:"";
   const p=posicao3D(P,F),andar=P.onGround?Math.min(1,Math.abs(P.vx)/P.cao.max):0;
   passo+=dt*(2+andar*14);
   rumo=suavizaAngulo(rumo,rumoCao(p.dir),dt,12); // ↓ vira o cão; a câmera continua olhando +x
   cao.atualiza(p,poseCao(passo,andar,p.vy,p.noChao),rumo,chaoAbaixo(F,p.x,p.y));
+  cao.raiz.scale.setScalar(P.power?1.3:1);                          // 2ª forma: cão maior
+  cao.raiz.visible=!P.hidden&&!(P.inv>0&&Math.floor(P.inv/4)%2);    // pisca na invencibilidade
   // câmera atrás e acima, seguindo com suavização (mais solta na vertical para o pulo não sacudir)
   const a=alvoCamera(p);
   if(!cam)cam={x:a.pos.x,y:a.pos.y,oy:a.olhar.y};
@@ -160,8 +214,10 @@ function atualiza(dt){
   camera.position.set(cam.x,cam.y,a.pos.z);
   camera.lookAt(cam.x+(a.olhar.x-a.pos.x),cam.oy,a.olhar.z);
   cenario.segue(p.x);
-  ossos.forEach(o=>o.rotation.y+=dt*2);
-  elPos.textContent=`X ${Math.floor(p.x)}/${F.cols}`;
+  atualizaBlocos(J);
+  atualizaEntidades(J,tempoTotal);
+  elPlacar.textContent=`VIDAS ${J.vidas}  OSSOS ${String(J.ossos).padStart(2,"0")}  ${String(J.pontos).padStart(6,"0")}`;
+  elTempo.textContent=`TEMPO ${J.tempo}`;
 }
 
 function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?80:60;camera.updateProjectionMatrix();}

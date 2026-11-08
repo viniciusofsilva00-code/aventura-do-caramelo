@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEVELS, parseLevel, criaJogador, passoJogador, moveY, posicao3D, TS } from "./logica.js";
+import { LEVELS, parseLevel, criaJogador, passoJogador, moveY, posicao3D, TS, criaJogo, passoJogo, bump, proximaTentativa } from "./logica.js";
 
 test("tem as 4 fases do jogo 1 com os mesmos nomes", () => {
   assert.deepEqual(LEVELS.map(l => l.name), ["QUINTAL", "PARQUE", "CIDADE", "MECA-BIGODE"]);
@@ -140,4 +140,221 @@ test("posicao3D converte px do jogo 1 em tiles 3D (y para cima)", () => {
   const p = posicao3D(P, f);
   assert.ok(Math.abs(p.x - (2 + 6) / 16) < 1e-9);
   assert.ok(Math.abs(p.y - 1) < 1e-9); // pés no topo do chão (linha 1 → y=1)
+});
+
+// ---------- itens, blocos, gatos, vidas, placar, tempo (regras do jogo 1) ----------
+const passos = (J, input, n) => { for (let i = 0; i < n; i++) passoJogo(J, input); return J; };
+const jogo = map => criaJogo(mini(map), "CARAMELO");
+
+test("criaJogo: 3 vidas, placar zerado, tempo da fase, gatos e ossos do mapa", () => {
+  const J = criaJogo(parseLevel(LEVELS[0]), "CARAMELO");
+  assert.equal(J.vidas, 3);
+  assert.equal(J.pontos, 0);
+  assert.equal(J.ossos, 0);
+  assert.equal(J.tempo, 300);
+  assert.equal(J.estado, "jogando");
+  assert.ok(J.ents.length > 5 && J.ents.every(e => e.t === "cat" && e.vx === -.55 && e.w === 12 && e.h === 12));
+  assert.ok(J.items.length > 10 && J.items.every(i => i.t === "bone" && i.w === 12 && i.h === 8));
+});
+
+test("osso: +1 osso e +10 pontos, some da lista", () => {
+  const J = jogo(["S.o..", "#####"]);
+  const n = J.items.length;
+  J.items[0].x = J.P.x; J.items[0].y = J.P.y;
+  passoJogo(J, NADA);
+  assert.equal(J.ossos, 1);
+  assert.equal(J.pontos, 10);
+  assert.equal(J.items.length, n - 1);
+});
+
+test("20 ossos dão 1 vida extra (máximo 9)", () => {
+  const J = jogo(["S....", "#####"]);
+  J.ossos = 19;
+  J.items.push({ t: "bone", x: J.P.x, y: J.P.y, w: 12, h: 8 });
+  passoJogo(J, NADA);
+  assert.equal(J.vidas, 4);
+  J.vidas = 9; J.ossos = 39;
+  J.items.push({ t: "bone", x: J.P.x, y: J.P.y, w: 12, h: 8 });
+  passoJogo(J, NADA);
+  assert.equal(J.vidas, 9);
+});
+
+test("bloco ? por baixo: vira usado, +1 osso, +50 pontos", () => {
+  const J = jogo([".....", "..?..", ".....", ".....", "..S..", "#####"]);
+  for (let i = 0; i < 90 && J.F.tile(2, 1) === "?"; i++) passoJogo(J, { l: false, r: false, j: true });
+  assert.equal(J.F.tile(2, 1), "U");
+  assert.equal(J.ossos, 1);
+  assert.equal(J.pontos, 50);
+});
+
+test("bloco U continua sólido e bump nele não dá nada", () => {
+  const J = jogo(["..U..", ".....", "..S..", "#####"]);
+  assert.equal(J.F.solid(2, 0), true);
+  bump(J, 2, 0);
+  assert.equal(J.pontos, 0);
+});
+
+test("bloco P solta o pernil, que sobe, anda e dá a 2ª forma (+500)", () => {
+  const J = jogo(["P....", ".....", ".....", "S....", "#####"]);
+  bump(J, 0, 0);
+  assert.equal(J.F.tile(0, 0), "U");
+  const t = J.items.find(i => i.t === "treat");
+  assert.ok(t && t.vx === .7 && t.rise === 16);
+  J.P.x = 40; J.P.y = 0; // longe, só deixa o pernil sair
+  t.x = J.P.x; t.y = J.P.y;
+  passoJogo(J, NADA);
+  assert.equal(J.P.power, true);
+  assert.equal(J.pontos, 500);
+  assert.ok(!J.items.includes(t));
+});
+
+test("bloco B não quebra: só balança", () => {
+  const J = jogo(["B....", ".....", "S....", "#####"]);
+  bump(J, 0, 0);
+  assert.equal(J.F.tile(0, 0), "B");
+  assert.ok(J.bumps["0,0"] > 0);
+  assert.equal(J.pontos, 0);
+});
+
+test("bloco acertado mata o gato em cima dele (+100)", () => {
+  const J = jogo(["S....", "#.###"]);
+  const g = { t: "cat", x: 2 * TS + 2, y: 1 * TS - 12, w: 12, h: 12, vx: -.55, vy: 0, active: true, dead: 0 };
+  J.ents.push(g);
+  bump(J, 2, 1);
+  assert.equal(g.dead, 40);
+  assert.equal(g.flip, true);
+  assert.equal(J.pontos, 100);
+});
+
+test("gato só anda depois de ficar perto e vai para a esquerda a .55 px/passo", () => {
+  const J = criaJogo(parseLevel(LEVELS[0]), "CARAMELO");
+  const longe = J.ents[J.ents.length - 1], x0 = longe.x;
+  passos(J, NADA, 5);
+  assert.equal(longe.x, x0); // inativo
+  const perto = J.ents[0];
+  assert.equal(perto.active, true);
+});
+
+test("gato vira na beirada sem cair", () => {
+  const J = jogo(["S.......", "........", "####...."]);
+  const g = { t: "cat", x: 2 * TS, y: 2 * TS - 12, w: 12, h: 12, vx: .55, vy: 0, active: true, dead: 0 };
+  J.ents.push(g);
+  passos(J, NADA, 90);
+  assert.ok(g.vx < 0, "virou");
+  assert.equal(g.y, 2 * TS - 12);
+});
+
+test("gato vira ao bater na parede", () => {
+  const J = jogo(["S.......", ".....#..", "########"]);
+  const g = { t: "cat", x: 3 * TS + 2, y: 2 * TS - 12, w: 12, h: 12, vx: .55, vy: 0, active: true, dead: 0 };
+  J.ents.push(g);
+  passos(J, NADA, 90);
+  assert.ok(g.vx < 0);
+});
+
+test("pisão: gato morre (30 quadros), +100, cão quica; combo dobra", () => {
+  const J = jogo(["S.....", "......", "######"]);
+  const mk = x => ({ t: "cat", x, y: 2 * TS - 12, w: 12, h: 12, vx: 0, vy: 0, active: true, dead: 0 });
+  const g1 = mk(60); J.ents.push(g1);
+  J.P.x = 60; J.P.y = 2 * TS - 12 - 14 - 2; J.P.vy = 3; J.P.onGround = false;
+  passoJogo(J, NADA);
+  assert.equal(g1.dead, 30);
+  assert.equal(J.pontos, 100);
+  assert.equal(J.P.vy, -4);
+  assert.equal(J.estado, "jogando");
+  // segundo pisão sem tocar o chão: 200
+  const g2 = mk(60); J.ents.push(g2);
+  J.P.x = 60; J.P.y = g2.y - 14 - 2; J.P.vy = 3;
+  passoJogo(J, NADA);
+  assert.equal(J.pontos, 300);
+});
+
+test("pisão com pulo segurado quica mais alto (-6.5)", () => {
+  const J = jogo(["S.....", "......", "######"]);
+  J.ents.push({ t: "cat", x: 60, y: 2 * TS - 12, w: 12, h: 12, vx: 0, vy: 0, active: true, dead: 0 });
+  J.P.x = 60; J.P.y = 2 * TS - 12 - 14 - 2; J.P.vy = 3;
+  passoJogo(J, { l: false, r: false, j: true });
+  assert.equal(J.P.vy, -6.5);
+});
+
+test("encostar de lado no gato sem 2ª forma: morre", () => {
+  const J = jogo(["......", "S.....", "######"]);
+  J.ents.push({ t: "cat", x: J.P.x + 8, y: 2 * TS - 12, w: 12, h: 12, vx: 0, vy: 0, active: true, dead: 0 });
+  passoJogo(J, NADA);
+  assert.equal(J.estado, "morrendo");
+  assert.equal(J.P.power, false);
+});
+
+test("com 2ª forma: perde a forma, fica invencível 100 quadros e não morre", () => {
+  const J = jogo(["......", "S.....", "######"]);
+  J.P.power = true;
+  J.ents.push({ t: "cat", x: J.P.x + 8, y: 2 * TS - 12, w: 12, h: 12, vx: 0, vy: 0, active: true, dead: 0 });
+  passoJogo(J, NADA);
+  assert.equal(J.estado, "jogando");
+  assert.equal(J.P.power, false);
+  assert.ok(J.P.inv > 90 && J.P.inv <= 100);
+  passos(J, NADA, 10); // ainda encostado, mas invencível
+  assert.equal(J.estado, "jogando");
+});
+
+test("morte: depois de 110 quadros perde 1 vida e pede para reiniciar a fase", () => {
+  const J = jogo(["......", "S.....", "######"]);
+  J.pontos = 0;
+  J.ents.push({ t: "cat", x: J.P.x + 8, y: 2 * TS - 12, w: 12, h: 12, vx: 0, vy: 0, active: true, dead: 0 });
+  passos(J, NADA, 200);
+  assert.equal(J.estado, "reinicia");
+  assert.equal(J.vidas, 2);
+});
+
+test("sem vidas: estado fim; nova tentativa volta com vidas cheias e placar zerado", () => {
+  const J = jogo(["......", "S.....", "######"]);
+  J.vidas = 1; J.pontos = 700;
+  J.ents.push({ t: "cat", x: J.P.x + 8, y: 2 * TS - 12, w: 12, h: 12, vx: 0, vy: 0, active: true, dead: 0 });
+  passos(J, NADA, 200);
+  assert.equal(J.estado, "fim");
+  const N = proximaTentativa(J);
+  assert.equal(N.vidas, 3);
+  assert.equal(N.pontos, 0);
+});
+
+test("tentar de novo mantém vidas, volta pontos/ossos do começo da fase e refaz os blocos", () => {
+  const J = jogo([".....", "..?..", ".....", ".....", "..S..", "#####"]);
+  J.pontos = 1000; J.ossos = 5; J.snap = { pontos: 1000, ossos: 5 };
+  bump(J, 2, 1); // +1 osso, +50
+  J.estado = "reinicia"; J.vidas = 2;
+  const N = proximaTentativa(J);
+  assert.equal(N.vidas, 2);
+  assert.equal(N.pontos, 1000);
+  assert.equal(N.ossos, 5);
+  assert.equal(N.F.tile(2, 1), "?");
+});
+
+test("cair no buraco: morre sem quicar, perde vida", () => {
+  const J = jogo(["S..", "#.."]);
+  J.P.x = 24;
+  passos(J, NADA, 400);
+  assert.equal(J.estado, "reinicia");
+  assert.equal(J.vidas, 2);
+});
+
+test("tempo: 1 s a cada 60 passos; chegando a 0 morre", () => {
+  const J = criaJogo(mini(["S....", "#####"]), "CARAMELO");
+  J.tempo = 2;
+  passos(J, NADA, 60);
+  assert.equal(J.tempo, 1);
+  assert.equal(J.estado, "jogando");
+  passos(J, NADA, 60);
+  assert.equal(J.tempo, 0);
+  assert.equal(J.estado, "morrendo");
+});
+
+test("chegar na casinha: vence e o tempo restante vira pontos (10 por s)", () => {
+  const J = jogo(["S....H..", "########"]);
+  J.tempo = 10;
+  for (let i = 0; i < 300 && J.estado === "jogando"; i++) passoJogo(J, { l: false, r: true, j: false });
+  assert.equal(J.estado, "venceu");
+  passos(J, NADA, 400);
+  assert.equal(J.estado, "concluida");
+  assert.equal(J.tempo, 0);
+  assert.equal(J.pontos, 100);
 });
