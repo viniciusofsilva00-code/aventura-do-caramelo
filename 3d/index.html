@@ -488,6 +488,8 @@ if(F.house){
 
 // ---- monta (ou refaz) o mundo de uma fase com o cão escolhido (visível, câmera em 3ª pessoa) ----
 function monta(n,cores){
+  // libera da GPU o que a fase anterior criou (algo compartilhado e reusado é reenviado sozinho pelo Three.js)
+  scene.traverse(o=>{o.geometry?.dispose();for(const m of[].concat(o.material||[])){m.map?.dispose();m.dispose();}});
   scene.clear();luzes.forEach(l=>scene.add(l));
   objsItens.clear();objsGatos.clear();objsPlats.clear();objsRach.clear();objsChefe.clear();parede=null;blocosEsp.length=0;
   F=parseLevel(LEVELS[n]);if(F.boss)F.theme=3; // arena do chefão tem visual próprio (tema 3)
@@ -647,7 +649,7 @@ function desenhaMenu(){
   const k=e+"|"+G.cao+"|"+G.diff+"|"+G.pausaSel+"|"+(G.secretT>0)+"|"+G.novoCao+"|"+G.fase+"|"+(e==="card"||e==="over"||e==="win"?J.vidas+","+J.pontos+","+J.ossos:"");
   if(k!==chaveMenu){chaveMenu=k;elMenu.innerHTML=visivel?MENUS[e]():"";elMenu.className=(visivel?"on ":"")+(CHEIO.includes(e)?"cheio":e==="pause"?"pausa":"");}
   const jogo=e==="play"||e==="pause";
-  elPerigo.style.display=nomeCao()==="PARAFUSO"&&(jogo||e==="card")?"block":"none";
+  elPerigo.style.display=nomeCao()==="PARAFUSO"&&!LEVELS[G.fase].boss&&(jogo||e==="card")?"block":"none"; // no chefão o chão não desmorona
   elHud.style.display=jogo?"flex":"none";elAjuda.style.display=jogo?"":"none";
   elVoltar.style.display=e==="title"?"":"none";
 }
