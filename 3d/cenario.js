@@ -18,6 +18,10 @@ const TEMAS=[
     ceu:"#1a1c3a",horizonte:"#3a3f7a",grama:["#44465a","#3a3c50","#50526a"],terra:"#2a2c40",
     copa:["#1f5a30","#2a6a38"],tronco:"#3a2a1a",cerca:"#7c7c8c",flores:[],
     montanha:["#2a2c50","#33366a"],sol:"#f8f8f0",nuvens:false,estrelas:true,predios:true},
+  { // Arena do MECA-BIGODE — fábrica sob céu vermelho
+    ceu:"#2a0a18",horizonte:"#7a1c2c",grama:["#3a2c3a","#44343f","#2e222e"],terra:"#1a1020",
+    copa:["#3a2c3a","#50384a"],tronco:"#2a2030",cerca:"#d83838",flores:[],
+    montanha:["#4a1428","#5a1c34"],sol:"#d83838",nuvens:false,estrelas:true,predios:true,janelas:["#d83838","#f89838"]},
 ];
 
 // Altura do chão "padrão" da fase (topo do chão nas colunas sem buraco) em coordenadas de mundo
@@ -123,13 +127,13 @@ export function montaCenario(scene,F){
 
   // ---- prédios com janelas acesas (cidade) ----
   if(T.predios){
-    const predios=[],janelas=[];
+    const predios=[],janelas=[],JAN=T.janelas||["#f8d878","#c4e4fc"];
     for(let i=0;i<Math.round((x1-x0)/2.2);i++){
       const x=x0+r()*(x1-x0),lado=r()<.5?-1:1,z=lado*(MEIO+6+r()*35),w=2+r()*3,h=5+r()*14,y=alturaEm(x,z);
       predios.push({x,y:y+h/2,z,s:1,sx:w,sy:h,sz:w,cor:["#2a2c50","#33366a","#3a3f7a","#44465a"][Math.floor(r()*4)]});
       for(let j=0;j<h*1.5;j++)if(r()<.45){
         const jy=y+1+r()*(h-2),jx=x+(r()-.5)*(w-.6);
-        janelas.push({x:jx,y:jy,z:z-lado*(w/2+.02),s:1,sx:.35,sy:.45,sz:.04,cor:r()<.8?"#f8d878":"#c4e4fc"});
+        janelas.push({x:jx,y:jy,z:z-lado*(w/2+.02),s:1,sx:.35,sy:.45,sz:.04,cor:r()<.8?JAN[0]:JAN[1]});
       }
     }
     instancias(scene,box,lambert(0xffffff),predios,true);

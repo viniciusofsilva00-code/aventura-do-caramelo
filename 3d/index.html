@@ -24,6 +24,9 @@
   #poder .tira{display:block;width:82px;height:7px;background:#0b0b1a;border:1px solid #0b0b1a}
   #poder .tira i{display:block;height:100%;background:#f8d878}
   #poder .dica{color:#f8f8f0}
+  #chefe{position:fixed;top:36px;right:12px;font:10px/1.8 "Press Start 2P",monospace;color:#d83838;text-shadow:2px 2px 0 #0b0b1a;pointer-events:none;display:none;text-align:right}
+  #chefe i{display:inline-block;width:14px;height:14px;margin-left:3px;background:#44465a;border:2px solid #0b0b1a;box-sizing:content-box;vertical-align:middle}
+  #chefe i.vida{background:#d83838}
   /* Parafuso: tom vermelho pulsando e bordas escuras (dangerTint do jogo 1) */
   #perigo{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:radial-gradient(ellipse at center,rgba(60,0,0,0) 45%,rgba(60,0,0,.75) 100%)}
   #perigo::after{content:"";position:absolute;inset:0;background:#d83838;opacity:.2;animation:pulsaPerigo 2.6s ease-in-out infinite}
@@ -91,6 +94,7 @@
 <div id="hud"><span id="fase"></span><span id="placar"></span><span id="tempo"></span></div>
 <div id="perigo"></div>
 <div id="poder"></div>
+<div id="chefe"></div>
 <div id="msg"></div>
 <div id="menu" aria-live="polite"></div>
 <div id="ajuda">↑ FRENTE · ↓ TRÁS · ESPAÇO PULA · F TELA CHEIA</div>
@@ -157,6 +161,11 @@ const TEXTEMAS=[
     side:tex(R=>{R(0,0,16,16,"Q");R(0,10,16,1,"k");R(7,5,1,5,"k");R(3,11,1,5,"k");R(12,11,1,5,"k");
       R(0,0,16,4,"q");R(0,0,16,1,"W");R(0,4,16,1,"K");specks(R,"Q",[[4,2],[11,2]]);}),
     brick:brick("n","k","q")}),
+  ()=>({ // Arena do MECA-BIGODE: chapa de aço escura com rebites e faixas de alerta
+    fill:tex(R=>{R(0,0,16,16,"Q");R(0,0,16,1,"k");R(0,8,16,1,"k");R(8,0,1,16,"k");specks(R,"q",[[2,2],[13,2],[2,10],[13,10]]);}),
+    top:tex(R=>{R(0,0,16,16,"q");R(0,0,16,2,"Q");for(let i=0;i<4;i++)R(i*4,4,2,8,i%2?"q":"y");R(0,12,16,1,"Q");specks(R,"K",[[1,1],[14,1]]);}),
+    side:tex(R=>{R(0,0,16,16,"Q");R(0,0,16,5,"q");R(0,0,16,1,"W");R(0,5,16,1,"K");for(let i=0;i<4;i++)R(i*4+1,2,2,2,i%2?"K":"y");R(0,10,16,1,"k");R(7,5,1,5,"k");}),
+    brick:brick("Q","K","q")}),
 ];
 const mat=t=>new THREE.MeshLambertMaterial({map:t});
 // ordem das faces do BoxGeometry: +x,-x,+y,-y,+z,-z
@@ -180,7 +189,7 @@ const luzes=[new THREE.HemisphereLight(0xffffff,0x806040,1.6),new THREE.Directio
 luzes[1].position.set(-3,10,6);luzes.forEach(l=>scene.add(l));
 
 // luz de cada tema: dia claro, entardecer alaranjado, noite azulada
-const LUZES_TEMA=[[0xffffff,0x806040,1.6,0xffffff,1.4],[0xffe0b0,0x7a5040,1.6,0xffc080,1.4],[0xa0a8f0,0x3a3c70,1.8,0xc0ccff,1.2]];
+const LUZES_TEMA=[[0xffffff,0x806040,1.6,0xffffff,1.4],[0xffe0b0,0x7a5040,1.6,0xffc080,1.4],[0xa0a8f0,0x3a3c70,1.8,0xc0ccff,1.2],[0xf0a8b0,0x401828,1.7,0xffb0a0,1.2]];
 function iluminaTema(t){const [c,ch,i,d,di]=LUZES_TEMA[t]||LUZES_TEMA[0];luzes[0].color.set(c);luzes[0].groundColor.set(ch);luzes[0].intensity=i;luzes[1].color.set(d);luzes[1].intensity=di;}
 let F,cenario,cao; // fase atual, cenário e cão (refeitos por monta())
 
@@ -289,6 +298,52 @@ function gato(){
   return g;
 }
 
+// ---- chefão MECA-BIGODE: gato-robô enorme com bigode de metal (olha para +x; os pés ficam em y=0) ----
+function mecaBigode(){
+  const g=new THREE.Group(),corpo=new THREE.Group();g.add(corpo);
+  const M=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true}),aco=M(PAL.Q),claro=M(PAL.q),escuro=M(PAL.K),amarelo=M(PAL.y),vermelho=M(PAL.r);
+  const caixa=(w,h,d,m,x,y,z,pai=corpo)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);pai.add(b);return b;};
+  caixa(2.1,1.05,1.7,aco,-.2,1.05,0);                 // tronco
+  caixa(1.9,.12,1.5,claro,-.2,1.6,0);                  // chapa do lombo
+  caixa(.14,.8,1.3,claro,.88,1.05,0);                  // peitoral
+  for(const z of[-.86,.86])for(let i=0;i<4;i++)caixa(.22,.12,.04,amarelo,-.85+i*.45,.75,z); // luzes das laterais
+  for(let i=0;i<3;i++){const e=caixa(.22,.34,.22,claro,-.8+i*.55,1.8,0);e.rotation.z=.2;e.rotation.y=.8;} // espinhos
+  const cab=new THREE.Group();cab.position.set(.95,1.55,0);corpo.add(cab);
+  caixa(1.1,.95,1.35,claro,0,0,0,cab);                 // cabeça
+  caixa(1.14,.18,1.39,aco,0,.25,0,cab);                // testa de aço
+  for(const z of[-1,1]){
+    const o=caixa(.3,.5,.22,claro,-.1,.7,z*.5,cab);o.rotation.x=z*.15;
+    caixa(.12,.3,.1,vermelho,-.02,.68,z*.5,cab);       // dentro da orelha
+  }
+  const olhos=[];
+  for(const z of[-1,1]){const o=new THREE.Mesh(new THREE.BoxGeometry(.06,.22,.28),new THREE.MeshBasicMaterial({color:PAL.r}));o.position.set(.57,.12,z*.33);cab.add(o);olhos.push(o);}
+  caixa(.06,.14,.2,vermelho,.57,-.06,0,cab);           // nariz
+  caixa(.06,.12,.7,escuro,.57,-.28,0,cab);             // boca
+  for(const z of[-.25,.25])caixa(.06,.12,.08,M(PAL.W),.6,-.2,z,cab); // presas
+  // bigode (3 fios de cada lado + a barra grossa de metal)
+  for(const z of[-1,1]){
+    for(let k=0;k<3;k++){const f=caixa(.05,.05,1.1,k===1?amarelo:M(PAL.W),.62,-.08-k*.1,z*.95,cab);f.rotation.y=-z*(.25+k*.12);f.rotation.x=z*(k-1)*.12;}
+    const barra=caixa(.14,.16,.7,escuro,.6,-.17,z*.38,cab);barra.rotation.y=-z*.3;caixa(.16,.18,.14,amarelo,.64,-.22,z*.7,cab);
+  }
+  // rabo-antena com luz piscando
+  const rabo=caixa(.1,.1,.1,aco,-1.3,1.2,0);rabo.scale.x=6;rabo.rotation.z=.6;
+  const lampada=new THREE.Mesh(new THREE.BoxGeometry(.24,.24,.24),new THREE.MeshBasicMaterial({color:PAL.r}));lampada.position.set(-1.55,1.62,0);corpo.add(lampada);
+  const pernas=[];
+  for(const x of[-.9,-.3,.4,.9])for(const z of[-.55,.55]){
+    const piv=new THREE.Group();piv.position.set(x,.55,z);g.add(piv);
+    caixa(.34,.55,.34,escuro,0,-.28,0,piv);caixa(.5,.12,.5,aco,.06,-.55,0,piv);pernas.push(piv);
+  }
+  g.userData={corpo,cab,olhos,lampada,pernas};
+  return g;
+}
+// raio do chefe: núcleo amarelo e brilho vermelho girando
+function raio(){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(.55,.2,.2),new THREE.MeshBasicMaterial({color:PAL.y})));
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(.7,.34,.34),new THREE.MeshBasicMaterial({color:PAL.r,transparent:true,opacity:.55})));
+  return g;
+}
+
 // ---- aspirador (robô redondo; a luz fica do lado para onde ele anda, -x como o gato) ----
 function aspirador(){
   const g=new THREE.Group(),corpoG=new THREE.Group(),azul=new THREE.MeshLambertMaterial({color:PAL.n}),esc=new THREE.MeshLambertMaterial({color:PAL.Q}),cinza=new THREE.MeshLambertMaterial({color:PAL.q});
@@ -318,7 +373,7 @@ function plataforma(){
 }
 
 // ---- entidades do estado (ossos, pernil, gatos, aspiradores, plataformas): um objeto 3D por item, criado/removido conforme o jogo ----
-const objsItens=new Map(),objsGatos=new Map(),objsPlats=new Map(),objsRach=new Map();
+const objsItens=new Map(),objsGatos=new Map(),objsPlats=new Map(),objsRach=new Map(),objsChefe=new Map();
 let parede=null; // parede da onda do Parafuso (refeita em monta())
 function sincroniza(mapa,lista,cria,atual){
   const vistos=new Set(lista);
@@ -330,9 +385,10 @@ function sincroniza(mapa,lista,cria,atual){
 }
 const cx3=e=>(e.x+e.w/2)/TS, cy3=e=>F.rows-(e.y+e.h/2)/TS;
 function atualizaEntidades(J,t){
-  sincroniza(objsItens,J.items,i=>i.t==="treat"?pernil():i.t==="wave"?ondaLatido():i.t==="rock"?pedra():osso(),(o,i)=>{
+  sincroniza(objsItens,J.items,i=>i.t==="treat"?pernil():i.t==="wave"?ondaLatido():i.t==="rock"?pedra():i.t==="bolt"?raio():osso(),(o,i)=>{
     if(i.t==="rock"){const u=o.userData,aviso=i.warn>0;u.corpo.visible=!aviso;u.aviso.visible=aviso&&i.warn%10<6;
       o.position.set(cx3(i),aviso?F.rows-2.2:cy3(i),0);o.rotation.y=t*3;u.aviso.rotation.y=-t*3;return;}
+    if(i.t==="bolt"){o.position.set(cx3(i),cy3(i),0);o.rotation.x=t*14;return;}
     o.position.set(cx3(i),cy3(i)+(i.t==="bone"?Math.sin(t*3+i.bob)*.05:0),0);
     o.rotation.y=i.t==="treat"?0:i.t==="wave"?(i.vx<0?Math.PI:0):t*2;});
   const D=J.desmorona;
@@ -340,6 +396,17 @@ function atualizaEntidades(J,t){
     const top=topoColuna(c);o.visible=top>=0;o.position.set(c+.5+(J.frame%4<2?.04:-.04),wy(top)+1.05,0);});
   if(!parede)parede=paredeOnda();
   parede.visible=D.on&&D.delay<=0&&D.x>-8;parede.position.x=D.x/TS;parede.userData.borda.material.color.set(Math.floor(t*8)%2?PAL.r:PAL.o);
+  sincroniza(objsChefe,J.boss?[J.boss]:[],mecaBigode,(o,b)=>{
+    const u=o.userData,cor=b.t%20<10?PAL.r:PAL.y,morre=b.dying>0,andando=b.onGround&&!morre;
+    o.position.set(cx3(b)+(morre?(Math.random()-.5)*.15:0),F.rows-(b.y+b.h)/TS+(morre?.02:0),0);
+    o.rotation.y=b.face>0?0:Math.PI;
+    o.visible=!(b.inv>0&&Math.floor(b.inv/4)%2);
+    u.olhos.forEach(e=>e.material.color.set(morre?PAL.Q:cor));
+    u.lampada.material.color.set(Math.floor(t*6)%2?PAL.r:PAL.y);
+    u.corpo.position.y=andando?Math.abs(Math.sin(b.t*.14))*.06:0;
+    u.corpo.rotation.z=!b.onGround&&!morre?(b.vy<0?.1:-.08):0;
+    u.pernas.forEach((p,i)=>{p.rotation.z=andando?Math.sin(b.t*.28+(i%2)*Math.PI)*.35:0;});
+  });
   sincroniza(objsPlats,J.plats,plataforma,(o,m)=>o.position.set((m.x+m.w/2)/TS,F.rows-(m.y+m.h/2)/TS,0));
   sincroniza(objsGatos,J.ents,e=>e.t==="vac"?aspirador():gato(),(o,e)=>{
     const u=o.userData,andando=e.active&&!e.dead;
@@ -388,10 +455,24 @@ function atualizaFx(J,p,dt,t){
     if(q.vida<=0){q.m.visible=false;continue;}
     q.vy-=2*dt;q.m.position.x+=q.vx*dt;q.m.position.y+=q.vy*dt;q.m.material.opacity=Math.min(1,q.vida/q.v0*1.5);}
 }
+// fagulhas amarelas, vermelhas e brancas saindo do chefe (dano e explosão final)
+function explosao(b,n){const x=cx3(b),y=F.rows-(b.y+b.h/2)/TS,cores=[PAL.y,PAL.r,PAL.o,PAL.W];
+  for(let i=0;i<n;i++)fx.emite(x+(Math.random()-.5)*2,y+(Math.random()-.5)*1.4,(Math.random()-.5)*5,1+Math.random()*3,.6,cores[i%4]);}
 // terremoto: pedaços de terra voando e anel de choque no chão
 function efeitoTerremoto(p){
   fx.onda.position.set(p.x,p.y+.05,0);fx.ondaT=.5;fx.onda.visible=true;
   for(let i=0;i<14;i++)fx.emite(p.x+(i-7)*.3,p.y+.1,(i-7)*.7,2.5+Math.random()*2.5,.55,i%2?PAL.O:PAL.t);
+}
+
+// ---- arena do chefão: pilares de aço com luz vermelha nas duas pontas (fora do corredor, não tapam a câmera) ----
+function montaArena(){
+  if(!F.boss)return;
+  const aco=new THREE.MeshLambertMaterial({color:PAL.Q,flatShading:true}),luz=new THREE.MeshBasicMaterial({color:PAL.r});
+  for(const x of[-.3,F.cols+.3])for(const z of[-LARG/2-.5,LARG/2+.5]){
+    const alt=F.rows+4,p=new THREE.Mesh(new THREE.BoxGeometry(.8,alt,.8),aco);p.position.set(x,alt/2,z);scene.add(p);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),luz);l.position.set(x,alt+.3,z);scene.add(l);
+    for(let k=0;k<3;k++){const f=new THREE.Mesh(new THREE.BoxGeometry(.84,.15,.84),new THREE.MeshBasicMaterial({color:PAL.y}));f.position.set(x,2+k*3,z);scene.add(f);}
+  }
 }
 
 // ---- casinha ----
@@ -407,9 +488,10 @@ if(F.house){
 // ---- monta (ou refaz) o mundo de uma fase com o cão escolhido (visível, câmera em 3ª pessoa) ----
 function monta(n,cores){
   scene.clear();luzes.forEach(l=>scene.add(l));
-  objsItens.clear();objsGatos.clear();objsPlats.clear();objsRach.clear();parede=null;blocosEsp.length=0;
-  F=parseLevel(LEVELS[n]);cenario=montaCenario(scene,F);MAT=materiais(F.theme);iluminaTema(F.theme);
-  montaBlocos();montaCasinha();cao=montaCaramelo(scene,cores);fx=montaFx();
+  objsItens.clear();objsGatos.clear();objsPlats.clear();objsRach.clear();objsChefe.clear();parede=null;blocosEsp.length=0;
+  F=parseLevel(LEVELS[n]);if(F.boss)F.theme=3; // arena do chefão tem visual próprio (tema 3)
+  cenario=montaCenario(scene,F);MAT=materiais(F.theme);iluminaTema(F.theme);
+  montaBlocos();montaCasinha();montaArena();cao=montaCaramelo(scene,cores);fx=montaFx();
 }
 
 // ================= ESTADO (fluxo do jogo 1: título → cão → modo → cartão → jogo → vitória/derrota) =================
@@ -540,6 +622,7 @@ const MENUS={
     +`<div class="painel c peq">${dica}</div><button class="bt" data-a="voltar">◀ VOLTAR</button>`,
   card:()=>{const L=LEVELS[G.fase];return `<div class="grande c ${L.boss?"r":""}">${L.boss?"CHEFÃO":"FASE "+(G.fase+1)}</div><div class="o c">${tx(L.name)} · ${tx(L.sub)}</div>
     <div class="c">VIDAS x ${J.vidas}</div><div class="c">OSSOS x ${String(J.ossos).padStart(2,"0")}</div><div class="b c">${String(J.pontos).padStart(6,"0")} PONTOS</div>
+    ${L.boss?`<div class="y c">PULE 5 VEZES NA CABEÇA DELE</div>`:""}
     ${nomeCao()==="PARAFUSO"&&!L.boss?`<div class="r c">O CHÃO VAI DESMORONAR. CORRA!</div><div class="o c">CUIDADO: RACHADURAS E PEDRAS</div>`:""}
     <div class="b c peq">MODO ${tx(MODOS[G.diff][0])}</div>`;},
   pause:()=>`<div class="painel"><div class="grande c">PAUSA</div>`+["CONTINUAR","MENU INICIAL"].map((o,i)=>
@@ -549,7 +632,7 @@ const MENUS={
     <div class="b c">${String(J.snap.pontos).padStart(6,"0")} PONTOS</div><div class="c">A JORNADA RECOMEÇA</div>
     <div class="y c pisca">${ehToque?"START":"ENTER"}: VOLTAR À FASE 1</div>`,
   win:()=>{const nu=G.novoCao;return `<div class="painel"><div class="grande y c">VITÓRIA!</div><div class="o c">${tx(nomeCao())} · ${tx(MODOS[G.diff][0])}</div>
-    <div class="c">MISSÃO CUMPRIDA!</div><div class="c">PONTOS ${String(G.final.pontos).padStart(6,"0")}</div><div class="c">OSSOS ${String(G.final.ossos).padStart(6,"0")}</div>
+    <div class="c">${nomeCao()==="PARAFUSO"?"CHEFÃO DERROTADO!":"MISSÃO CUMPRIDA!"}</div><div class="c">PONTOS ${String(G.final.pontos).padStart(6,"0")}</div><div class="c">OSSOS ${String(G.final.ossos).padStart(6,"0")}</div>
     ${nu>=0?`<div class="y c">NOVO CÃO LIBERADO:</div><div class="g c">${tx(ORDEM_CAES[nu])}</div>`:""}
     <div class="y c pisca">${ehToque?"START: JOGAR DE NOVO":"ENTER: JOGAR DE NOVO"}</div></div>`;},
 };
@@ -575,6 +658,7 @@ elMenu.addEventListener("pointerdown",ev=>{
   else if(["title","over","win"].includes(G.estado))acao("ok");});
 
 // ================= LOOP (regras do jogo 1, passo fixo de 60 fps) =================
+const elChefe=document.getElementById("chefe");let chaveChefe="";
 const elFase=document.getElementById("fase"),elPlacar=document.getElementById("placar"),elTempo=document.getElementById("tempo"),elMsg=document.getElementById("msg"),elPoder=document.getElementById("poder");
 // indicador do super poder no HUD: nome, barra com o tempo que falta e a dica nos primeiros 3 s
 let chavePoder="";
@@ -583,6 +667,13 @@ function poderHud(J,emJogo){
   const k=on?P.sup+"|"+(P.sup>SUPER_TIME-180)+"|"+(P.sup<120&&Math.floor(P.sup/8)%2):"";
   if(k===chavePoder)return;chavePoder=k;
   elPoder.innerHTML=on?`<span style="${P.sup<120&&Math.floor(P.sup/8)%2?"color:#f8f8f0":""}">SUPER ${tx(c.sup)}</span><span class="tira"><i style="width:${Math.round(100*P.sup/SUPER_TIME)}%"></i></span>${P.sup>SUPER_TIME-180?`<span class="dica">${tx(c.supHint)}</span>`:""}`:"";
+}
+// barra de vida do chefe (jogo 1: CHEFE + 5 quadrados vermelhos; escurece ao morrer)
+function chefeHud(J,emJogo){
+  const on=emJogo&&F.boss,hp=J.boss&&!J.boss.dying?J.boss.hp:0,k=on?"1"+hp:"";
+  if(k===chaveChefe)return;chaveChefe=k;
+  elChefe.style.display=on?"block":"none";
+  elChefe.innerHTML=on?`CHEFE ${[0,1,2,3,4].map(i=>`<i class="${i<hp?"vida":""}"></i>`).join("")}`:"";
 }
 function atualiza(dt){
   tempoTotal+=dt;
@@ -598,7 +689,11 @@ function atualiza(dt){
         if(ev==="novoSuper"){aviso="SUPER "+supNome()+"!";avisoT=1.6;}
         else if(ev==="fimSuper"){aviso="FIM DO "+supNome();avisoT=1.2;}
         else if(ev==="puloTriplo"){const q=posicao3D(J.P,F);for(let i=0;i<6;i++)fx.emite(q.x+(i-2.5)*.1,q.y+.1,(i-2.5)*.5,-.5,.35,i%2?PAL.p:PAL.W);}
-        else if(ev==="terremoto")efeitoTerremoto(posicao3D(J.P,F));}
+        else if(ev==="terremoto")efeitoTerremoto(posicao3D(J.P,F));
+        else if(ev==="chefePouso"&&J.boss)efeitoTerremoto({x:cx3(J.boss),y:F.rows-(J.boss.y+J.boss.h)/TS});
+        else if(ev==="chefeDano"&&J.boss){aviso="1000";avisoT=.8;explosao(J.boss,10);}
+        else if(ev==="chefeBoom"&&J.boss)explosao(J.boss,5);
+        else if(ev==="chefeFim"){aviso="CHEFÃO DERROTADO!";avisoT=3;}}
     }
     // morte → cartão da fase de novo; sem vidas → tela de fim; vencer → próxima fase ou vitória
     if(J.estado==="reinicia"){J=proximaTentativa(J);entraCartao();}
@@ -628,13 +723,14 @@ function atualiza(dt){
   atualizaEntidades(J,tempoTotal);
   atualizaFx(J,p,dt,tempoTotal);
   poderHud(J,emJogo);
+  chefeHud(J,emJogo);
   elPlacar.textContent=`VIDAS ${J.vidas}  OSSOS ${String(J.ossos).padStart(2,"0")}  ${String(J.pontos).padStart(6,"0")}`;
   elTempo.textContent=`TEMPO ${J.tempo}`;
   desenhaMenu();
 }
 
 monta(0,coresCao());J=criaJogo(F,nomeCao(),{diff:G.diff});
-// atalho de teste: ?fase=2 ou ?fase=3 abre direto no Parque ou na Cidade
+// atalho de teste: ?fase=2, 3 ou 4 abre direto no Parque, na Cidade ou no chefão
 {const qf=Number(new URLSearchParams(location.search).get("fase"));
   if(Number.isInteger(qf)&&qf>=2&&qf<=FASES_PRONTAS){carregaFase(qf-1);J=criaJogo(F,nomeCao(),{diff:G.diff});entraCartao();}}
 

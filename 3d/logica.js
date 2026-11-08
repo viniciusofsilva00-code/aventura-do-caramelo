@@ -253,6 +253,7 @@ export function criaJogo(f, cao = "CARAMELO", prev = {}) {
   return { F: f, caoNome: cao, diff, P, desmorona, rnd: Math.random, allyN: 0,
     ents: aplicaModo(f, gatos, diff), plats,
     items: f.items.filter(i => i.t === "o").map(i => ({ t: "bone", x: i.x * TS + 2, y: i.y * TS + 4, w: 12, h: 8, bob: i.x * 7 })),
+    boss: f.ents.filter(e => e.t === "X").map(e => ({ x: e.x * TS, y: (e.y + 1) * TS - 30, w: 40, h: 30, vx: 0, vy: 0, hp: 5, inv: 0, t: 0, face: -1, dying: 0, onGround: false }))[0] || null,
     bumps: {}, ev: [], tremor: 0, combo: 0, frame: 0, tClock: 0,
     vidas: prev.vidas || 3, pontos, ossos, lifeMark: prev.lifeMark || 0, snap: { pontos, ossos },
     tempo: f.time || 300, estado: "jogando", estadoT: 0 };
@@ -383,6 +384,10 @@ function updItems(J) {
       it.vy = Math.min(7, it.vy + .35); it.y += it.vy;
       if (overlap(P, it)) { it.gone = true; hurt(J); J.ev.push("pedra"); }
       else if ((it.y > 0 && solido(f, Math.floor((it.x + 5) / TS), Math.floor((it.y + 10) / TS))) || it.y > f.rows * TS) it.gone = true;
+    } else if (it.t === "bolt") { // raio do chefe
+      it.x += it.vx;
+      if (--it.life <= 0 || solido(f, Math.floor((it.x + 4) / TS), Math.floor((it.y + 3) / TS))) it.gone = true;
+      else if (overlap(P, it)) { it.gone = true; hurt(J); }
     } else if (it.t === "pop") { it.y -= 1.4; if (--it.life <= 0) it.gone = true; }
     else if (it.t === "treat") {
       if (it.rise > 0) { it.y -= .5; it.rise -= .5; }
@@ -396,6 +401,36 @@ function updItems(J) {
     }
   }
   J.items = J.items.filter(i => !i.gone);
+}
+
+// CHEFÃO (updBoss do jogo 1): MECA-BIGODE, 5 pisões na cabeça. Anda para o jogador (.7 + .3 por vida perdida),
+// pula a cada 150 quadros, atira um raio a cada 100 e treme a tela ao pousar. Os modos não mudam nada nele.
+function updBoss(J) {
+  const b = J.boss, P = J.P, f = J.F;
+  if (!b) return;
+  if (b.dying) { // explode por 120 quadros e a fase acaba
+    b.dying--; b.vy += .25; b.y += b.vy;
+    if (b.dying % 6 === 0) J.ev.push("chefeBoom");
+    if (b.dying === 0) { J.boss = null; J.estado = "venceu"; J.estadoT = TEMPO_VENCER; P.vx = 0; J.ev.push("vitoria"); }
+    return;
+  }
+  b.t++; if (b.inv > 0) b.inv--;
+  b.face = P.x + P.w / 2 > b.x + b.w / 2 ? 1 : -1;
+  const spd = .7 + (5 - b.hp) * .3;
+  if (b.onGround) { b.vx = b.face * spd; if (b.t % 150 === 0) { b.vy = -7.2; b.vx = b.face * 2.4; J.ev.push("chefePulo"); } }
+  b.vy = Math.min(7, b.vy + .4);
+  if (moveX(f, b, b.vx)) b.vx = -b.vx;
+  const air = !b.onGround; b.onGround = false; moveY(f, b, b.vy);
+  if (air && b.onGround) { J.tremor = 10; J.ev.push("chefePouso"); }
+  if (b.t % 100 === 50) { J.items.push({ t: "bolt", x: b.x + (b.face > 0 ? b.w : -8), y: b.y + 14, w: 8, h: 6, vx: (2.4 + (5 - b.hp) * .3) * b.face, life: 160 }); J.ev.push("chefeTiro"); }
+  if (J.estado !== "jogando" || !overlap(P, b)) return;
+  if (P.vy > 0 && P.prevB <= b.y + 10) { // pisão na cabeça
+    P.vy = -7; P.y = b.y - P.h;
+    if (b.inv === 0) {
+      b.hp--; b.inv = 60; J.tremor = 8; addPontos(J, 1000); J.ev.push("chefeDano");
+      if (b.hp <= 0) { b.dying = 120; b.vy = -4; addPontos(J, 5000); J.ev.push("chefeFim"); }
+    }
+  } else hurt(J);
 }
 
 function colide(J, input) {
@@ -441,7 +476,7 @@ export function passoJogo(J, input) {
     if (P.fimSup) J.ev.push("fimSuper");
     if (P.inv > 0) P.inv--;
     if (P.estado === "morto") die(J, true); // buraco
-    if (J.estado === "jogando") { updItems(J); colide(J, input); }
+    if (J.estado === "jogando") { updItems(J); colide(J, input); updBoss(J); }
     desmoronaStep(J);
     if (J.estado === "jogando") {
       if (++J.tClock >= 60) { J.tClock = 0; if (--J.tempo <= 0) { J.tempo = 0; die(J, false); } }
@@ -449,6 +484,7 @@ export function passoJogo(J, input) {
     }
   } else if (J.estado === "morrendo") {
     if (!P.pit) { P.vy += .3; P.y += P.vy; }
+    if (J.boss && J.boss.dying) updBoss(J);
     if (J.estadoT <= 0) { J.vidas--; J.estado = J.vidas <= 0 ? "fim" : "reinicia"; }
   } else if (J.estado === "venceu") {
     const h = P.house;
@@ -496,8 +532,8 @@ export function navCao(i, dir) {
   return (i + 7 + d) % 7;
 }
 export function navModo(i, dir) { return (i + 4 + (dir === "cima" || dir === "esq" ? -1 : 1)) % 4; }
-// Fases do jogo 1: Parafuso vai até o chefão, os demais até a cidade. O 3D só tem as FASES_PRONTAS (chefão na etapa 10).
-export const FASES_PRONTAS = 3;
+// Fases do jogo 1: Parafuso vai até o chefão, os demais até a cidade. As 4 fases estão prontas.
+export const FASES_PRONTAS = 4;
 export const ultimaFase = (caoNome, prontas = FASES_PRONTAS) => Math.min(prontas, caoNome === "PARAFUSO" ? LEVELS.length : LEVELS.length - 1) - 1;
 // Ao concluir a fase `nivel`: próxima fase ou vitória (libera o cão prêmio 3+modo). Muda `lib`.
 export function fimDeFase(nivel, caoNome, diff, lib, prontas = FASES_PRONTAS) {

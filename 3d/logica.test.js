@@ -475,7 +475,7 @@ test("navegação dos modos circula nos 4", () => {
 test("sequência de fases: Parafuso vai até o chefão, os outros até a cidade (limitado às fases prontas)", () => {
   assert.equal(ultimaFase("CARAMELO", 4), 2);
   assert.equal(ultimaFase("PARAFUSO", 4), 3);
-  assert.equal(ultimaFase("CARAMELO"), 2); // por enquanto Quintal, Parque e Cidade (chefão na etapa 10)
+  assert.equal(ultimaFase("CARAMELO"), 2); // por enquanto Quintal, Parque e Cidade
 });
 
 test("fimDeFase: vai à próxima fase ou vence e libera o cão prêmio do modo (3+modo)", () => {
@@ -1015,4 +1015,173 @@ test("ÍMÃ DE OSSOS: com super, ossos até 140 x 120 px vêm até o Parafuso (1
   const o = { t: "bone", x: K.P.x + 60, y: K.P.y, w: 12, h: 8, bob: 0 }; const x0 = o.x; K.items.push(o);
   passoJogo(K, NADA);
   assert.equal(o.x, x0, "sem super não puxa");
+});
+
+// ---------- etapa 10: chefão MECA-BIGODE (seção CHEFÃO do jogo 1) ----------
+const ARENA = ["..............", "..............", "..............", "S.....X.......", "##############"];
+const jogoChefe = (diff = 1, cao = "CARAMELO") => { const J = criaJogo(parseLevel({ name: "T", map: ARENA, boss: true }), cao, { diff }); J.P.jPrev = false; return J; };
+
+test("fase 4 é o chefão: criaJogo cria o MECA-BIGODE (40x30, 5 de vida, olhando para a esquerda)", () => {
+  const J = criaJogo(parseLevel(LEVELS[3]), "CARAMELO");
+  const b = J.boss;
+  assert.ok(b);
+  assert.deepEqual([b.w, b.h, b.hp, b.face, b.inv, b.dying], [40, 30, 5, -1, 0, 0]);
+  assert.equal(b.x, 14 * TS);
+  assert.equal(b.y, 13 * TS - 30);
+  assert.equal(J.ents.length, 0);
+  assert.equal(J.desmorona.on, false); // Parafuso também não tem chão que desmorona no chefão
+  assert.equal(criaJogo(parseLevel(LEVELS[0]), "CARAMELO").boss, null);
+});
+
+test("chefe anda para o jogador a .7 px/passo e fica mais rápido a cada vida perdida (.3)", () => {
+  const J = jogoChefe();
+  J.P.x = 1 * TS; J.P.y = 3 * TS; J.P.vy = 0;
+  J.P.sup = 0;
+  passoJogo(J, NADA); passoJogo(J, NADA); // 1º quadro: apoia no chão; 2º já anda
+  const x0 = J.boss.x;
+  passoJogo(J, NADA);
+  assert.equal(J.boss.face, -1);
+  assert.ok(Math.abs(J.boss.x - (x0 - .7)) < 1e-9);
+  J.boss.hp = 2;
+  const x1 = J.boss.x; passoJogo(J, NADA);
+  assert.ok(Math.abs(J.boss.x - (x1 - (.7 + 3 * .3))) < 1e-9);
+  J.P.x = 13 * TS; passoJogo(J, NADA); // jogador à direita: ele vira
+  assert.equal(J.boss.face, 1);
+});
+
+test("chefe pula a cada 150 quadros (vy -7,2, vx 2,4 para o jogador) e treme a tela ao pousar", () => {
+  const J = jogoChefe();
+  J.boss.x = 180; J.P.x = 0; J.P.y = 3 * TS; J.P.inv = 9999;
+  let pulou = false, pousou = false;
+  for (let i = 0; i < 200 && !pousou; i++) {
+    passoJogo(J, NADA); J.P.x = 0; J.P.y = 3 * TS; J.P.vy = 0; J.P.onGround = true;
+    if (J.ev.includes("chefePulo")) { pulou = true; assert.equal(J.boss.t, 150); assert.ok(Math.abs(J.boss.vy - (-7.2 + .4)) < 1e-9); assert.equal(J.boss.vx, -2.4); }
+    if (pulou && J.ev.includes("chefePouso")) { pousou = true; assert.equal(J.tremor, 10); }
+  }
+  assert.ok(pulou && pousou);
+});
+
+test("chefe atira um raio a cada 100 quadros (t%100 = 50): vx 2,4+.3*dano, some em 160 quadros ou na parede", () => {
+  const J = jogoChefe();
+  J.P.x = 0; J.P.y = 3 * TS; J.P.inv = 9999;
+  const raios = [];
+  for (let i = 0; i < 160; i++) { passoJogo(J, NADA); J.P.x = 0; J.P.y = 3 * TS; J.P.vy = 0; if (J.ev.includes("chefeTiro")) raios.push(J.boss.t); }
+  assert.deepEqual(raios, [50, 150]);
+  J.items = []; J.boss.t = 49; J.boss.hp = 3; J.boss.onGround = true; J.boss.face = -1;
+  passoJogo(J, NADA);
+  const r = J.items.find(i => i.t === "bolt");
+  assert.ok(r);
+  assert.equal(r.w, 8); assert.equal(r.h, 6); assert.equal(r.life, 160);
+  assert.ok(Math.abs(r.vx - -(2.4 + 2 * .3)) < 1e-9);
+});
+
+test("raio acerta o cão: dano (sem pernil morre; com pernil perde a forma) e some", () => {
+  const J = jogoChefe();
+  J.boss.dying = 0; J.boss.x = 12 * TS; J.boss.hp = 5;
+  J.items.push({ t: "bolt", x: J.P.x, y: J.P.y + 4, w: 8, h: 6, vx: 0, life: 160 });
+  passoJogo(J, NADA);
+  assert.equal(J.estado, "morrendo");
+  const K = jogoChefe();
+  K.boss.x = 12 * TS; K.P.power = true;
+  K.items.push({ t: "bolt", x: K.P.x, y: K.P.y + 4, w: 8, h: 6, vx: 0, life: 160 });
+  passoJogo(K, NADA);
+  assert.equal(K.P.power, false);
+  assert.equal(K.items.some(i => i.t === "bolt"), false);
+  const W = jogoChefe();
+  W.items.push({ t: "bolt", x: 100, y: 20, w: 8, h: 6, vx: 0, life: 1 }, { t: "bolt", x: 100, y: 62, w: 8, h: 6, vx: 0, life: 160 }, { t: "bolt", x: 100, y: 20, w: 8, h: 6, vx: 0, life: 160 });
+  passoJogo(W, NADA);
+  assert.equal(W.items.filter(i => i.t === "bolt").length, 1); // um expirou (vida 1), outro bateu no chão
+});
+
+// jogador caindo em cima do chefe (parado no chão): pisão
+function caiSobre(J) {
+  const b = J.boss; b.onGround = true; b.vy = 0;
+  J.P.x = b.x + 14; J.P.y = b.y - J.P.h - 1; J.P.vy = 2; J.P.onGround = false; J.P.coyote = 0;
+}
+test("pisão na cabeça: -1 de vida, +1000, quique -7, invencível 60 quadros, treme a tela", () => {
+  const J = jogoChefe();
+  caiSobre(J);
+  const by = J.boss.y;
+  passoJogo(J, NADA);
+  assert.equal(J.boss.hp, 4);
+  assert.equal(J.boss.inv, 60);
+  assert.equal(J.pontos, 1000);
+  assert.equal(J.P.vy, -7);
+  assert.equal(J.P.y, by - J.P.h);
+  assert.equal(J.tremor, 8);
+  assert.ok(J.ev.includes("chefeDano"));
+  assert.equal(J.estado, "jogando");
+});
+
+test("com o chefe invencível (inv > 0) o pisão quica sem tirar vida nem dar pontos", () => {
+  const J = jogoChefe();
+  caiSobre(J); J.boss.inv = 30;
+  passoJogo(J, NADA);
+  assert.equal(J.boss.hp, 5);
+  assert.equal(J.pontos, 0);
+  assert.equal(J.P.vy, -7);
+  assert.equal(J.estado, "jogando");
+});
+
+test("encostar de lado no chefe machuca (morre sem pernil)", () => {
+  const J = jogoChefe();
+  const b = J.boss; b.onGround = true;
+  J.P.x = b.x - 8; J.P.y = b.y + 10; J.P.vy = 0;
+  passoJogo(J, NADA);
+  assert.equal(J.estado, "morrendo");
+  assert.equal(J.boss.hp, 5);
+});
+
+test("5 pisões: +5000, explode por 120 quadros e a fase termina (estado venceu), sem tirar mais vidas", () => {
+  const J = jogoChefe();
+  for (let k = 0; k < 5; k++) { J.boss.inv = 0; caiSobre(J); passoJogo(J, NADA); }
+  assert.equal(J.boss.hp, 0);
+  assert.equal(J.boss.dying, 120);
+  assert.equal(J.pontos, 5 * 1000 + 5000);
+  assert.ok(J.ev.includes("chefeFim"));
+  assert.equal(J.estado, "jogando");
+  J.P.x = 0; J.P.y = 3 * TS; J.P.vy = 0; J.P.inv = 9999;
+  let venceu = false;
+  for (let i = 0; i < 130 && !venceu; i++) { passoJogo(J, NADA); J.P.x = 0; J.P.y = 3 * TS; venceu = J.estado === "venceu"; }
+  assert.ok(venceu);
+  assert.equal(J.boss, null);
+  assert.ok(J.ev.includes("vitoria"));
+  // depois vem a contagem do tempo e "concluida"
+  for (let i = 0; i < 1500 && J.estado !== "concluida"; i++) passoJogo(J, NADA);
+  assert.equal(J.estado, "concluida");
+});
+
+test("chefe morrendo não machuca nem leva pisão", () => {
+  const J = jogoChefe();
+  J.boss.hp = 0; J.boss.dying = 50; J.boss.vy = -4;
+  J.P.x = J.boss.x; J.P.y = J.boss.y; J.P.inv = 0;
+  passoJogo(J, NADA);
+  assert.equal(J.estado, "jogando");
+});
+
+test("modos não mudam o chefão (jogo 1: só gatos e aspiradores mudam)", () => {
+  const ref = criaJogo(parseLevel(LEVELS[3]), "CARAMELO", { diff: 1 }).boss;
+  for (const d of [0, 2, 3]) {
+    const J = criaJogo(parseLevel(LEVELS[3]), "CARAMELO", { diff: d });
+    assert.deepEqual(J.boss, ref);
+    assert.equal(J.ents.length, 0);
+  }
+});
+
+test("tentar de novo no chefão recria o chefe com a vida cheia", () => {
+  const J = jogoChefe();
+  J.boss.hp = 2;
+  J.estado = "reinicia";
+  const K = proximaTentativa(J);
+  assert.equal(K.boss.hp, 5);
+});
+
+test("Parafuso também luta contra o chefe (pisão normal) e as 4 fases estão prontas", async () => {
+  const J = jogoChefe(1, "PARAFUSO");
+  caiSobre(J); passoJogo(J, NADA);
+  assert.equal(J.boss.hp, 4);
+  const L = await import("./logica.js");
+  assert.equal(L.FASES_PRONTAS, 4);
+  assert.equal(L.ultimaFase("PARAFUSO"), 3);
+  assert.equal(L.ultimaFase("CARAMELO"), 2); // os outros cães acabam na Cidade (o chefão é do Parafuso)
 });
