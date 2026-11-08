@@ -1,15 +1,45 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LEVELS, parseLevel } from "./logica.js";
-import { CAM, alvoCamera, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
+import { CAM, alvoCamera, fovCamera, impactoPouso, bloqueiaVista, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
 
 const perto = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
 
-test("câmera fica atrás e acima do cão, olhando à frente dele", () => {
+test("câmera fica atrás, de lado (z) e acima do cão, olhando à frente dele", () => {
   const a = alvoCamera({ x: 10, y: 2 });
-  perto(a.pos.x, 10 - CAM.atras); perto(a.pos.y, 2 + CAM.alto); perto(a.pos.z, 0);
+  perto(a.pos.x, 10 - CAM.atras); perto(a.pos.y, 2 + CAM.alto); perto(a.pos.z, CAM.lado);
+  assert.ok(CAM.lado > 3, "vista na diagonal: fora da largura do corredor");
   assert.ok(a.olhar.x > 10, "olha à frente do cão");
   assert.ok(a.olhar.y < a.pos.y, "olha levemente para baixo");
+  perto(a.olhar.z, 0);
+});
+
+test("câmera antecipa a direção do movimento, com limite", () => {
+  const parado = alvoCamera({ x: 10, y: 2, vx: 0 }), rapido = alvoCamera({ x: 10, y: 2, vx: 8 }), tras = alvoCamera({ x: 10, y: 2, vx: -8 });
+  assert.ok(rapido.olhar.x > parado.olhar.x && rapido.pos.x > parado.pos.x);
+  assert.ok(tras.olhar.x < parado.olhar.x);
+  const absurdo = alvoCamera({ x: 10, y: 2, vx: 500 });
+  assert.ok(absurdo.olhar.x - parado.olhar.x <= CAM.antecMax + 1e-9);
+});
+
+test("câmera olha um pouco para cima ao subir e para baixo ao cair, sem exagero", () => {
+  const sobe = alvoCamera({ x: 10, y: 2, vy: 8 }), cai = alvoCamera({ x: 10, y: 2, vy: -8 }), par = alvoCamera({ x: 10, y: 2, vy: 0 });
+  assert.ok(sobe.olhar.y > par.olhar.y && cai.olhar.y < par.olhar.y);
+  assert.ok(alvoCamera({ x: 10, y: 2, vy: 999 }).olhar.y - par.olhar.y <= CAM.antecY + 1e-9);
+});
+
+test("FOV cresce com a velocidade até um teto", () => {
+  perto(fovCamera(60, 0), 60);
+  assert.ok(fovCamera(60, 5) > 60);
+  perto(fovCamera(60, 1000), 60 + CAM.fovExtra);
+  perto(fovCamera(60, -1000), 60 + CAM.fovExtra);
+});
+
+test("impacto de pouso: nada em pouso suave, cresce com a queda e tem teto", () => {
+  perto(impactoPouso(-3), 0); perto(impactoPouso(5), 0);
+  assert.ok(impactoPouso(-17) > 0);
+  assert.ok(impactoPouso(-21) > impactoPouso(-17));
+  perto(impactoPouso(-999), 1);
 });
 
 test("câmera continua olhando +x quando o cão anda para trás", () => {
@@ -68,4 +98,11 @@ test("chaoAbaixo na borda do buraco: a pata ainda apoiada mantém a sombra", () 
   perto(chaoAbaixo(f, 18.2, 2), 2);
   perto(chaoAbaixo(f, 19.8, 2), 2);
   assert.equal(chaoAbaixo(f, 19, 2), null);
+});
+
+test("bloco só tapa o cão se estiver no segmento câmera → cão", () => {
+  const cam = { x: 6, y: 5, z: 5 }, cao = { x: 10, y: 2.4, z: 0 };
+  assert.equal(bloqueiaVista(cam, cao, { x: 9, y: 2, z: -.5, w: 1, h: 1, d: 1 }), true);   // entre os dois
+  assert.equal(bloqueiaVista(cam, cao, { x: 12, y: 2, z: -.5, w: 1, h: 1, d: 1 }), false); // além do cão
+  assert.equal(bloqueiaVista(cam, cao, { x: 9, y: 8, z: -.5, w: 1, h: 1, d: 1 }), false);  // bem acima
 });

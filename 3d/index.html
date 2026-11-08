@@ -122,7 +122,7 @@ import { LEVELS, parseLevel, criaJogo, passoJogo, proximaTentativa, posicao3D, T
   SAVE_KEY, MODOS, ORDEM_CAES, INFO_CAES, carregaSave, serializaSave, liberaTodos, avancaCodigo, navCao, navModo, fimDeFase, FASES_PRONTAS } from "./logica.js";
 import { montaCenario, montaCaramelo } from "./cenario.js";
 import { audioOn, alternaMudo, tone, SFX, musTick, musicaPara, tocaEvento } from "./audio.js";
-import { alvoCamera, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
+import { alvoCamera, fovCamera, impactoPouso, bloqueiaVista, suaviza, suavizaAngulo, rumoCao, chaoAbaixo, poseCao } from "./camera.js";
 
 // ================= PALETA (a mesma do jogo 1) =================
 const PAL={K:"#0b0b1a",W:"#f8f8f0",k:"#1a1c3a",n:"#3a3f7a",s:"#78b8f8",b:"#c4e4fc",o:"#f89838",O:"#a85820",
@@ -170,11 +170,12 @@ const TEXTEMAS=[
 ];
 const mat=t=>new THREE.MeshLambertMaterial({map:t});
 // ordem das faces do BoxGeometry: +x,-x,+y,-y,+z,-z
-let MAT=null;
+let MAT=null,MATF=null; // MATF: versão semitransparente dos blocos soltos (fade quando tapam o cão)
 function materiais(tema){
   const T=TEXTEMAS[tema]?.()||TEXTEMAS[0](),lado=mat(T.side);
   const M={chaoTopo:[lado,lado,mat(T.top),mat(T.fill),lado,lado],chao:mat(T.fill),B:mat(T.brick),"?":mat(TX.pergunta),P:mat(TX.pergunta),U:mat(TX.usado)};
   if(T.fillB)M.chaoB=mat(T.fillB);
+  MATF={};for(const k of["B","?","P","U"])MATF[k]=M[k].clone(),Object.assign(MATF[k],{transparent:true,opacity:.28,depthWrite:false});
   return M;
 }
 // mesmo sorteio do jogo 1: na Cidade, 1 em cada 4 blocos de chão tem janela acesa
@@ -190,7 +191,7 @@ const luzes=[new THREE.HemisphereLight(0xffffff,0x806040,1.6),new THREE.Directio
 luzes[1].position.set(-3,10,6);luzes.forEach(l=>scene.add(l));
 
 // luz de cada tema: dia claro, entardecer alaranjado, noite azulada
-const LUZES_TEMA=[[0xffffff,0x806040,1.6,0xffffff,1.4],[0xffe0b0,0x7a5040,1.6,0xffc080,1.4],[0xa0a8f0,0x3a3c70,1.8,0xc0ccff,1.2],[0xf0a8b0,0x401828,1.7,0xffb0a0,1.2]];
+const LUZES_TEMA=[[0xffffff,0x806040,1.6,0xffffff,1.4],[0xffe0b0,0x7a5040,1.6,0xffc080,1.4],[0xa0a8f0,0x3a3c70,1.8,0xc0ccff,1.2],[0xffc0c8,0x70404c,2.3,0xffd0c0,1.7]];
 function iluminaTema(t){const [c,ch,i,d,di]=LUZES_TEMA[t]||LUZES_TEMA[0];luzes[0].color.set(c);luzes[0].groundColor.set(ch);luzes[0].intensity=i;luzes[1].color.set(d);luzes[1].intensity=di;}
 let F,cenario,cao; // fase atual, cenário e cão (refeitos por monta())
 
@@ -200,18 +201,18 @@ const wy=y=>F.rows-1-y;
 // ---- blocos: chão num InstancedMesh por material; B, ? e P são peças soltas (balançam e viram "usado") ----
 const blocosEsp=[];
 function montaBlocos(){
-  const geo=new THREE.BoxGeometry(1,1,LARG);
+  const geo=new THREE.BoxGeometry(1,1,LARG),cubo=new THREE.BoxGeometry(1,1,1); // chão ocupa o corredor; blocos suspensos são cubos em z=0
   const grupos={};
   for(let y=0;y<F.rows;y++)for(let x=0;x<F.cols;x++){
     const t=F.tile(x,y);if(t===".")continue;
-    if("B?P".includes(t)){const m=new THREE.Mesh(geo,MAT[t]);m.position.set(x+.5,wy(y)+.5,0);scene.add(m);blocosEsp.push({m,x,y,t});continue;}
+    if("B?P".includes(t)){const m=new THREE.Mesh(cubo,MAT[t]);m.position.set(x+.5,wy(y)+.5,0);scene.add(m);blocosEsp.push({m,x,y,t});continue;}
     const k=t==="#"?(F.tile(x,y-1)==="#"?(MAT.chaoB&&hashJ(x*31+y)%4===0?"chaoB":"chao"):"chaoTopo"):t;
     (grupos[k]||=[]).push([x,wy(y)]);
   }
   const m=new THREE.Matrix4();
   instChao.length=0;
   for(const [k,lista] of Object.entries(grupos)){
-    const im=new THREE.InstancedMesh(geo,MAT[k],lista.length);
+    const im=new THREE.InstancedMesh(k==="U"?cubo:geo,MAT[k],lista.length);
     lista.forEach(([x,y],i)=>{m.makeTranslation(x+.5,y+.5,0);im.setMatrixAt(i,m);instChao.push({im,i,x,y:F.rows-1-y,vis:true});});
     scene.add(im);
   }
@@ -219,14 +220,15 @@ function montaBlocos(){
 // chão que se desfaz (Parafuso): instância some (escala 0) quando o tile vira vazio e volta quando a fase recomeça
 const instChao=[],zero=new THREE.Matrix4().makeScale(0,0,0),mTmp=new THREE.Matrix4();
 // material e balanço (bump) de cada peça conforme o estado do jogo
-function atualizaBlocos(J){
+function atualizaBlocos(J,olho,alvo){
   let mudou=new Set();
   for(const c of instChao){const vazio=F.tile(c.x,c.y)===".";
     if(vazio===c.vis){c.vis=!vazio;c.im.setMatrixAt(c.i,c.vis?mTmp.makeTranslation(c.x+.5,wy(c.y)+.5,0):zero);mudou.add(c.im);}}
   mudou.forEach(im=>{im.instanceMatrix.needsUpdate=true;});
   for(const b of blocosEsp){
     b.m.visible=F.tile(b.x,b.y)!==".";
-    b.m.material=MAT[F.tile(b.x,b.y)==="U"?"U":b.t];
+    const kk=F.tile(b.x,b.y)==="U"?"U":b.t;
+    b.m.material=olho&&bloqueiaVista(olho,alvo,{x:b.x-.1,y:wy(b.y)-.1,z:-.6,w:1.2,h:1.2,d:1.2})?MATF[kk]:MAT[kk];
     const k=J.bumps[b.y+","+b.x];
     b.m.position.y=wy(b.y)+.5+(k?Math.sin((10-k)/10*Math.PI)*5/TS:0);
   }
@@ -469,7 +471,7 @@ function efeitoTerremoto(p){
 function montaArena(){
   if(!F.boss)return;
   const aco=new THREE.MeshLambertMaterial({color:PAL.Q,flatShading:true}),luz=new THREE.MeshBasicMaterial({color:PAL.r});
-  for(const x of[-.3,F.cols+.3])for(const z of[-LARG/2-.5,LARG/2+.5]){
+  for(const x of[-.3,F.cols+.3])for(const z of[-LARG/2-.5]){ // só do lado de lá: do lado da câmera o pilar taparia a vista
     const alt=F.rows+4,p=new THREE.Mesh(new THREE.BoxGeometry(.8,alt,.8),aco);p.position.set(x,alt/2,z);scene.add(p);
     const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),luz);l.position.set(x,alt+.3,z);scene.add(l);
     for(let k=0;k<3;k++){const f=new THREE.Mesh(new THREE.BoxGeometry(.84,.15,.84),new THREE.MeshBasicMaterial({color:PAL.y}));f.position.set(x,2+k*3,z);scene.add(f);}
@@ -505,7 +507,7 @@ const nomeCao=()=>ORDEM_CAES[G.cao];
 const CORES_BLOQ={pelo:"#44465a",escuro:"#1a1c3a",claro:"#44465a"};
 const coresCao=()=>G.lib[G.cao]?INFO_CAES[nomeCao()].cores:CORES_BLOQ;
 function salva(){try{localStorage.setItem(SAVE_KEY,serializaSave(G.lib));}catch(e){}}
-let J=null,acum=0,fimT=0,avisoT=0,aviso="",tempoTotal=0,passo=0,rumo=0,cam=null;
+let J=null,acum=0,fimT=0,avisoT=0,aviso="",tempoTotal=0,passo=0,rumo=0,cam=null,sacode=0;
 const AVISOS={vida:"1UP!",pernil:"PERNIL! FICOU GRANDE",super:"+1000",nhac:"NHAC!"};
 const supNome=()=>tx(INFO_CAES[nomeCao()].sup);
 
@@ -693,6 +695,7 @@ function atualiza(dt){
       if(J.P.sup>0&&J.P.sup<120&&J.P.sup%30===0)tone(880,880,.04,"square",.04); // aviso de que o super poder está acabando
       for(const ev of J.ev){
         tocaEvento(ev);
+        if(ev==="pisao")sacode=Math.max(sacode,.35);else if(ev==="chefePouso")sacode=Math.max(sacode,.6);
         if(AVISOS[ev]){aviso=AVISOS[ev];avisoT=1.2;}
         if(ev==="novoSuper"){aviso="SUPER "+supNome()+"!";avisoT=1.6;}
         else if(ev==="fimSuper"){aviso="FIM DO "+supNome();avisoT=1.2;}
@@ -719,15 +722,24 @@ function atualiza(dt){
   cao.atualiza(p,poseCao(passo,andar,p.vy,p.noChao),rumo,chaoAbaixo(F,p.x,p.y));
   cao.raiz.scale.setScalar(P.power?1.3:1);                          // 2ª forma: cão maior
   cao.raiz.visible=!P.hidden&&!(P.inv>0&&Math.floor(P.inv/4)%2);    // pisca na invencibilidade
-  // câmera atrás e acima, seguindo com suavização (mais solta na vertical para o pulo não sacudir)
+  // câmera 3/4: atrás, ao lado (z) e acima, com antecipação pela velocidade, FOV que abre ao correr e tremor no impacto
+  // (parâmetros em CAM, camera.js); suavizada, mais solta na vertical para o pulo não sacudir
   const a=alvoCamera(p);
-  if(!cam)cam={x:a.pos.x,y:a.pos.y,oy:a.olhar.y};
+  if(!cam)cam={x:a.pos.x,y:a.pos.y,ox:a.olhar.x-a.pos.x,oy:a.olhar.y,fov:0,shake:0,vyAnt:0,noChaoAnt:true};
+  if(p.noChao&&!cam.noChaoAnt)cam.shake=Math.max(cam.shake,impactoPouso(cam.vyAnt)*.6);
+  cam.noChaoAnt=p.noChao;cam.vyAnt=p.vy;
+  cam.shake=Math.max(cam.shake,sacode);sacode=0;
   cam.x=suaviza(cam.x,a.pos.x,dt,10);cam.y=suaviza(cam.y,a.pos.y,dt,4);cam.oy=suaviza(cam.oy,a.olhar.y,dt,4);
+  cam.ox=suaviza(cam.ox,a.olhar.x-a.pos.x,dt,6);
+  cam.shake*=Math.exp(-9*dt);if(cam.shake<.005)cam.shake=0;
   const tr=J.tremor>0?(J.tremor%4<2?.12:-.12):0; // terremoto: tremor de câmera
-  camera.position.set(cam.x+tr,cam.y+Math.abs(tr)*.5,a.pos.z);
-  camera.lookAt(cam.x+(a.olhar.x-a.pos.x),cam.oy,a.olhar.z);
-  cenario.segue(p.x);
-  atualizaBlocos(J);
+  const sh=cam.shake*.25,tt=tempoTotal*70;
+  camera.position.set(cam.x+tr+Math.sin(tt*1.3)*sh,cam.y+Math.abs(tr)*.5+Math.cos(tt)*sh,a.pos.z);
+  camera.lookAt(cam.x+cam.ox,cam.oy,a.olhar.z);
+  cam.fov=suaviza(cam.fov||fovBase,fovCamera(fovBase,p.vx),dt,3);
+  if(Math.abs(camera.fov-cam.fov)>.05){camera.fov=cam.fov;camera.updateProjectionMatrix();}
+  cenario.segue(p.x);cenario.anima(tempoTotal);
+  atualizaBlocos(J,camera.position,{x:p.x,y:p.y+.4,z:0});
   atualizaEntidades(J,tempoTotal);
   atualizaFx(J,p,dt,tempoTotal);
   poderHud(J,emJogo);
@@ -743,7 +755,8 @@ monta(0,coresCao());J=criaJogo(F,nomeCao(),{diff:G.diff});
 {const qf=Number(new URLSearchParams(location.search).get("fase"));
   if(Number.isInteger(qf)&&qf>=2&&qf<=FASES_PRONTAS){carregaFase(qf-1);J=criaJogo(F,nomeCao(),{diff:G.diff});entraCartao();}}
 
-function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?80:60;camera.updateProjectionMatrix();}
+let fovBase=60; // FOV base (mais aberto em tela vertical); a câmera soma um pouco com a velocidade
+function redimensiona(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;fovBase=camera.fov=camera.aspect<1?80:60;if(cam)cam.fov=fovBase;camera.updateProjectionMatrix();}
 addEventListener("resize",redimensiona);redimensiona();sincTela();
 
 let ult=performance.now();
