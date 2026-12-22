@@ -1,5 +1,5 @@
 // main.js — fluxo: título → mapa-múndi → fase → mapa…
-import { W, H, Input, iniciaMotor, trocaCena, texto, caixa, cenaAtual } from './motor.js';
+import { W, H, Input, iniciaMotor, trocaCena, texto, caixa, cenaAtual, FONTE } from './motor.js';
 import { CAES, caoAtual, escolheCao, estaLiberado, liberaTodosCaes, checaLiberacoes } from './caes.js';
 import { estado, salva, carrega, concluiFase, liberaTudo } from './estado.js';
 import { criaCenaMapa } from './mapa.js';
@@ -44,7 +44,7 @@ cenaMapa = criaCenaMapa({
 
 // ---------- título ----------
 const cenaTitulo = {
-  t: 0, x: -30,
+  hd: true, t: 0, x: -30,
   entra() { this.t = 0; this.x = -30; try { tocaMusica('titulo'); } catch (_) {} },
   sai() {},
   atualiza(dt) {
@@ -60,9 +60,7 @@ const cenaTitulo = {
     for (let x = -off; x < W + 16; x += 16) for (let y = H - 32; y < H; y += 16) S.desenhaTile(c, '#', x, y, Math.floor((x + camX) / 16), y / 16, 'quintal', (tx, ty) => ty >= (H - 32) / 16, this.t, {});
     // título com sombra e balanço
     const by = 34 + Math.sin(this.t * 2) * 3;
-    caixa(c, W / 2 - 150, by - 10, 300, 62);
-    texto(c, 'CARAMELO', W / 2, by, { cor: '#f4a040', alinha: 'centro', escala: 5, sombra: '#5a2a0a' });
-    texto(c, 'MUNDO AFORA', W / 2, by + 32, { cor: '#fff', alinha: 'centro', escala: 3, sombra: '#2a1a4a' });
+    logo(c, W / 2, by + 20);
     // Caramelo correndo + osso voando
     const yChao = H - 32;
     S.desenhaCaramelo(c, this.x, yChao, { estado: 'correr', t: this.t, dir: 1, forma: Math.floor(this.t / 4) % 3, rapido: true, cao: caoAtual() });
@@ -75,9 +73,22 @@ const cenaTitulo = {
   },
 };
 
+function logo(c, x, y) {
+  c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.font = `900 46px ${FONTE}`;
+  c.fillStyle = 'rgba(60,20,0,.45)'; c.fillText('CARAMELO', x + 2, y + 4);
+  c.lineWidth = 7; c.strokeStyle = '#5a2a0a'; c.strokeText('CARAMELO', x, y);
+  const g = c.createLinearGradient(0, y - 20, 0, y + 20);
+  g.addColorStop(0, '#fff1a0'); g.addColorStop(0.45, '#ffb43a'); g.addColorStop(1, '#e0601a');
+  c.fillStyle = g; c.fillText('CARAMELO', x, y);
+  c.font = `800 15px ${FONTE}`; c.lineWidth = 4; c.strokeStyle = '#2a1a4a';
+  c.strokeText('MUNDO AFORA', x, y + 30); c.fillStyle = '#fff'; c.fillText('MUNDO AFORA', x, y + 30);
+  c.restore();
+}
+
 // ---------- game over ----------
 const cenaGameOver = {
-  t: 0,
+  hd: true, t: 0,
   entra() { this.t = 0; try { tocaMusica('gameover'); } catch (_) {} },
   sai() {},
   atualiza(dt) {
@@ -100,7 +111,7 @@ const cenaGameOver = {
 // dados: { novos?: [cão], id?, venceu?, voltaMapa? } — volta ao título com VOLTAR (ou ao mapa se veio do mapa)
 const barra = (c, x, y, n, cor) => { for (let i = 0; i < 5; i++) { c.fillStyle = i < n ? cor : '#2a2440'; c.fillRect(x + i * 9, y, 7, 5); } };
 export const cenaEscolha = {
-  t: 0, i: 0, dados: {},
+  hd: true, t: 0, i: 0, dados: {},
   entra(d = {}) {
     this.t = 0; this.dados = d || {};
     this.i = Math.max(0, CAES.findIndex(c => c.id === (this.dados.novos?.[0]?.id || caoAtual().id)));

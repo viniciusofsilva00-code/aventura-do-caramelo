@@ -250,21 +250,41 @@ export function desenhaOsso(c, x, y, t, dourado = false) {
   const b = Math.round(Math.sin(t * 4 + x * 0.1) * 1.5);
   const cor = dourado ? '#ffd23a' : '#fff6e0', esc = dourado ? '#c08a10' : '#c8b89a';
   y += b;
+  c.save();
   if (dourado) {
-    const k = Math.floor(t * 6) % 4;
-    R(c, x + 1 + k * 3, y + 1, 1, 1, '#fff');
-    c.fillStyle = 'rgba(255,220,80,.25)'; c.fillRect(x - 1, y + 1, 18, 14);
+    const g = c.createRadialGradient(x + 8, y + 8.5, 1, x + 8, y + 8.5, 11);
+    g.addColorStop(0, 'rgba(255,230,120,.55)'); g.addColorStop(1, 'rgba(255,220,80,0)');
+    c.fillStyle = g; c.fillRect(x - 3, y - 3, 22, 23);
   }
-  R(c, x + 4, y + 7, 8, 3, cor); R(c, x + 4, y + 9, 8, 1, esc);
-  R(c, x + 1, y + 5, 4, 3, cor); R(c, x + 1, y + 9, 4, 3, cor); R(c, x + 11, y + 5, 4, 3, cor); R(c, x + 11, y + 9, 4, 3, cor);
-  R(c, x + 1, y + 11, 4, 1, esc); R(c, x + 11, y + 11, 4, 1, esc);
+  const osso = () => {
+    c.beginPath();
+    for (const [cx, cy] of [[x + 3, y + 6.5], [x + 3, y + 10.5], [x + 13, y + 6.5], [x + 13, y + 10.5]]) { c.moveTo(cx + 2.2, cy); c.arc(cx, cy, 2.2, 0, Math.PI * 2); }
+    c.rect(x + 3, y + 7, 10, 3);
+  };
+  const gr = c.createLinearGradient(0, y + 4, 0, y + 13);
+  gr.addColorStop(0, dourado ? '#fff1a0' : '#ffffff'); gr.addColorStop(0.55, cor); gr.addColorStop(1, esc);
+  osso(); c.lineWidth = 1.4; c.strokeStyle = dourado ? '#7a5208' : '#6a5a44'; c.stroke();
+  osso(); c.fillStyle = gr; c.fill();
+  if (dourado) {
+    const k = (t * 1.5) % 1, sx = x + 2 + k * 12, sy = y + 6;
+    c.fillStyle = '#fff'; c.beginPath();
+    c.moveTo(sx, sy - 2.5); c.lineTo(sx + 0.6, sy - 0.6); c.lineTo(sx + 2.5, sy); c.lineTo(sx + 0.6, sy + 0.6);
+    c.lineTo(sx, sy + 2.5); c.lineTo(sx - 0.6, sy + 0.6); c.lineTo(sx - 2.5, sy); c.lineTo(sx - 0.6, sy - 0.6); c.fill();
+  }
+  c.restore();
 }
 export function desenhaPernil(c, x, y) {
   R(c, x + 3, y + 4, 9, 8, '#b8562a'); R(c, x + 4, y + 5, 5, 3, '#e08048'); R(c, x + 10, y + 3, 4, 3, '#fff6e0'); R(c, x + 13, y + 2, 2, 2, '#fff6e0'); R(c, x + 3, y + 11, 9, 1, '#7a3018');
 }
 export function desenhaBola(c, x, y, r = 4) {
-  R(c, x - r + 1, y - r, r * 2 - 2, r * 2, '#d8f040'); R(c, x - r, y - r + 1, r * 2, r * 2 - 2, '#d8f040');
-  R(c, x - r + 1, y - 1, r * 2 - 2, 1, '#fff'); R(c, x - r + 2, y - r + 1, 2, 2, '#f8ffb0');
+  c.save();
+  const g = c.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.1, x, y, r);
+  g.addColorStop(0, '#f8ffb0'); g.addColorStop(0.6, '#d8f040'); g.addColorStop(1, '#8aa818');
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = g; c.fill();
+  c.lineWidth = 0.8; c.strokeStyle = '#4a5a10'; c.stroke();
+  c.beginPath(); c.arc(x - r * 1.1, y, r * 0.8, -0.9, 0.9); c.arc(x + r * 1.1, y, r * 0.8, Math.PI - 0.9, Math.PI + 0.9);
+  c.strokeStyle = '#fff'; c.lineWidth = 0.7; c.stroke();
+  c.restore();
 }
 export function desenhaHidrante(c, x, y, ativo, t) {
   const cor = ativo ? '#ff3a3a' : '#8a3030';
