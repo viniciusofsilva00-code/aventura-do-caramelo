@@ -6,6 +6,7 @@ import { estado, salva } from './estado.js';
 import { SFX, tocaMusica } from './audio.js';
 import { tremorLigado } from './opcoes.js';
 import * as S from './sprites.js';
+import { desenhaProps } from './props.js';
 import { mods as modsCao, caoAtual, CAES as caesLista } from './caes.js';
 import { criaInimigo, atualizaInimigo, derruba, criaItem, atualizaItem, criaBolinha, atualizaProjetil, criaChefe, atualizaChefe, atordoaChefe } from './entidades.js';
 
@@ -750,6 +751,7 @@ export function criaCenaFase({ aoFim } = {}) {
       const dy = a ? -Math.round(Math.sin((0.18 - a) / 0.18 * Math.PI) * 5) : 0;
       S.desenhaTile(c, ch, x, y + dy, tx, ty, F.tema, viz, F.t, extra);
     }
+    desenhaProps(c, F, { x: ox, y: oy, w: W, h: H }, F.t, F.morto ? null : F.j); // props de história e plaquinhas de segredo
     for (const p of F.plataformas) if (p.tipo === 'N') desenhaNuvem(c, p); else if (!p.inativa) S.desenhaPlataforma(c, p, F.tema, F.t);
     for (const cp of F.checkpoints) S.desenhaHidrante(c, cp.tx * TILE, cp.ty * TILE, cp.ativo, F.t);
     if (F.goal && F.goalVisivel) S.desenhaCasinha(c, F.goal.tx * TILE, F.goal.ty * TILE, F.t);
@@ -899,6 +901,7 @@ export function criaCenaFase({ aoFim } = {}) {
     entra(dados = {}) {
       const id = dados.id || dados.fase || (FASES[0] && FASES[0].id);
       F = carregaFase(id);
+      if (typeof window !== 'undefined') window.__fase = () => F; // só para depuração/QA
       try { tocaMusica(F.def.musica || F.tema); } catch (_) {}
     },
     sai() {},
