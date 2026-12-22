@@ -1,7 +1,7 @@
 // sprites.js — tudo desenhado com fillRect. Paletas fortes por tema.
 import { W, H, TILE } from './motor.js';
 import * as CEN from './cenario.js';
-import { IMG, artePronta, recolorida, tingida, solida, quadro, PALETA_CAO, caoSprite } from './arte.js';
+import { IMG, artePronta, recolorida, tingida, solida, quadro, PALETA_CAO, caoSprite, caoSolida, caoMeta } from './arte.js';
 
 const R = (c, x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(x, y, w, h); };
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -40,13 +40,15 @@ function quadroCao(e, t, rapido) {
 }
 function desenhaCaoArte(c, x, y, st) {
   const cao = st.cao || {}, id = cao.id || 'caramelo';
-  const img = st.silhueta ? solida('foxy', '#000000') : caoSprite(id);
+  const img = st.silhueta ? caoSolida(id, '#000000') : caoSprite(id);
+  const meta = caoMeta(id);
   if (!img) return false;
   const dir = (st.dir || 1) < 0 ? -1 : 1;
   c.save(); c.imageSmoothingEnabled = false;
   // ícone (HUD/mapa: t=0 parado): só a cabeça, 14 px de altura
   if (st.icone || (st.t === 0 && st.estado === 'parado' && !st.sx && !st.sy)) {
-    c.drawImage(img, 5, 9, 20, 14, Math.round(x) - 10, Math.round(y) - 14, 20, 14);
+    const [cx, cy] = meta ? meta.cabeca : [15, 16];
+    c.drawImage(img, cx - 10, cy - 7, 20, 14, Math.round(x) - 10, Math.round(y) - 14, 20, 14);
     c.restore(); return true;
   }
   const [fx, fy] = quadroCao(st.estado, st.t || 0, st.rapido);
@@ -59,13 +61,14 @@ function desenhaCaoArte(c, x, y, st) {
     // coleira (1 px) na base do pescoço + plaquinha; forma 2 = bolinha de tênis no peito
     const parado = st.estado === 'parado' || st.estado === 'correr' || st.estado === 'latir' || st.estado === 'nadar';
     if (parado) {
-      const nx = dir > 0 ? 0 : -6, ny = -9 + oy + (st.estado === 'correr' && fx % 3 === 1 ? -1 : 0);
+      const [pc, pr] = meta ? meta.pescoco : [16, 23];
+      const bob = meta ? ((st.estado === 'correr' || st.estado === 'nadar') ? meta.dyCorrer[fx] : st.estado === 'parado' ? meta.dyParado[fx] : 0) || 0 : 0;
+      const nx = dir > 0 ? pc - 15 : 10 - pc, ny = pr - 32 + oy + bob;
       const cor = COLEIRA[st.forma || 0] || COLEIRA[0];
-      R(c, nx + (dir > 0 ? 1 : 1), ny, 5, 1, cor);
-      R(c, nx + (dir > 0 ? 4 : 1), ny + 1, 1, 1, '#ffd23a');
-      if (st.forma === 2) { R(c, nx + (dir > 0 ? 5 : -2), ny + 2, 3, 3, '#d8f040'); R(c, nx + (dir > 0 ? 5 : -2), ny + 3, 3, 1, '#fff'); R(c, nx + (dir > 0 ? 5 : -2), ny + 4, 3, 1, '#8aa020'); }
+      R(c, nx, ny, 5, 1, cor);
+      R(c, nx + (dir > 0 ? 3 : 1), ny + 1, 1, 1, '#ffd23a');
+      if (st.forma === 2) { R(c, nx + (dir > 0 ? 5 : -3), ny + 2, 3, 3, '#d8f040'); R(c, nx + (dir > 0 ? 5 : -3), ny + 3, 3, 1, '#fff'); R(c, nx + (dir > 0 ? 5 : -3), ny + 4, 3, 1, '#8aa020'); }
     }
-    if (id === 'parafuso' && (Math.floor((st.t || 0) * 4) % 2)) R(c, dir > 0 ? -3 : 1, -22 + oy, 2, 2, '#40e0ff');
   }
   c.restore();
   return true;

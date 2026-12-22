@@ -2,6 +2,8 @@
 // Carrega as imagens uma vez, gera variações de cor em cache (paleta por cão, tom por mundo)
 // e expõe utilitários de desenho. Tudo cai para a arte desenhada em código enquanto não carregou.
 
+import { folhaCanvas, metaCao } from './caesPixel.js';
+
 const BASE = new URL('../arte/sunnyland/', import.meta.url);
 export const ARQS = {
   tileset: 'Layers/tileset.png', back: 'Layers/back.png', middle: 'Layers/middle.png',
@@ -149,7 +151,18 @@ export function solida(chave, cor = '#000') {
 // - orelha caída: apaga as 2 linhas de cima das orelhas, fecha o topo com contorno e pendura 2×3 px para os lados
 // - máscara (pug): focinho e orelhas escuros · antena (robô): 1×2 px + ponta ciano sobre a cabeça
 const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+// Folha da raça em pixel art própria (caesPixel.js); se falhar, cai para a raposa recolorida.
 export function caoSprite(id) {
+  try { const f = folhaCanvas(id); if (f) return f; } catch (e) { /* fallback abaixo */ }
+  return caoSpriteFoxy(id);
+}
+// Silhueta sólida da folha da raça (cães bloqueados na escolha).
+export function caoSolida(id, cor = '#000000') {
+  try { const f = folhaCanvas(id, cor); if (f) return f; } catch (e) { /* fallback abaixo */ }
+  return solida('foxy', cor);
+}
+export const caoMeta = id => { try { return metaCao(id); } catch (e) { return null; } };
+function caoSpriteFoxy(id) {
   const img = IMG.foxy; if (!img) return null;
   const p = PALETA_CAO[id] || PALETA_CAO.caramelo, k = 'cao|' + id;
   if (cache.has(k)) return cache.get(k);
