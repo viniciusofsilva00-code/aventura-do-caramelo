@@ -6,10 +6,16 @@ const CHAVE = 'caramelo-mundo-mudo';
 try { if (typeof localStorage !== 'undefined') muted = localStorage.getItem(CHAVE) === '1'; } catch (e) {}
 
 export const mudo = () => muted;
+// Volumes (0..1) definidos pelas OPÇÕES do menu: música no ganho mestre da trilha, efeitos em cada som.
+let volMus = 1, volSfx = 1;
+export function defineVolumes(m, s) {
+  volMus = Math.max(0, Math.min(1, +m || 0)); volSfx = Math.max(0, Math.min(1, +s || 0));
+  if (musGain && AC) musGain.gain.setTargetAtTime(muted ? 0 : 0.9 * volMus, AC.currentTime, 0.03);
+}
 export function alternaMudo() {
   muted = !muted;
   try { if (typeof localStorage !== 'undefined') localStorage.setItem(CHAVE, muted ? '1' : '0'); } catch (e) {}
-  if (musGain && AC) musGain.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.03);
+  if (musGain && AC) musGain.gain.setTargetAtTime(muted ? 0 : 0.9 * volMus, AC.currentTime, 0.03);
   return muted;
 }
 export function audioOn() {
@@ -22,7 +28,8 @@ export function audioOn() {
 }
 
 export function tone(f1, f2, dur, type = 'square', vol = 0.07, delay = 0) {
-  if (!AC || muted) return;
+  if (!AC || muted || volSfx <= 0) return;
+  vol *= volSfx;
   try {
     const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.setValueAtTime(f1, t);
@@ -33,7 +40,8 @@ export function tone(f1, f2, dur, type = 'square', vol = 0.07, delay = 0) {
 }
 export const seq = (notes, d = 0.08, type = 'square', vol = 0.06) => notes.forEach((f, i) => tone(f, f, d, type, vol, i * d));
 function ruido(dur, freq, tipo, vol, delay = 0) {
-  if (!AC || muted) return;
+  if (!AC || muted || volSfx <= 0) return;
+  vol *= volSfx;
   try {
     if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const t = AC.currentTime + delay, n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
@@ -68,6 +76,18 @@ export const SFX = {
   mapMove: () => tone(440, 520, 0.05, 'triangle', 0.05),
   enter: () => seq([392, 523, 659, 784], 0.07, 'square', 0.06),
   select: () => { tone(660, 880, 0.06, 'square', 0.05); },
+  // poderes dos cães (P4)
+  cava: () => { ruido(0.14, 380, 'lowpass', 0.1); tone(160, 90, 0.08, 'triangle', 0.06); },
+  pedra: () => { ruido(0.35, 700, 'lowpass', 0.14); tone(90, 40, 0.3, 'sawtooth', 0.06); tone(1400, 900, 0.05, 'square', 0.03, 0.05); },
+  sino: () => { tone(1568, 1560, 0.9, 'sine', 0.09); tone(2350, 2340, 0.6, 'sine', 0.04); tone(784, 780, 1.1, 'triangle', 0.05, 0.02); },
+  portao: () => { tone(220, 330, 0.12, 'square', 0.05); ruido(0.18, 2200, 'bandpass', 0.05); },
+  tique: () => tone(1200, 1200, 0.03, 'square', 0.03),
+  gelo: () => { tone(2200, 3100, 0.08, 'sine', 0.05); ruido(0.1, 5000, 'highpass', 0.04); },
+  arranque: () => { ruido(0.2, 2600, 'bandpass', 0.08); tone(500, 1100, 0.12, 'triangle', 0.05); },
+  nuvem: () => { tone(700, 1050, 0.1, 'sine', 0.06); ruido(0.12, 1800, 'bandpass', 0.04); },
+  trovao: () => { ruido(0.5, 350, 'lowpass', 0.18); tone(140, 40, 0.45, 'sawtooth', 0.09); tone(1800, 300, 0.12, 'square', 0.04); },
+  carga: () => seq([880, 1175, 1568], 0.05, 'square', 0.04),
+  superPulo: () => { tone(150, 1400, 0.3, 'square', 0.07); tone(300, 2000, 0.25, 'triangle', 0.05, 0.05); },
 };
 
 // ================= MÚSICAS (originais) =================
@@ -159,7 +179,7 @@ function musStep(S, i, t, dt) {
   if (d && d !== '-') musDrum(d, t);
 }
 function garanteGain() {
-  if (!musGain) { musGain = AC.createGain(); musGain.gain.value = muted ? 0 : 0.9; musGain.connect(AC.destination); }
+  if (!musGain) { musGain = AC.createGain(); musGain.gain.value = muted ? 0 : 0.9 * volMus; musGain.connect(AC.destination); }
 }
 function iniciaMusica(nome) {
   if (!AC || !SONGS[nome]) return;
@@ -182,7 +202,7 @@ export function paraMusica() {
 export function atualizaMusica() {
   if (!AC || !mus.name) return;
   garanteGain();
-  musGain.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.05);
+  musGain.gain.setTargetAtTime(muted ? 0 : 0.9 * volMus, AC.currentTime, 0.05);
   if (muted || mus.fim) return;
   const S = SONGS[mus.name], dt = 60 / S.bpm / 2, total = S.L.length;
   if (mus.next < AC.currentTime - 0.1) mus.next = AC.currentTime + 0.02;
