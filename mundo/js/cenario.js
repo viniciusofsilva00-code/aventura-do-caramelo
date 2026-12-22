@@ -155,6 +155,8 @@ function faixa(c, img, k, camX, y) {
 // retorna true se desenhou o fundo com a arte. ceuCode: função que desenha o céu em código (cidade/caverna/fábrica)
 export function fundoArte(c, tema, camX, camY, t, ceuCode) {
   if (!artePronta()) return false;
+  // caverna e fábrica: o middle.png (selva com palmeiras) não combina; usa os fundos temáticos em código
+  if (tema === 'caverna' || tema === 'fabrica') return false;
   const f = FUNDO[tema]; if (!f) return false;
   c.imageSmoothingEnabled = false;
   const py = k => -Math.round(camY * k);

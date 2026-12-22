@@ -399,7 +399,9 @@ function posicionaArte() {
       const x = Math.round(x0 + hash(i, sem) * (x1 - x0)), y = Math.round(y0 + hash(i, sem + 1) * (y1 - y0));
       const ch = escolhe(hash(i, sem + 2)); if (!ch) continue;
       const [w, h] = tam(ch);
-      if (cabeP(x, y, w, h, tema)) prop(ch, x, y, tema, ESC_P, hash(i, sem + 3) < 0.5);
+      if (!cabeP(x, y, w, h, tema)) continue;
+      prop(ch, x, y, tema, ESC_P, hash(i, sem + 3) < 0.5);
+      if (tema === 'cidade' && ch !== 'bush') DECOR.casas.push([x, Math.round(y - h * 0.42), w]);
     }
   };
   // quintal: casa da vó, árvores, pinheiros, arbustos, cogumelos e plaquinha
@@ -497,8 +499,6 @@ function posicionaComum(arte) {
   for (const [x, y, r] of [[1040, 178, 6], [1052, 190, 4], [926, 120, 5], [1124, 168, 6], [990, 60, 5]]) if (ok(x, y, r + 3, r * 2, 'fabrica', r)) DECOR.engrenagens.push([x, y, r]);
   for (const [x, y] of [[930, 178], [1004, 146], [1074, 186], [1110, 108], [948, 96]]) if (livre(x, y, 4)) DECOR.luzes.push([x, y]);
   for (const [x, y] of [[976, 200], [1120, 120]]) if (ok(x + 16, y + 16, 18, 32, 'fabrica', 16)) DECOR.esteiras.push([x, y]);
-  // janelas acesas nas casas da cidade
-  for (const [yy, fn] of ESTATICO_L) void yy, void fn;
 }
 
 // ---------- camadas (offscreen) ----------
@@ -509,6 +509,91 @@ let RASO1 = null;        // água rasa em degraus de 2 px
 let MASC = null;         // máscara de terra, células de 2 px
 let COSTA = [];          // células de água que tocam a terra (espuma)
 const MK = 2, MW = MAPA_W / MK, MH = MAPA_H / MK;
+
+// ---------- terreno com o tileset do pacote (modo arte) ----------
+const PAL_ARTE = {};
+function amostra(img, x, y) {
+  const k = novoCv(1, 1), g = k.getContext('2d');
+  g.drawImage(img, x, y, 1, 1, 0, 0, 1, 1);
+  const d = g.getImageData(0, 0, 1, 1).data;
+  return `rgb(${d[0]},${d[1]},${d[2]})`;
+}
+let POS_ARTE = null;
+function posArte() {           // onde ficam, no tileset original, os tons de grama e terra
+  if (POS_ARTE) return POS_ARTE;
+  const k = novoCv(IMG.tileset.width, IMG.tileset.height), g = k.getContext('2d');
+  g.drawImage(IMG.tileset, 0, 0);
+  const d = g.getImageData(48, 16, 16, 16).data;
+  const acha = (fn, padrao) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; if (d[i + 3] && fn(d[i], d[i + 1], d[i + 2])) return [48 + x, 16 + y]; } return padrao; };
+  POS_ARTE = {
+    claro: [52, 16],
+    medio: acha((r, gg, b) => gg > r + 40 && gg < 200, [52, 20]),
+    terra: [48, 48],
+  };
+  return POS_ARTE;
+}
+function palArte(tema) {
+  if (PAL_ARTE[tema]) return PAL_ARTE[tema];
+  const T = tingida('tileset', TOM[tema]) || IMG.tileset, p = posArte();
+  return (PAL_ARTE[tema] = { T, claro: amostra(T, ...p.claro), medio: amostra(T, ...p.medio), terra: amostra(T, ...p.terra) });
+}
+function chaoArte(g, x, y, i, j, tema) {
+  const P = palArte(tema), h = hash(i, j), rnd = k => hash(i * 31 + k, j * 17 + k * 7);
+  R(g, x, y, 16, 16, P.claro);
+  if (h < 0.45) { g.save(); g.globalAlpha = 0.16; const ax = x + (rnd(9) * 8 | 0), ay = y + (rnd(8) * 11 | 0); R(g, ax, ay, 7, 3, P.medio); R(g, ax + 1, ay - 1, 5, 5, P.medio); g.restore(); }
+  for (let k = 0; k < 2; k++) { const px = x + 1 + (rnd(k) * 12 | 0), py = y + 1 + (rnd(k + 3) * 13 | 0); R(g, px, py, 1, 1, P.medio); R(g, px + 2, py, 1, 1, P.medio); R(g, px + 1, py + 1, 1, 1, P.medio); }
+  if (h > 0.84) g.drawImage(P.T, h > 0.92 ? 48 : 16, 112, 16, 16, x, y, 16, 16);   // tufo de grama do tileset
+  if (tema === 'quintal' && h < 0.07) { const fx = x + 4 + (rnd(12) * 8 | 0), fy = y + 4 + (rnd(13) * 8 | 0), cor = ['#ffe040', '#ff6aa0', '#ffffff'][(h * 100 | 0) % 3];
+    R(g, fx - 1, fy, 3, 1, cor); R(g, fx, fy - 1, 1, 3, cor); R(g, fx, fy, 1, 1, '#ffb020'); }
+}
+// penhasco com os tiles do tileset: fileira de cima (com grama) e de baixo (arredondada)
+function penhArte(g, x, y, i, j, tema, base) {
+  const T = palArte(tema).T, y0 = base ? 80 : 16;
+  const fecha = (ii) => terraT(ii, j) || penhT(ii, j) || penh2T(ii, j);
+  const w = !fecha(i - 1), e = !fecha(i + 1);
+  if (w && e) { g.drawImage(T, 16, y0, 8, 16, x, y, 8, 16); g.drawImage(T, 88, y0, 8, 16, x + 8, y, 8, 16); }
+  else g.drawImage(T, w ? 16 : e ? 80 : 48, y0, 16, 16, x, y, 16, 16);
+}
+function desenhaTerrenoArte(g) {
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+    const k = TERRA[idx(i, j)];
+    if (k >= 0) chaoArte(g, i * T, j * T, i, j, REGIOES[k].tema);
+  }
+  // emendas serrilhadas entre mundos
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+    const a = TERRA[idx(i, j)]; if (a < 0) continue;
+    const cor = palArte(REGIOES[a].tema).claro;
+    if (terraT(i + 1, j) && TERRA[idx(i + 1, j)] !== a) for (let r = 0; r < 16; r += 2) R(g, (i + 1) * T, j * T + r, 1 + (hash(i * 5 + r, j) * 3 | 0), 2, cor);
+    if (terraT(i, j + 1) && TERRA[idx(i, j + 1)] !== a) for (let r = 0; r < 16; r += 2) R(g, i * T + r, (j + 1) * T, 2, 1 + (hash(i, j * 5 + r) * 3 | 0), cor);
+  }
+  // contorno nas bordas expostas, cantos arredondados
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+    const k = TERRA[idx(i, j)]; if (k < 0) continue;
+    const P = palArte(REGIOES[k].tema), x = i * T, y = j * T;
+    const n = !terraT(i, j - 1), w = !terraT(i - 1, j) && !penhT(i - 1, j), e = !terraT(i + 1, j) && !penhT(i + 1, j);
+    if (n) R(g, x, y, 16, 1, P.medio);
+    if (w) R(g, x, y, 1, 16, P.medio);
+    if (e) R(g, x + 15, y, 1, 16, P.medio);
+    const canto = dir => [4, 2, 1, 1].forEach((cw, r) => {
+      g.clearRect(dir < 0 ? x : x + 16 - cw, y + r, cw, 1);
+      R(g, dir < 0 ? x + cw : x + 15 - cw, y + r, 1, 1, P.medio);
+    });
+    if (n && w && !terraT(i - 1, j - 1)) canto(-1);
+    if (n && e && !terraT(i + 1, j - 1)) canto(1);
+  }
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+    if (PENH[idx(i, j)] >= 0) penhArte(g, i * T, j * T, i, j, REGIOES[PENH[idx(i, j)]].tema, false);
+    if (PENH2[idx(i, j)] >= 0) penhArte(g, i * T, j * T, i, j, REGIOES[PENH2[idx(i, j)]].tema, true);
+  }
+  ruas(g);
+}
+function ruas(g) {
+  for (let x = 650; x < 940; x++) {
+    if (temaEm(x, RUA) !== 'cidade' || temaEm(x, RUA + 9) !== 'cidade') continue;
+    R(g, x, RUA, 1, 9, '#33354a'); R(g, x, RUA, 1, 1, '#9aa0b8'); R(g, x, RUA + 8, 1, 1, '#9aa0b8'); R(g, x, RUA + 9, 1, 1, '#2a2c3e');
+    if (x % 12 < 6) R(g, x, RUA + 4, 1, 1, '#ffd84a');
+  }
+}
 
 function desenhaTerreno(g) {
   // chão
@@ -553,7 +638,8 @@ function desenhaTerreno(g) {
     const tema = REGIOES[k].tema, p = pal(tema), x = i * T, y = j * T;
     S.desenhaTile(g, '#', x, y, i, j, tema, tema === 'cidade' ? () => true : () => false, 0, {});
     if (tema === 'cidade') { R(g, x, y, 16, 2, '#8088a3'); R(g, x, y + 2, 16, 1, '#2a2e40'); }
-    R(g, x, y + 14, 16, 2, p.terraE); R(g, x, y + 15, 16, 1, 'rgba(0,0,0,.35)');
+    const dois = penh2T(i, j + 1);
+    if (!dois) { R(g, x, y + 14, 16, 2, p.terraE); R(g, x, y + 15, 16, 1, 'rgba(0,0,0,.35)'); }
     const w = !terraT(i - 1, j) && !penhT(i - 1, j), e = !terraT(i + 1, j) && !penhT(i + 1, j);
     if (w) R(g, x, y, 1, 16, p.terraE);
     if (e) R(g, x + 15, y, 1, 16, p.terraE);
@@ -562,24 +648,37 @@ function desenhaTerreno(g) {
       g.clearRect(cx0, yy, cw, 1);
       R(g, dir < 0 ? x + cw : x + 15 - cw, yy, 1, 1, p.terraE);
     });
+    if (!dois) { if (w) canto(-1); if (e) canto(1); }
+  }
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+    const k = PENH2[idx(i, j)]; if (k < 0) continue;
+    const tema = REGIOES[k].tema, p = pal(tema), x = i * T, y = j * T;
+    S.desenhaTile(g, '#', x, y, i, j, tema, () => true, 0, {});
+    R(g, x, y + 14, 16, 2, p.terraE); R(g, x, y + 15, 16, 1, 'rgba(0,0,0,.35)');
+    const w = !terraT(i - 1, j) && !penhT(i - 1, j) && !penh2T(i - 1, j), e = !terraT(i + 1, j) && !penhT(i + 1, j) && !penh2T(i + 1, j);
+    if (w) R(g, x, y, 1, 16, p.terraE);
+    if (e) R(g, x + 15, y, 1, 16, p.terraE);
+    const canto = dir => [4, 2, 1, 1].forEach((cw, r) => {
+      const yy = y + 15 - r; g.clearRect(dir < 0 ? x : x + 16 - cw, yy, cw, 1);
+      R(g, dir < 0 ? x + cw : x + 15 - cw, yy, 1, 1, p.terraE);
+    });
     if (w) canto(-1);
     if (e) canto(1);
   }
-  // ruas da cidade (só no chão)
-  for (let x = 650; x < 940; x++) {
-    if (temaEm(x, RUA) !== 'cidade' || temaEm(x, RUA + 9) !== 'cidade') continue;
-    R(g, x, RUA, 1, 9, '#33354a'); R(g, x, RUA, 1, 1, '#9aa0b8'); R(g, x, RUA + 8, 1, 1, '#9aa0b8'); R(g, x, RUA + 9, 1, 1, '#2a2c3e');
-    if (x % 12 < 6) R(g, x, RUA + 4, 1, 1, '#ffd84a');
-  }
-  for (const [, fn] of ESTATICO_L) { g.save(); fn(g); g.restore(); }
+  ruas(g);
 }
 
+let MODO_CAM = null;
 function montaCamadas() {
-  if (TERRA1 || !temDOM()) return;
+  if (!temDOM()) return;
+  const m = modo();
+  if (TERRA1 && MODO_CAM === m) return;
+  MODO_CAM = m;
+  posiciona(m === 'arte');
   TERRA1 = novoCv(MAPA_W, MAPA_H);
   const g = TERRA1.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingEnabled = false;
-  desenhaTerreno(g);
+  if (m === 'arte') desenhaTerrenoArte(g); else desenhaTerreno(g);
   // máscara 2 px a partir do terreno de verdade (inclui cantos arredondados)
   const d = g.getImageData(0, 0, MAPA_W, MAPA_H).data;
   MASC = new Uint8Array(MW * MH);
@@ -609,10 +708,11 @@ function montaCamadas() {
     const v = D[x + y * MW] / 3 * MK; // em px
     if (!v) continue;
     let cor = null;
-    if (v <= 2) { cor = 'rgba(200,250,255,0.75)'; COSTA.push([x * MK, y * MK, hash(x, y)]); }
-    else if (v <= 8) cor = 'rgba(120,225,250,0.55)';
-    else if (v <= 16) cor = 'rgba(80,190,245,0.38)';
-    else if (v <= 26) cor = 'rgba(60,160,235,0.2)';
+    const A = m === 'arte';
+    if (v <= 2) { cor = A ? 'rgba(214,243,255,0.9)' : 'rgba(200,250,255,0.75)'; COSTA.push([x * MK, y * MK, hash(x, y)]); }
+    else if (v <= 8) cor = A ? 'rgba(136,252,227,0.75)' : 'rgba(120,225,250,0.55)';
+    else if (v <= 16) cor = A ? 'rgba(71,243,255,0.55)' : 'rgba(80,190,245,0.38)';
+    else if (v <= 26) cor = A ? 'rgba(45,214,252,0.45)' : 'rgba(60,160,235,0.2)';
     if (cor) { r.fillStyle = cor; r.fillRect(x * MK, y * MK, MK, MK); }
   }
 }
@@ -624,21 +724,28 @@ function agua(x, y) {
 }
 
 // cache final em resolução real (k px por px lógico): mar liso + rasos + terreno em pixel nítido + brilhos lisos
-let CACHE = null, ESC = 0;
+let CACHE = null, ESC = 0, MODO_CACHE = null;
 function garanteCache(k) {
   if (!temDOM()) return;
   montaCamadas();
-  if (CACHE && ESC === k) return;
-  ESC = k;
+  if (CACHE && ESC === k && MODO_CACHE === MODO_CAM) return;
+  ESC = k; MODO_CACHE = MODO_CAM;
+  const A = MODO_CAM === 'arte';
   CACHE = CACHE || document.createElement('canvas');
   CACHE.width = MAPA_W * k; CACHE.height = MAPA_H * k;
   const g = CACHE.getContext('2d');
   g.setTransform(k, 0, 0, k, 0, 0);
   g.imageSmoothingEnabled = true;
   const oc = g.createLinearGradient(0, 0, 0, MAPA_H);
-  oc.addColorStop(0, '#2b84d6'); oc.addColorStop(0.55, '#1a62b4'); oc.addColorStop(1, '#103f88');
+  if (A) { oc.addColorStop(0, '#2fc4ff'); oc.addColorStop(0.6, '#2fb4fb'); oc.addColorStop(1, '#2a98ec'); }
+  else { oc.addColorStop(0, '#2b84d6'); oc.addColorStop(0.55, '#1a62b4'); oc.addColorStop(1, '#103f88'); }
   g.fillStyle = oc; g.fillRect(0, 0, MAPA_W, MAPA_H);
-  for (let i = 0; i < 34; i++) {
+  if (A && IMG.back) {   // faixas de brilho do mar do pacote (Layers/back.png), repetidas em listras suaves
+    g.save(); g.globalAlpha = 0.35; g.imageSmoothingEnabled = false;
+    for (let y = 0; y < MAPA_H; y += 64) for (let x = 0; x < MAPA_W; x += 384) g.drawImage(IMG.back, 0, 118, 384, 40, x + (y / 64 % 2) * 120 - 120, y + 10, 384, 40);
+    g.restore();
+  }
+  for (let i = 0; i < (A ? 0 : 34); i++) {
     const x = hash(i, 31) * MAPA_W, y = hash(i, 32) * MAPA_H, rr = 40 + hash(i, 33) * 70;
     const gr = g.createRadialGradient(x, y, 0, x, y, rr), cl = hash(i, 34) < 0.55;
     gr.addColorStop(0, cl ? 'rgba(110,200,255,0.22)' : 'rgba(6,26,80,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
@@ -651,6 +758,7 @@ function garanteCache(k) {
   g.imageSmoothingEnabled = false;
   g.drawImage(RASO1, 0, 0, MAPA_W, MAPA_H);
   g.drawImage(TERRA1, 0, 0, MAPA_W, MAPA_H);
+  for (const [, fn] of ESTATICO_L) { g.save(); g.imageSmoothingEnabled = false; fn(g); g.restore(); }
   g.imageSmoothingEnabled = true;
   // luz ambiente lisa por região (como os fundos das fases)
   const luz = (x, y, rr, cor) => { const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, cor); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
@@ -689,9 +797,10 @@ function vinheta() {
 
 // ---------- trilhas ----------
 const COR_TRILHA = { borda: '#7a5028', meio: '#dcb174', ponto: '#fff6dc' };
+const COR_TRILHA_ARTE = { borda: '#964b4c', meio: '#de9a60', ponto: '#ffe6b8' };
 const COR_SECRETA = { borda: '#8a3a6a', meio: '#f2a6d4', ponto: '#fff0fa' };
 function desenhaTrilha(c, g, lim = Infinity) {
-  const cor = g.c.secreto ? COR_SECRETA : COR_TRILHA;
+  const cor = g.c.secreto ? COR_SECRETA : MODO_CAM === 'arte' ? COR_TRILHA_ARTE : COR_TRILHA;
   const ps = g.passos;
   let n = 0; while (n < ps.length && ps[n].d <= lim) n++;
   // sombra/borda
@@ -817,7 +926,7 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
   function trilhasProntas() {
     if (!temDOM()) return null;
     const ids = GEO.map((g, i) => (caminhoAberto(g.c) && revelados?.has(i) && !revelando.some(r => r.i === i)) ? i : -1).filter(i => i >= 0);
-    const chave = ids.join(',');
+    const chave = MODO_CAM + ids.join(',');
     if (TRILHAS && chave === trilhasChave) return TRILHAS;
     TRILHAS = TRILHAS || novoCv(MAPA_W, MAPA_H);
     const c = TRILHAS.getContext('2d');
@@ -866,6 +975,11 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
         if (Math.sin(t * (0.25 + h * 0.7) + h * 50) <= -0.3) continue;
         R(c, x, y, 2, 3, h < 0.3 ? '#fff0b0' : '#ffc94a'); R(c, x, y, 1, 1, '#fffbe0');
         brilho(c, x + 1, y + 1.5, 4, '255,190,80', 0.35);
+      }
+      for (const [x, y, w] of DECOR.casas) {
+        if (!visivel(x, y)) continue;
+        const f = 0.75 + Math.sin(t * 2.3 + x) * 0.1 + (Math.sin(t * 17 + x * 3) > 0.92 ? -0.2 : 0);
+        brilho(c, x, y, w * 0.55, '255,180,80', 0.32 * f, true);
       }
       for (const [x, y] of DECOR.postes) {
         if (!visivel(x, y)) continue;
@@ -1121,7 +1235,7 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
       const sw = Math.max(4, 7 - Math.round((somY - pes) / 4));
       R(c, Math.round(cx) - sw, somY - 1, sw * 2, 2, 'rgba(10,20,10,.32)');
       const est = entrando > 0 || (andando && elev > 1 && elev < ELEV - 0.5) ? 'pular' : andando ? 'correr' : 'parado';
-      S.desenhaCaramelo(c, Math.round(cx) - 2 * dirX + tremor, pes, {
+      S.desenhaCaramelo(c, Math.round(cx) - (MODO_CAM === 'arte' ? 0 : 2 * dirX) + tremor, pes, {
         estado: est, t, dir: dirX, forma: estado.forma, cao: caoAtual(), piscando: !andando && (t % 3.2) < 0.12,
       });
 
