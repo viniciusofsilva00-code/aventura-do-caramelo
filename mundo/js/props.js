@@ -242,7 +242,7 @@ function lore(c, x, b, t, o, id) { // pegada brilhando no chão, na cor do cão
 
 // ---------- plaquinha de segredo ----------
 const VERBO = { caramelo: 'PLANA', pacoca: 'CAVA', pipoca: 'QUEBRA', floquinho: 'SOBE', trovao: 'ABRE', nevasca: 'CONGELA', parafuso: 'SALTA' };
-const NOME = { caramelo: 'O CARAMELO', pacoca: 'A PAÇOCA', pipoca: 'O PIPOCA', floquinho: 'O FLOQUINHO', trovao: 'O TROVÃO', nevasca: 'A NEVASCA', parafuso: 'O PARAFUSO' };
+const NOME = { caramelo: 'O CARAMELO', pacoca: 'A PAÇOCA', pipoca: 'A PIPOCA', floquinho: 'O FLOQUINHO', trovao: 'O TROVÃO', nevasca: 'A NEVASCA', parafuso: 'O PARAFUSO' };
 function placaSegredo(c, s, t, jog, caoAtualId) {
   const cd = caoPorId(s.cao); if (!cd) return;
   const x = s.x * TILE, b = (s.y + 1) * TILE, cx = x + 8;
