@@ -4,18 +4,18 @@
 export const LEGENDA = ".#B=?!-o*^LwRFHV<>CPG|grpsaecbK";
 
 export const MUNDOS = [
-  { n: 1, nome: "Quintal da Vó", intro: "O sinal da fábrica hipnotizou o quintal, e a Vó sumiu.", vilao: "Gatão do Muro", tema: 'quintal', cor: '#7ec850', fases: ["1-1", "1-2", "1-3", "1-C"] },
-  { n: 2, nome: "Praia do Sol", intro: "O rastro da Vó segue pela orla até o castelo de areia.", vilao: "Rei Caranguejo", tema: 'praia', cor: '#f5d76e', fases: ["2-1", "2-2", "2-3", "2-4", "2-C"] },
-  { n: 3, nome: "Mina dos Cristais", intro: "Nas profundezas, os cristais alimentam a antena do vilão.", vilao: "Gato Rei da Mina", tema: 'caverna', cor: '#8e6cc9', fases: ["3-1", "3-2", "3-3", "3-C"] },
-  { n: 4, nome: "Telhados da Cidade", intro: "Por cima dos telhados, rumo à antena gigante da cidade.", vilao: "Pombo-Rei", tema: 'cidade', cor: '#e07a5f', fases: ["4-1", "4-2", "4-3", "4-C"] },
-  { n: 5, nome: "Fábrica do MECA-BIGODE", intro: "A fábrica onde tudo começou. A Vó está lá dentro.", vilao: "MECA-BIGODE", tema: 'fabrica', cor: '#7d8597', fases: ["5-1", "5-2", "5-C"] },
+  { n: 1, nome: "Quintal da Vó", intro: "Os bichos do quintal esqueceram uns aos outros. Por quê?", vilao: "Gatão do Muro", tema: 'quintal', cor: '#7ec850', fases: ["1-1", "1-2", "1-3", "1-C"] },
+  { n: 2, nome: "Praia do Sol", intro: "As ondas trazem coleiras sem dono. De quem eram?", vilao: "Rei Caranguejo", tema: 'praia', cor: '#f5d76e', fases: ["2-1", "2-2", "2-3", "2-4", "2-C"] },
+  { n: 3, nome: "Mina dos Cristais", intro: "Dizem que os cristais da mina guardam memórias.", vilao: "Gato Rei da Mina", tema: 'caverna', cor: '#8e6cc9', fases: ["3-1", "3-2", "3-3", "3-C"] },
+  { n: 4, nome: "Telhados da Cidade", intro: "Lá de cima se vê tudo. Até o que alguém quis esconder.", vilao: "Pombo-Rei", tema: 'cidade', cor: '#e07a5f', fases: ["4-1", "4-2", "4-3", "4-C"] },
+  { n: 5, nome: "Fábrica do MECA-BIGODE", intro: "A fábrica já foi uma casa. Alguém esperou numa janela.", vilao: "MECA-BIGODE", tema: 'fabrica', cor: '#7d8597', fases: ["5-1", "5-2", "5-C"] },
 ];
 
 export const FASES = [
   {
     id: '1-1', mundo: 1, nome: "Primeiro Latido", tema: 'quintal', tempo: 300, musica: 'quintal', chefe: false,
     ideia: "tutorial: correr, pular, blocos ?, ! e = e o primeiro gato",
-    historia: ["A Vó sumiu! Só sobrou o avental e um cheiro de sardinha.","Caramelo fareja o rastro. Primeiro latido da aventura!"],
+    historia: ["O pote vazio. O portão fechado. A Vó não lembrou dele.", "PAÇOCA: Calma! Aquele osso brilhante caiu pra lá!"],
     mapa: [
       'B.........................................................................................................................................................................',
       'B.........................................................................................................................................................................',
@@ -37,7 +37,7 @@ export const FASES = [
   {
     id: '1-2', mundo: 1, nome: "Varal da Vó", tema: 'quintal', tempo: 300, musica: 'quintal', chefe: false,
     ideia: "varais one-way em zigue-zague e o primeiro wall-jump",
-    historia: ["Os lençóis da Vó viraram cordas de escalada.","Lá de cima dá pra ver: o rastro vai pro muro do fundo."],
+    historia: ["Os bichos do quintal se olham como estranhos.", "PIPOCA: É o Sinal. Ele apaga quem a gente ama."],
     mapa: [
       'B...........................................................*.................................................................................................................................',
       'B.............................................................................................................................................................................................',
@@ -59,7 +59,7 @@ export const FASES = [
   {
     id: '1-3', mundo: 1, nome: "Horta Alta", tema: 'quintal', tempo: 300, musica: 'quintal', chefe: false,
     ideia: "subida vertical pela horta com poco secreto de wall-jump",
-    historia: ["Na horta, as couves cresceram com o sinal da fábrica.","Os gambás estão hipnotizados... e muito perfumados."],
+    historia: ["No alto da horta, um Osso Dourado pulsa feito coração.", "PAÇOCA: Tem certeza que é por aqui? Tô com medo."],
     mapa: [
       '..........................................................................................................................................................................',
       '...............................................................*..........................................................................................................',
@@ -90,7 +90,20 @@ export const FASES = [
   {
     id: '1-C', mundo: 1, nome: "Muro do Gatão", tema: 'quintal', tempo: 240, musica: 'chefe', chefe: true,
     ideia: "Gatão do Muro corre e pisa forte; vasos caem do muro",
-    historia: ["O Gatão do Muro prendeu o Floquinho numa gaiola.","Late alto, Caramelo: ninguém pula o muro da Vó!"],
+    historia: ["No muro do fundo, uma gaiola. Dentro, o Floquinho.", "Em cima do muro, quem manda: o Gatão do Muro."],
+    dialogo: [
+      { quem: "GATÃO DO MURO", txt: "Daqui de cima eu vejo tudo, vira-lata. Aqui ninguém fica. Nem você, nem o poodle." },
+      { quem: "CARAMELO", txt: "Eu só quero meu amigo de volta. E a Vó. Sai da frente." },
+      { quem: "GATÃO DO MURO", txt: "A Vó? Ela nem lembra de você. Ninguém lembra de ninguém. É melhor assim." },
+      { quem: "PIPOCA", txt: "Ele repete isso como quem tenta se convencer." },
+      { quem: "GATÃO DO MURO", txt: "Chega! Quem pula o meu muro, cai!" },
+    ],
+    revelacao: [
+      { quem: "GATÃO DO MURO", txt: "Eu... também fui expulso de um quintal, um dia. Tinha esquecido como doía." },
+      { quem: "FLOQUINHO", txt: "Caramelo! Eu sabia que alguém vinha. Meu pelo está um horror, mas obrigado." },
+      { quem: "FLOQUINHO", txt: "Antes de tudo apagar, eu vi: a luz roxa sai da chaminé da Fábrica Velha." },
+      { quem: "PIPOCA", txt: "Então o Sinal tem dono. E o dono mora naquela fábrica." },
+    ],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       'B................................................B',
@@ -112,7 +125,7 @@ export const FASES = [
   {
     id: '2-1', mundo: 2, nome: "Areia Quente", tema: 'praia', tempo: 300, musica: 'praia', chefe: false,
     ideia: "molas na areia e caranguejos andando de lado",
-    historia: ["Floquinho viu a Vó num carrinho rumo à praia.","A areia queima a pata. Corre, que o rastro esfria!"],
+    historia: ["FLOQUINHO: O Sinal vem da chaminé da Fábrica Velha.", "E o caminho até ela passa pela Praia do Sol."],
     mapa: [
       'B.............................................................................................................................................................................................',
       'B................................................................*........................................................*...................................................................',
@@ -134,7 +147,7 @@ export const FASES = [
   {
     id: '2-2', mundo: 2, nome: "Recife Fundo", tema: 'praia', tempo: 300, musica: 'praia', chefe: false,
     ideia: "fase quase toda nadando entre colunas e ouricos do mar",
-    historia: ["O rastro some no mar. Prende a respiração!","No fundo, os ouriços piscam no ritmo do sinal."],
+    historia: ["As ondas trazem coleiras sem dono. Dezenas delas.", "PIPOCA: Cada coleira era um bicho que alguém amava."],
     mapa: [
       'B.................................................................c.....................................................................c...........................................',
       'B...............................................................######................................................................#####.........................................',
@@ -156,7 +169,7 @@ export const FASES = [
   {
     id: '2-3', mundo: 2, nome: "Pier Velho", tema: 'praia', tempo: 300, musica: 'praia', chefe: false,
     ideia: "plataformas que caem em sequencia sobre o mar",
-    historia: ["O píer velho range. Cada tábua é um suspense.","Lá na ponta, uma pegada de bota de ferro."],
+    historia: ["No píer, nomes gravados na madeira. Ninguém lembra.", "PAÇOCA: Se a Vó te esqueceu... será que me esquece?"],
     mapa: [
       'B.......................................................................................................................................................................................................',
       'B..............................................................................................................*........................................................................................',
@@ -178,7 +191,7 @@ export const FASES = [
   {
     id: '2-4', mundo: 2, nome: "Ventania na Orla", tema: 'praia', tempo: 300, musica: 'praia', chefe: false,
     ideia: "tudo junto: molas, pombos e plataformas que caem",
-    historia: ["A ventania traz um panfleto: \"MIAU-INDÚSTRIAS\".","Pombos hipnotizados patrulham a orla. Abaixa a cabeça!"],
+    historia: ["O vento traz areia e, no meio dela, um sussurro:", "\"Quem não lembra, não sofre.\" Uma voz baixa. Fria."],
     mapa: [
       '..................................................................................................................................................................................................................',
       '..................................................................................................................................................................................................................',
@@ -205,7 +218,20 @@ export const FASES = [
   {
     id: '2-C', mundo: 2, nome: "Trono de Areia", tema: 'praia', tempo: 240, musica: 'chefe', chefe: true,
     ideia: "Rei Caranguejo anda de lado, ergue as pinças e lança bolhas",
-    historia: ["O Rei Caranguejo guarda o Trovão no castelo de areia.","Pinça grande, coração pequeno. Mostra quem manda!"],
+    historia: ["No castelo de conchas mora o Rei Caranguejo.", "Numa concha trancada, alguém late: é o Trovão."],
+    dialogo: [
+      { quem: "REI CARANGUEJO", txt: "Clec. Bem-vindos ao meu castelo. Cada concha aqui já foi a casa de alguém." },
+      { quem: "PAÇOCA", txt: "Você roubou a casa dos outros?!" },
+      { quem: "REI CARANGUEJO", txt: "A maré levou a minha. Ninguém me devolveu nada. Por que eu devolveria?" },
+      { quem: "CARAMELO", txt: "Porque você sabe como dói. Solta o Trovão." },
+      { quem: "REI CARANGUEJO", txt: "O gato da fábrica me prometeu: nunca mais vou perder nada. Clec!" },
+    ],
+    revelacao: [
+      { quem: "REI CARANGUEJO", txt: "Fiquem com as conchas. Elas nunca foram minhas." },
+      { quem: "TROVÃO", txt: "Obrigado, recruta. Fui cão de polícia. Investigo até dormindo." },
+      { quem: "TROVÃO", txt: "As coleiras no mar são dos bichos que o Bigode recrutou. Ele apaga o nome e leva o bicho." },
+      { quem: "CARAMELO", txt: "Bigode... Então o dono do Sinal tem um nome." },
+    ],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       'B..................................................B',
@@ -227,7 +253,7 @@ export const FASES = [
   {
     id: '3-1', mundo: 3, nome: "Galeria Escura", tema: 'caverna', tempo: 300, musica: 'caverna', chefe: false,
     ideia: "morcegos dormindo no teto e ouricos que nao se pisam",
-    historia: ["Trovão conhece um atalho: a mina abandonada.","Silêncio... os morcegos dormem de cabeça pra baixo."],
+    historia: ["TROVÃO: Fui cão de polícia. Conheço essa mina.", "Os cristais mostram lembranças que não são nossas."],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
@@ -249,7 +275,7 @@ export const FASES = [
   {
     id: '3-2', mundo: 3, nome: "Elevadores de Cristal", tema: 'caverna', tempo: 300, musica: 'caverna', chefe: false,
     ideia: "elevadores verticais sobre lagos de lava",
-    historia: ["Os cristais brilham com a mesma luz da antena.","Alguém está minerando energia pro MECA-BIGODE."],
+    historia: ["Num cristal, uma menina abraça um gato rajado.", "PIPOCA: Ela chama o gato de Bigode. Bigode..."],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       'B.........................................b........................*..................b.....................................b....b.........................B...B..............................',
@@ -271,7 +297,7 @@ export const FASES = [
   {
     id: '3-3', mundo: 3, nome: "Poço Profundo", tema: 'caverna', tempo: 300, musica: 'caverna', chefe: false,
     ideia: "pocos verticais de wall-jump e lagos de lava no alto",
-    historia: ["Mais fundo, mais quente. A lava borbulha lá embaixo.","Ouve? Um uivo de husky ecoa nas paredes!"],
+    historia: ["Outro cristal: um carro partindo. Um gato na janela.", "TROVÃO: Ouviram? Um uivo de husky lá no fundo."],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       '......................................................................................................................................................',
@@ -306,7 +332,20 @@ export const FASES = [
   {
     id: '3-C', mundo: 3, nome: "Trono do Gato Rei", tema: 'caverna', tempo: 240, musica: 'chefe', chefe: true,
     ideia: "arena do Gato Rei da Mina com plataformas para pular nele",
-    historia: ["O Gato Rei da Mina congelou a Nevasca num cristal.","Quebra a coroa dele e derrete esse gelo!"],
+    historia: ["No trono de cristal, o Gato Rei da Mina espera.", "Aos pés dele, a Nevasca, presa num gelo azul."],
+    dialogo: [
+      { quem: "GATO REI DA MINA", txt: "Vocês tocaram os cristais. Então já sabem a verdade sobre ele." },
+      { quem: "CARAMELO", txt: "Vimos um gato e uma menina. Ele era amado." },
+      { quem: "GATO REI DA MINA", txt: "Era. Depois foi deixado. Bigode me ensinou: o amor é uma promessa que sempre quebra." },
+      { quem: "PIPOCA", txt: "E por isso ninguém mais pode amar? Isso não é cura. É vingança." },
+      { quem: "GATO REI DA MINA", txt: "É misericórdia. E eu fui o primeiro a jurar por ela. Ao trono!" },
+    ],
+    revelacao: [
+      { quem: "GATO REI DA MINA", txt: "Se ele estiver errado... então eu esqueci tudo por nada." },
+      { quem: "NEVASCA", txt: "...Obrigada. Eu fiquei calada tempo demais. Preciso contar." },
+      { quem: "NEVASCA", txt: "Eu conheci o Bigode. Era só um gato numa janela, esperando. Como eu, um dia." },
+      { quem: "NEVASCA", txt: "Ele não nasceu mau. Foi abandonado. E decidiu que ninguém mais teria um lar." },
+    ],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       'B...........B....................................B',
@@ -328,7 +367,7 @@ export const FASES = [
   {
     id: '4-1', mundo: 4, nome: "Pulo de Predio", tema: 'cidade', tempo: 300, musica: 'cidade', chefe: false,
     ideia: "saltos longos correndo entre predios de alturas diferentes",
-    historia: ["Da boca da mina se vê a cidade e a antena gigante.","O caminho mais curto? Por cima dos prédios!"],
+    historia: ["NEVASCA: Eu sabia do Bigode. Também fui deixada.", "Dos telhados se vê a cidade inteira. E a chaminé."],
     mapa: [
       'B.......................................................................................................................................................................................................',
       'B.......................................................................................................................................................................................................',
@@ -350,7 +389,7 @@ export const FASES = [
   {
     id: '4-2', mundo: 4, nome: "Obra Suspensa", tema: 'cidade', tempo: 300, musica: 'cidade', chefe: false,
     ideia: "andaimes com plataformas moveis horizontais e verticais",
-    historia: ["Uma obra no meio do caminho. Nada de capacete.","Um cão de metal vigia de longe... e foge."],
+    historia: ["Um cão de lata observa a turma de longe. E foge.", "PAÇOCA: Ele tinha olhos tristes. De lata, mas tristes."],
     mapa: [
       '........................................................................................................................................................................................................',
       '........................................................................................................................................................................................................',
@@ -377,7 +416,7 @@ export const FASES = [
   {
     id: '4-3', mundo: 4, nome: "Correria nos Telhados", tema: 'cidade', tempo: 300, musica: 'cidade', chefe: false,
     ideia: "corrida sem parar: predios, moveis, plataformas que caem e aspiradores",
-    historia: ["Os aspiradores-robô vieram caçar o Caramelo.","Sem parar! A antena fica no topo da última torre."],
+    historia: ["Pombos espiões levam bilhetes para a fábrica.", "Num deles: \"O FILHO PERFEITO NÃO ABANDONA.\""],
     mapa: [
       'B.....................................................................................................................................................................................................................................',
       'B.....................................................................................................*.........................................B.*...................................................................................',
@@ -399,7 +438,21 @@ export const FASES = [
   {
     id: '4-C', mundo: 4, nome: "Torre do Pombo-Rei", tema: 'cidade', tempo: 240, musica: 'chefe', chefe: true,
     ideia: "Pombo-Rei voa em oito, mergulha e fica tonto no chão",
-    historia: ["O Pombo-Rei controla o céu e um cão-robô: Parafuso.","Derruba o Pombo-Rei e o controle remoto vai junto!"],
+    historia: ["No alto da torre, o Pombo-Rei segura um controle.", "Na ponta do fio, preso: o cão de lata, Parafuso."],
+    dialogo: [
+      { quem: "POMBO-REI", txt: "Rru. Eu vigio vocês desde o quintal. Eu vejo tudo e conto tudo a ele." },
+      { quem: "PARAFUSO", txt: "BIP. ORDEM: CAPTURAR CÃES. ORDEM... CAPTURAR..." },
+      { quem: "CARAMELO", txt: "Parafuso! Você não precisa obedecer. Você pode escolher." },
+      { quem: "POMBO-REI", txt: "Escolher? Ele foi feito pra não ter escolha. Um filho programado não abandona." },
+      { quem: "POMBO-REI", txt: "Agora, cachorrinho, vamos ver quem cai primeiro desta torre." },
+    ],
+    revelacao: [
+      { quem: "PARAFUSO", txt: "BIP... O controle quebrou. Eu... posso abanar o rabo?" },
+      { quem: "PAÇOCA", txt: "Pode! Abana o quanto quiser! Bem-vindo à família, lata!" },
+      { quem: "POMBO-REI", txt: "Rru... Então ouçam o que eu nunca tive coragem de contar a ele." },
+      { quem: "POMBO-REI", txt: "Anos depois, a menina Lia voltou. Achou a casa em ruínas e procurou o gato. Ele já tinha se escondido." },
+      { quem: "NEVASCA", txt: "A promessa não foi quebrada. Ela só chegou tarde." },
+    ],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       'B....................................................B',
@@ -421,7 +474,7 @@ export const FASES = [
   {
     id: '5-1', mundo: 5, nome: "Linha de Montagem", tema: 'fabrica', tempo: 300, musica: 'fabrica', chefe: false,
     ideia: "esteiras a favor e contra, com espinhos no caminho",
-    historia: ["Parafuso abana o rabo pela primeira vez: tá livre!","Ele conhece a fábrica. \"Por aqui\", bipa ele."],
+    historia: ["PARAFUSO: Fui feito pra obedecer. Escolhi vocês.", "A Fábrica Velha range. Um dia, ela foi uma casa."],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       'B............................................................................................................................................................................B...B................................',
@@ -443,7 +496,7 @@ export const FASES = [
   {
     id: '5-2', mundo: 5, nome: "Caldeira de Ácido", tema: 'fabrica', tempo: 300, musica: 'fabrica', chefe: false,
     ideia: "tudo junto: esteiras, acido, elevadores, wall-jump e aspiradores",
-    historia: ["Parafuso conta: o MECA-BIGODE quer a receita da Vó.","Biscoito de sardinha infinito para gatos do mundo todo."],
+    historia: ["Na caldeira, um papel de parede de flores, queimado.", "NEVASCA: Era o quarto da Lia. Ele mora nas ruínas."],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       '................................................................................................................................................................................B...B.......................................',
@@ -472,7 +525,23 @@ export const FASES = [
   {
     id: '5-C', mundo: 5, nome: "Sala do MECA-BIGODE", tema: 'fabrica', tempo: 300, musica: 'chefe', chefe: true,
     ideia: "chefe final MECA-BIGODE com esteiras na arena",
-    historia: ["A Vó está presa na cozinha do MECA-BIGODE.","É agora, Caramelo! Desliga esse bigode de lata!"],
+    historia: ["Os Ossos Dourados pulsam juntos na mochila.", "No alto da chaminé, dois olhos de lâmpada acendem."],
+    dialogo: [
+      { quem: "MECA-BIGODE", txt: "Então você é o vira-lata que anda juntando os meus ossos. Que gesto comovente." },
+      { quem: "CARAMELO", txt: "São do Coração do Lar. Os bichos merecem lembrar de quem amam." },
+      { quem: "MECA-BIGODE", txt: "Lembrar para quê? Para esperar numa janela até o vidro embaçar? Eu poupei todos disso." },
+      { quem: "CARAMELO", txt: "A Lia voltou, Bigode. Ela procurou você." },
+      { quem: "MECA-BIGODE", txt: "Mentira. ...Se fosse verdade, tudo isto teria sido por nada. NÃO! NÃO É VERDADE!" },
+      { quem: "PARAFUSO", txt: "Pai... por favor." },
+      { quem: "MECA-BIGODE", txt: "Você não é meu filho. É uma lata que esqueceu o próprio lugar." },
+    ],
+    revelacao: [
+      { quem: "MECA-BIGODE", txt: "Engrenagens... paradas. O Coração voltou a bater. Eu consigo ouvir." },
+      { quem: "CARAMELO", txt: "Vem com a gente, Bigode. Ainda dá tempo." },
+      { quem: "", txt: "O Caramelo estende a pata. Bigode olha, quase aceita... e recua." },
+      { quem: "MECA-BIGODE", txt: "Tarde demais para mim. Não para você." },
+      { quem: "", txt: "A fumaça engole a fábrica, que se apaga. No chão, só fica uma coleira velha: BIGODE." },
+    ],
     mapa: [
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
       'B...........B..........................................B',

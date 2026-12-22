@@ -49,3 +49,15 @@ test('lore: toda fase tem historia curta e todo mundo tem intro e vilao', () => 
   }
   for (const m of MUNDOS) assert.ok(m.intro && m.vilao, `mundo ${m.n}`);
 });
+
+test('lore: toda fase de chefe tem dialogo (3+ falas) e revelacao', () => {
+  for (const f of FASES.filter((x) => x.chefe)) {
+    for (const campo of ['dialogo', 'revelacao']) {
+      const d = f[campo];
+      assert.ok(Array.isArray(d) && d.length >= (campo === 'dialogo' ? 3 : 1), `${f.id} ${campo}`);
+      for (const fala of d) assert.ok(typeof fala.quem === 'string' && fala.txt && fala.txt.length <= 140, `${f.id}: ${fala.txt}`);
+    }
+  }
+  const fim = FASES.find((f) => f.id === '5-C').revelacao.map((d) => d.txt).join(' ');
+  assert.ok(fim.includes('Tarde demais para mim. Não para você.'));
+});

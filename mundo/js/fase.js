@@ -5,7 +5,7 @@ import { FASES, MUNDOS } from './fases.js';
 import { estado, salva } from './estado.js';
 import { SFX, tocaMusica } from './audio.js';
 import * as S from './sprites.js';
-import { mods as modsCao, caoAtual } from './caes.js';
+import { mods as modsCao, caoAtual, CAES as caesLista } from './caes.js';
 import { criaInimigo, atualizaInimigo, derruba, criaItem, atualizaItem, criaBolinha, atualizaProjetil, criaChefe, atualizaChefe } from './entidades.js';
 
 const INIMIGOS = new Set(['g', 'r', 'p', 's', 'a', 'e', 'c', 'b']);
@@ -90,7 +90,12 @@ export function criaCenaFase({ aoFim } = {}) {
     sfx: (n, en, so) => { if (!en || Math.abs(en.x - F.j.x) < 220) som(n); },
     particulas: (x, y, n, cor) => particulas(x, y, n, cor),
     shake, addProjetil: p => F.projeteis.push(p),
-    chefeAcordou: (b) => { som('pause'); F.chefeBarra = 1; if (b?.fala) popup(b.x - 40, b.y - 20, b.fala, '#ffd040'); },
+    chefeAcordou: (b) => {
+      som('pause'); F.chefeBarra = 1;
+      // diálogo antes do chefe (fases.js: dialogo); sem diálogo, mostra só o grito do chefe
+      if (F.def.dialogo?.length && !F.dlgVisto) { F.dlgVisto = true; abreDialogo(F.def.dialogo); }
+      else if (b?.fala) popup(b.x - 40, b.y - 20, b.fala, '#ffd040');
+    },
     tocaBloco: (p, dir) => {
       const tx = Math.floor((dir > 0 ? p.x + p.w + 1 : p.x - 1) / TILE), ty = Math.floor((p.y + p.h / 2) / TILE);
       if (tileEm(tx, ty) === '=') quebra(tx, ty);
@@ -136,6 +141,75 @@ export function criaCenaFase({ aoFim } = {}) {
     F.morto = true; F.fimT = 0; estado.forma = 0; som('die'); shake(6); F.hitstop = 0.25;
     F.j.vy = -300; F.j.vx = 0;
   }
+  // ---------- diálogo estilo RPG (antes/depois do chefe) ----------
+  // A fase congela; PULO/AÇÃO completa o texto ou avança; START pula o diálogo inteiro.
+  function abreDialogo(falas, aoFim) { F.dlg = { falas, i: 0, tc: 0, t: 0, aoFim }; Input.puloP = false; }
+  const VEL_DLG = 45;
+  function atualizaDialogo(dt) {
+    const d = F.dlg; d.t += dt; d.tc += dt; F.t += dt; F.anim += dt;
+    for (const p of F.particulas) { p.vida -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+    F.particulas = F.particulas.filter(p => p.vida > 0);
+    if (d.t < 0.35) return;
+    const fecha = () => { F.dlg = null; Input.puloP = false; Input.startP = false; Input.acaoP = false; d.aoFim?.(); };
+    if (Input.startP) { som('enter'); fecha(); return; }
+    if (Input.puloP || Input.acaoP) {
+      if (d.tc * VEL_DLG < d.falas[d.i].txt.length) { d.tc = 99; Input.puloP = false; return; }
+      som('select');
+      if (++d.i >= d.falas.length) { fecha(); return; }
+      d.tc = 0; Input.puloP = false; Input.acaoP = false;
+    }
+  }
+  const semAcento = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  function quebraLinhas(txt, larg) {
+    const linhas = []; let atual = '';
+    for (const p of txt.split(' ')) {
+      const tenta = atual ? atual + ' ' + p : p;
+      if (atual && larguraTexto(tenta) > larg) { linhas.push(atual); atual = p; } else atual = tenta;
+    }
+    if (atual) linhas.push(atual);
+    return linhas;
+  }
+  function desenhaDialogo(c) {
+    const d = F.dlg, fala = d.falas[d.i];
+    const a = Math.min(1, d.t * 5);
+    c.fillStyle = `rgba(6,4,16,${0.45 * a})`; c.fillRect(0, 0, W, H);
+    // faixas de cinema
+    const fx = Math.round(14 * a); c.fillStyle = '#000'; c.fillRect(0, 0, W, fx); c.fillRect(0, H - fx, W, fx);
+    const bx = 10, bh = 66, by = H - bh - 16, bw = W - 20;
+    caixa(c, bx, by, bw, bh);
+    const quem = fala.quem || '';
+    const cao = quem && caesLista.find(k => semAcento(k.nome) === semAcento(quem));
+    const ehChefe = quem && F.chefe && semAcento(F.chefe.nome || '').replace(/-/g, ' ') === semAcento(quem).replace(/-/g, ' ');
+    let tx = bx + 10;
+    if (cao || ehChefe) {
+      const px = bx + 6, py = by + 6, ps = bh - 12;
+      c.fillStyle = ehChefe ? '#2a0e18' : '#1a2440'; c.fillRect(px, py, ps, ps);
+      c.fillStyle = '#f4c06a'; c.fillRect(px, py, ps, 1); c.fillRect(px, py + ps - 1, ps, 1); c.fillRect(px, py, 1, ps); c.fillRect(px + ps - 1, py, 1, ps);
+      c.save(); c.beginPath(); c.rect(px + 1, py + 1, ps - 2, ps - 2); c.clip();
+      if (cao) {
+        c.translate(px + ps / 2, py + ps - 4); c.scale(2, 2);
+        S.desenhaCaramelo(c, 0, 0, { estado: d.tc * VEL_DLG < fala.txt.length ? 'latir' : 'parado', t: F.t, dir: 1, forma: 0, cao });
+      } else {
+        const b = F.chefe, esc = Math.min(1, (ps - 6) / (Math.max(b.w, b.h) * 2)); // a arte do chefe passa do tamanho do corpo
+        c.translate(px + ps / 2, py + ps - 3); c.scale(esc, esc);
+        S.desenhaChefe(c, { ...b, x: -b.w / 2, y: -b.h, dir: -1, pisca: 0, vivo: true }, F.t);
+      }
+      c.restore();
+      tx = px + ps + 8;
+    }
+    const larg = bx + bw - 12 - tx;
+    if (quem) texto(c, quem, tx, by + 6, { cor: ehChefe ? '#ff8a7a' : '#f4c06a', escala: 1.4 });
+    const linhas = quebraLinhas(fala.txt, larg);
+    let resta = Math.floor(d.tc * VEL_DLG);
+    linhas.forEach((l, n) => {
+      const p = l.slice(0, Math.max(0, resta)); resta -= l.length + 1;
+      if (p) texto(c, p, tx, by + (quem ? 24 : 12) + n * 11, { cor: quem ? '#fff' : '#ffe9b8' });
+    });
+    const pronto = d.tc * VEL_DLG >= fala.txt.length;
+    if (pronto && Math.floor(F.t * 3) % 2) texto(c, '▶', bx + bw - 14, by + bh - 13, { cor: '#ffe060' });
+    texto(c, (d.i + 1) + '/' + d.falas.length + '  PULO: AVANÇAR  START: PULAR', bx + bw - 4, by + bh + 4, { cor: '#aaa', alinha: 'direita' });
+  }
+
   function vence() {
     if (F.festa) return;
     F.festa = true; F.fimT = 0; F.tempo = Math.ceil(F.tempo); som('clear'); try { tocaMusica('vitoria'); } catch (_) {}
@@ -333,8 +407,12 @@ export function criaCenaFase({ aoFim } = {}) {
         if (Math.floor(F.bossDerrotado * 10) % 2) particulas(b.x + Math.random() * b.w, b.y + Math.random() * b.h, 4, ['#ffd040', '#ff6a3a', '#fff'][Math.floor(Math.random() * 3)], { vel: 120 });
         if (F.bossDerrotado > 2 && !F.goalVisivel) {
           F.bossDerrotado = -1;
-          if (F.goal) { F.goalVisivel = true; som('power'); popup(F.goal.tx * TILE - 16, F.goal.ty * TILE - 30, 'A CASINHA APARECEU!', '#ffd23a'); particulas(F.goal.tx * TILE + 8, F.goal.ty * TILE, 30, '#ffd23a', { vel: 140, vida: 1 }); }
-          else vence();
+          const segue = () => {
+            if (F.goal) { F.goalVisivel = true; som('power'); popup(F.goal.tx * TILE - 16, F.goal.ty * TILE - 30, 'A CASINHA APARECEU!', '#ffd23a'); particulas(F.goal.tx * TILE + 8, F.goal.ty * TILE, 30, '#ffd23a', { vel: 140, vida: 1 }); }
+            else vence();
+          };
+          // depois do chefe: amigo resgatado + revelação do mistério (fases.js: revelacao)
+          if (F.def.revelacao?.length) abreDialogo(F.def.revelacao, segue); else segue();
         }
       }
     }
@@ -529,6 +607,7 @@ export function criaCenaFase({ aoFim } = {}) {
       texto(c, 'FASE COMPLETA!', W / 2, 70, { cor: '#ffd23a', alinha: 'centro', escala: 2 });
       texto(c, 'BONUS DE TEMPO: ' + Math.ceil(F.tempo), W / 2, 90, { cor: '#fff', alinha: 'centro' });
     }
+    if (F.dlg) desenhaDialogo(c);
     if (F.pausa) {
       c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, 0, W, H);
       caixa(c, W / 2 - 70, 70, 140, 72);
@@ -562,6 +641,7 @@ export function criaCenaFase({ aoFim } = {}) {
         if ((F.t > 0.6 && (Input.puloP || Input.startP || Input.acaoP)) || F.t >= 4.4) { F.cartaoFim = F.t; Input.puloP = false; Input.startP = false; }
         return;
       }
+      if (F.dlg) { atualizaDialogo(dt); return; }
       if (Input.startP && !F.morto && !F.festa && !F.saindo) { F.pausa = true; F.pausaSel = 0; som('pause'); return; }
       if (F.shake > 0) F.shake = Math.max(0, F.shake - 30 * dt);
       for (const p of F.particulas) { p.vida -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
