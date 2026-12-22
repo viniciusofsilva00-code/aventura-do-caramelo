@@ -37,3 +37,22 @@ test('API sem AudioContext', () => {
   A.atualizaMusica(); A.paraMusica();
   assert.equal(A.audioOn(), false);
 });
+
+import { existsSync } from 'node:fs';
+const DIR = new URL('../audio/', import.meta.url);
+test('efeitos em arquivo existem (ogg e mp3) e têm reserva sintetizada', () => {
+  for (const n of A.COM_ARQUIVO) {
+    assert.equal(typeof A.SFX[n], 'function', n);
+    for (const ext of ['ogg', 'mp3']) assert.ok(existsSync(new URL(`sfx/${n}.${ext}`, DIR)), `${n}.${ext}`);
+  }
+  for (const n of ['feitico', 'portal', 'pocao', 'pagina', 'chefeAcorda', 'gameover']) A.SFX[n]();
+});
+test('trilhas em arquivo: uma por mundo + título, mapa, chefe, vitória, game over', () => {
+  for (const k of ['titulo', 'mapa', 'chefe', 'mundo1', 'mundo2', 'mundo3', 'mundo4', 'mundo5', 'vitoria', 'gameover']) {
+    assert.ok(A.FAIXAS[k], k);
+    assert.ok(existsSync(new URL(`musica/${k}.mp3`, DIR)), k);
+  }
+  // nomes genéricos e antigos são aceitos sem AudioContext/Audio
+  for (const n of ['mundo1', 'mundo5', 'quintal', 'fabrica']) A.tocaMusica(n);
+  A.atualizaMusica(); A.paraMusica();
+});

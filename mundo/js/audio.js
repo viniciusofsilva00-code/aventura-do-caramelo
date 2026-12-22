@@ -11,11 +11,13 @@ let volMus = 1, volSfx = 1;
 export function defineVolumes(m, s) {
   volMus = Math.max(0, Math.min(1, +m || 0)); volSfx = Math.max(0, Math.min(1, +s || 0));
   if (musGain && AC) musGain.gain.setTargetAtTime(muted ? 0 : 0.9 * volMus, AC.currentTime, 0.03);
+  ajustaFaixas();
 }
 export function alternaMudo() {
   muted = !muted;
   try { if (typeof localStorage !== 'undefined') localStorage.setItem(CHAVE, muted ? '1' : '0'); } catch (e) {}
   if (musGain && AC) musGain.gain.setTargetAtTime(muted ? 0 : 0.9 * volMus, AC.currentTime, 0.03);
+  ajustaFaixas(true);
   return muted;
 }
 export function audioOn() {
@@ -23,7 +25,9 @@ export function audioOn() {
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
   } catch (e) { AC = null; return false; }
-  if (AC && pedido && !mus.name) iniciaMusica(pedido);
+  carregaSfx();
+  if (faixa.el && faixa.bloqueada && !muted) tentaTocar(faixa.el);
+  if (AC && pedido && !mus.name && !faixa.nome) iniciaMusica(pedido);
   return !!AC;
 }
 
@@ -51,7 +55,7 @@ function ruido(dur, freq, tipo, vol, delay = 0) {
   } catch (e) {}
 }
 
-export const SFX = {
+const SINT = {
   jump: () => tone(280, 560, 0.12),
   bone: () => { tone(988, 988, 0.05, 'square', 0.05); tone(1319, 1319, 0.12, 'square', 0.05, 0.05); },
   stomp: () => { tone(520, 180, 0.08, 'square', 0.08); tone(220, 90, 0.1, 'triangle', 0.12, 0.04); },
@@ -88,7 +92,61 @@ export const SFX = {
   trovao: () => { ruido(0.5, 350, 'lowpass', 0.18); tone(140, 40, 0.45, 'sawtooth', 0.09); tone(1800, 300, 0.12, 'square', 0.04); },
   carga: () => seq([880, 1175, 1568], 0.05, 'square', 0.04),
   superPulo: () => { tone(150, 1400, 0.3, 'square', 0.07); tone(300, 2000, 0.25, 'triangle', 0.05, 0.05); },
+  // extras (fantasia/magia) para uso futuro
+  feitico: () => { seq([1319, 1568, 2093, 2637], 0.05, 'sine', 0.05); ruido(0.2, 6000, 'highpass', 0.02); },
+  portal: () => { tone(200, 1200, 0.5, 'sine', 0.06); tone(300, 1800, 0.45, 'triangle', 0.03, 0.05); },
+  pocao: () => { tone(400, 900, 0.06, 'sine', 0.05); tone(500, 1100, 0.06, 'sine', 0.05, 0.08); tone(450, 1000, 0.06, 'sine', 0.04, 0.16); },
+  pagina: () => ruido(0.12, 3500, 'bandpass', 0.05),
+  chefeAcorda: () => { tone(90, 60, 0.8, 'sawtooth', 0.08); ruido(0.6, 300, 'lowpass', 0.1); },
+  gameover: () => seq([392, 330, 262, 196], 0.16, 'triangle', 0.07),
 };
+
+// ================= EFEITOS EM AMOSTRAS (CC0, ver audio/CREDITOS.md) =================
+// Carregados em AudioBuffer no primeiro audioOn(). Sem arquivo (rede, Node, formato) cai no sintetizado acima.
+const BASE_AUDIO = (() => { try { return new URL('../audio/', import.meta.url).href; } catch (e) { return 'audio/'; } })();
+const SEM_VARIACAO = new Set(['golden', 'life', 'clear', 'gameover', 'select', 'enter', 'pause', 'mapMove', 'tique']);
+const POLI = { bark: 2, trovao: 1, bossDie: 1, chefeAcorda: 1, clear: 1, gameover: 1, golden: 1, life: 1, tique: 2 };
+const GANHO = { bone: 0.8, carga: 0.7, tique: 0.6, mapMove: 0.8 }; // ajuste fino por som
+export const COM_ARQUIVO = ('arranque bark bone bossDie bossHit bump carga cava checkpoint chefeAcorda clear crumble die enter feitico gameover gelo golden ' +
+  'hurt jump life mapMove nuvem pagina pause pedra pocao portal portao power select sino splash spring sprout stomp superPulo throw tique trovao').split(' ');
+const buffers = {}, tocando = {};
+let carregou = false, sfxGain = null;
+function extSfx() {
+  try { const a = typeof Audio !== 'undefined' && new Audio(); if (a && a.canPlayType('audio/ogg; codecs="vorbis"')) return 'ogg'; } catch (e) {}
+  return 'mp3';
+}
+function carregaSfx() {
+  if (carregou || !AC || typeof fetch === 'undefined') return;
+  carregou = true;
+  const ext = extSfx();
+  for (const nome of COM_ARQUIVO) {
+    fetch(`${BASE_AUDIO}sfx/${nome}.${ext}`)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(ab => new Promise((ok, erro) => AC.decodeAudioData(ab, ok, erro)))
+      .then(b => { buffers[nome] = b; })
+      .catch(() => {}); // fica o sintetizado
+  }
+}
+function tocaAmostra(nome) {
+  const b = buffers[nome];
+  if (!b || !AC) return false;
+  if (muted || volSfx <= 0) return true;
+  try {
+    if (!sfxGain) { sfxGain = AC.createGain(); sfxGain.gain.value = 0.85; sfxGain.connect(AC.destination); }
+    const lista = tocando[nome] || (tocando[nome] = []), max = POLI[nome] || 3;
+    while (lista.length >= max) { const velho = lista.shift(); try { velho.stop(); } catch (e) {} }
+    const src = AC.createBufferSource(), g = AC.createGain();
+    src.buffer = b;
+    if (!SEM_VARIACAO.has(nome)) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.05;
+    g.gain.value = volSfx * (GANHO[nome] ?? 1);
+    src.connect(g).connect(sfxGain);
+    src.onended = () => { const i = lista.indexOf(src); if (i >= 0) lista.splice(i, 1); };
+    lista.push(src); src.start();
+  } catch (e) { return false; }
+  return true;
+}
+export const SFX = {};
+for (const nome of Object.keys(SINT)) SFX[nome] = () => { if (!tocaAmostra(nome)) SINT[nome](); };
 
 // ================= MÚSICAS (originais) =================
 const N = 'C C# Db D D# Eb E F F# Gb G G# Ab A A# Bb B'.split(' ');
@@ -181,25 +239,110 @@ function musStep(S, i, t, dt) {
 function garanteGain() {
   if (!musGain) { musGain = AC.createGain(); musGain.gain.value = muted ? 0 : 0.9 * volMus; musGain.connect(AC.destination); }
 }
-function iniciaMusica(nome) {
-  if (!AC || !SONGS[nome]) return;
-  garanteGain();
-  mus.name = nome; mus.step = 0; mus.fim = false; mus.next = AC.currentTime + 0.08;
-  if (!timer && typeof setInterval !== 'undefined') timer = setInterval(atualizaMusica, 30);
+// ================= TRILHAS EM ARQUIVO (CC0, ver audio/CREDITOS.md) =================
+// Uma faixa por mundo (chaves genéricas mundo1..mundo5) + título, mapa, chefe, vitória e game over.
+// Toca em HTMLAudioElement (streaming, sem decodificar tudo na memória) com crossfade de ~1 s.
+// Se o arquivo falhar (sem rede, formato), volta para a trilha sintetizada acima.
+export const FAIXAS = {
+  titulo: { loop: true }, mapa: { loop: true }, chefe: { loop: true },
+  mundo1: { loop: true }, mundo2: { loop: true }, mundo3: { loop: true }, mundo4: { loop: true }, mundo5: { loop: true },
+  vitoria: { loop: false }, gameover: { loop: false },
+};
+// nomes antigos (temas) → chave genérica; e chave genérica → trilha sintetizada de reserva
+const ALIAS = { quintal: 'mundo1', praia: 'mundo2', caverna: 'mundo3', cidade: 'mundo4', fabrica: 'mundo5' };
+const RESERVA = { mundo1: 'quintal', mundo2: 'praia', mundo3: 'caverna', mundo4: 'cidade', mundo5: 'fabrica' };
+const VOL_MUS = 0.5, FADE = 1.0;
+const temAudioEl = () => typeof Audio !== 'undefined';
+const falhou = new Set();
+const faixa = { nome: null, el: null };
+let saindo = [];
+const alvoMus = () => muted ? 0 : VOL_MUS * volMus;
+function chave(nome) { return ALIAS[nome] || nome; }
+function ajustaFaixas(trocouMudo) {
+  if (!faixa.el) return;
+  faixa.alvo = alvoMus();
+  if (trocouMudo) {
+    try { if (muted) faixa.el.pause(); else tentaTocar(faixa.el); } catch (e) {}
+  }
 }
+function paraSintetizada() { mus.name = null; mus.fim = false; }
+function iniciaFaixa(k) {
+  if (!temAudioEl() || falhou.has(k) || !FAIXAS[k]) return false;
+  if (faixa.nome === k && faixa.el) return true;
+  soltaFaixa();
+  let el;
+  try { el = new Audio(`${BASE_AUDIO}musica/${k}.mp3`); } catch (e) { return false; }
+  el.loop = FAIXAS[k].loop; el.preload = 'auto'; el.volume = 0;
+  faixa.nome = k; faixa.el = el; faixa.vol = 0; faixa.alvo = alvoMus();
+  el.addEventListener('error', () => {
+    falhou.add(k);
+    if (faixa.el !== el) return;
+    faixa.nome = null; faixa.el = null;
+    if (pedido && chave(pedido) === k) iniciaSintetizada(pedido); // reserva
+  });
+  if (!muted) tentaTocar(el);
+  paraSintetizada();
+  garanteTimer();
+  return true;
+}
+// play() pode ser recusado antes de um gesto (autoplay); audioOn() tenta de novo no próximo toque/tecla.
+function tentaTocar(el) {
+  try {
+    const p = el.play();
+    if (p && p.then) p.then(() => { if (faixa.el === el) faixa.bloqueada = false; }, () => { if (faixa.el === el) faixa.bloqueada = true; });
+  } catch (e) {}
+}
+function soltaFaixa() {
+  if (faixa.el) saindo.push({ el: faixa.el, vol: faixa.vol });
+  faixa.nome = null; faixa.el = null;
+}
+let ultimo = 0;
+function passoFaixas() {
+  const agora = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const dt = Math.min(0.1, ultimo ? (agora - ultimo) / 1000 : 0.03); ultimo = agora;
+  const passo = dt / FADE;
+  if (faixa.el) {
+    faixa.alvo = alvoMus();
+    faixa.vol += Math.max(-passo, Math.min(passo, faixa.alvo - faixa.vol));
+    try { faixa.el.volume = Math.max(0, Math.min(1, faixa.vol)); } catch (e) {}
+  }
+  saindo = saindo.filter(s => {
+    s.vol -= passo * VOL_MUS;
+    if (s.vol <= 0) { try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); } catch (e) {} return false; }
+    try { s.el.volume = Math.max(0, Math.min(1, s.vol)); } catch (e) {}
+    return true;
+  });
+}
+function garanteTimer() { if (!timer && typeof setInterval !== 'undefined') timer = setInterval(atualizaMusica, 30); }
+
+function iniciaMusica(nome) {
+  if (iniciaFaixa(chave(nome))) return;
+  iniciaSintetizada(nome);
+}
+function iniciaSintetizada(nome) {
+  const sint = SONGS[nome] ? nome : RESERVA[nome];
+  if (!AC || !SONGS[sint]) return;
+  soltaFaixa();
+  garanteGain();
+  mus.name = sint; mus.step = 0; mus.fim = false; mus.next = AC.currentTime + 0.08;
+  garanteTimer();
+}
+const existe = nome => !!(SONGS[nome] || FAIXAS[chave(nome)]);
 export function tocaMusica(nome) {
-  if (!SONGS[nome]) return;
-  if (pedido === nome && (mus.name === nome || !AC)) return;
+  if (!existe(nome)) return;
+  if (pedido === nome && (mus.name || faixa.nome || !AC)) return;
   pedido = nome;
   if (!AC) { mus.name = null; return; }
   iniciaMusica(nome);
 }
 export function paraMusica() {
   pedido = null; mus.name = null; mus.fim = false;
-  if (timer) { clearInterval(timer); timer = null; }
+  soltaFaixa();
+  if (timer && !saindo.length) { clearInterval(timer); timer = null; }
 }
 // Agenda notas com lookahead de 0,18 s. O motor pode chamar a cada quadro; o setInterval interno também chama.
 export function atualizaMusica() {
+  if (faixa.el || saindo.length) passoFaixas();
   if (!AC || !mus.name) return;
   garanteGain();
   musGain.gain.setTargetAtTime(muted ? 0 : 0.9 * volMus, AC.currentTime, 0.05);
@@ -211,3 +354,8 @@ export function atualizaMusica() {
     musStep(S, mus.step, mus.next, dt); mus.step++; mus.next += dt;
   }
 }
+// Para depuração/testes: o que está tocando agora.
+export const estadoAudio = () => ({
+  faixa: faixa.nome, tocando: !!(faixa.el && !faixa.el.paused), volume: faixa.el ? +faixa.el.volume.toFixed(2) : 0,
+  sintetizada: mus.name, sfxCarregados: Object.keys(buffers).length,
+});

@@ -400,7 +400,7 @@ const CREDITOS = [
   ['t', 'HISTÓRIA, DIREÇÃO E GAME DESIGN'], ['n', 'VINICIUS'], ['e'],
   ['t', 'PROGRAMAÇÃO E ARTE EM CÓDIGO'], ['n', 'VINICIUS E CLAUDE (IA)'], ['e'],
   ['t', 'ARTE DE CENÁRIOS E PERSONAGENS-BASE'], ['n', 'SUNNY LAND, POR ANSIMUZ'], ['p', 'LICENÇA CC0 (DOMÍNIO PÚBLICO) · ANSIMUZ.ITCH.IO'], ['e'],
-  ['t', 'MÚSICAS'], ['n', 'TRILHAS ORIGINAIS EM CHIPTUNE'], ['p', 'COMPOSTAS PARA ESTE JOGO, GERADAS AO VIVO PELO WEB AUDIO'], ['e'],
+  ['t', 'MÚSICAS'], ['n', 'RANDOMMIND · NENE · TARUSH SINGHAL · CYNICMUSIC'], ['p', 'CC0, VIA OPENGAMEART'], ['e'], ['t', 'EFEITOS SONOROS'], ['n', 'KENNEY · ARTISTICDUDE · RUBBERDUCK · HAELDB'], ['p', 'CC0, VIA OPENGAMEART'], ['e'],
   ['t', 'ELENCO'], ['caes'], ['e'],
   ['t', 'AGRADECIMENTOS'], ['p', 'A TODO VIRA-LATA CARAMELO QUE DORME SOB UMA MARQUISE'], ['p', 'E A TODA VÓ QUE DEIXA UM POTE DE ÁGUA NO PORTÃO.'], ['e'], ['e'],
   ['f', 'LAR NÃO É ONDE VOCÊ NASCE.'], ['f', 'É QUEM ESPERA VOCÊ VOLTAR.'],
@@ -553,7 +553,7 @@ const cenaTitulo = {
     texto(c, 'VINICIUS', W / 2, 104, { cor: '#ffd36a', alinha: 'centro', escala: 3, sombra: '#5a2a0a' });
     c.globalAlpha = a * Math.min(1, Math.max(0, (tl - 0.8) / 0.4));
     texto(c, 'ARTE: SUNNY LAND, POR ANSIMUZ (CC0)', W / 2, 160, { cor: '#9a8aac', alinha: 'centro', escala: 0.9 });
-    texto(c, 'MÚSICAS ORIGINAIS', W / 2, 172, { cor: '#9a8aac', alinha: 'centro', escala: 0.9 });
+    texto(c, 'MÚSICAS E SONS CC0', W / 2, 172, { cor: '#9a8aac', alinha: 'centro', escala: 0.9 });
     c.globalAlpha = 1;
   },
   desenhaConfirma(c) {
