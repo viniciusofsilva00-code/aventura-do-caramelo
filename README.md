@@ -93,3 +93,12 @@ cd 3d && node --test            # testes da lógica (sem dependências)
 O 3D usa Three.js por CDN (precisa de internet). Atalho de teste: `/3d/?fase=2`, `?fase=3` ou `?fase=4` abre direto no Parque, na Cidade ou no chefão.
 
 Arquivos: `3d/logica.js` (toda a regra, testável no Node), `3d/camera.js`, `3d/cenario.js` (cenário e modelo do cão), `3d/audio.js` (som e músicas chiptune, copiados do jogo 2D) e `3d/index.html` (desenho, HUD, menus e toque).
+
+## Jogo 3: Caramelo: Mundo Afora (`/mundo/`)
+
+Plataforma 2D novo com **mapa-múndi**: 5 mundos (Quintal da Vó, Praia do Sol, Mina dos Cristais, Telhados da Cidade, Fábrica do MECA-BIGODE), 17 fases e 2 chefões (Gato Rei da Mina e MECA-BIGODE). Cada fase tem 3 ossos dourados escondidos, e o progresso fica salvo no navegador.
+
+- **Controles:** setas/WASD andam; Espaço/Z/K pulam (segurar pula mais alto); Shift/X/J correm, latem e, na forma bola de tênis, arremessam a bolinha; Enter pausa; M deixa mudo; F põe em tela cheia. Também funciona com gamepad e com toque.
+- **Movimento:** coyote time, buffer de pulo, wall-slide e wall-jump, nado, molas, esteiras, plataformas móveis e que caem, checkpoints (hidrante).
+- **Atalhos de teste:** `/mundo/?fase=3-C` abre direto numa fase; `/mundo/?mapa=tudo` libera o mapa inteiro.
+- **Testes:** `cd mundo && node --test`. Arquitetura em `mundo/CONTRATO.md`; os mapas são gerados por `mundo/ferramentas/gera_fases.py`.

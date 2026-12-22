@@ -28,7 +28,9 @@ html,body{height:100%;touch-action:none;overscroll-behavior:none;-webkit-text-si
   background:rgba(58,63,122,.92);color:#f8f8f0;font:10px/1 var(--pixel);box-shadow:0 4px 0 #000;touch-action:none;cursor:pointer}
 #b3d{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:5;padding:10px 14px;border:3px solid #000;border-radius:10px;
   background:rgba(58,63,122,.92);color:#f8f8f0;font:10px/1 var(--pixel);box-shadow:0 4px 0 #000;text-decoration:none}
-#b3d[hidden]{display:none}
+#b3d[hidden],#bmundo[hidden]{display:none}
+#bmundo{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:12px;z-index:5;padding:10px 14px;border:3px solid #000;border-radius:10px;
+  background:rgba(200,120,30,.95);color:#fff8e0;font:10px/1 var(--pixel);box-shadow:0 4px 0 #000;text-decoration:none}
 #b3d:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
 #b3d:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #bBack:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
@@ -71,6 +73,7 @@ body.touch #pad{display:flex}
   <button id="fsClose">ENTENDI</button></div></div>
 <button id="bBack" hidden aria-label="Voltar">◀ VOLTAR</button>
 <a id="b3d" hidden href="./3d/" aria-label="Jogar a versão 3D">JOGAR 3D</a>
+<a id="bmundo" hidden href="./mundo/" aria-label="Jogar Caramelo: Mundo Afora">MUNDO AFORA</a>
 <div id="pad" aria-label="Controles de toque">
   <div class="grp">
     <button class="btn" id="bL" aria-label="Esquerda"><span class="arrow l"></span></button>
@@ -439,8 +442,8 @@ bFull.addEventListener("click",e=>{e.preventDefault();audioOn();toggleFull();});
 const bBack=document.getElementById("bBack");
 bBack.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();audioOn();escEdge=true;});
 function syncBackBtn(){const show=G.state==="select"||G.state==="mode";if(bBack.hidden===show)bBack.hidden=!show;}
-const b3d=document.getElementById("b3d");
-function syncFullBtn(){syncBackBtn();const t3=G.state==="title";if(b3d.hidden===t3)b3d.hidden=!t3;const show=isTouch&&G.state==="title"&&!isFull()&&!isApp();if(bFull.hidden===show)bFull.hidden=!show;}
+const b3d=document.getElementById("b3d"),bmundo=document.getElementById("bmundo");
+function syncFullBtn(){syncBackBtn();const t3=G.state==="title";if(b3d.hidden===t3)b3d.hidden=!t3;if(bmundo.hidden===t3)bmundo.hidden=!t3;const show=isTouch&&G.state==="title"&&!isFull()&&!isApp();if(bFull.hidden===show)bFull.hidden=!show;}
 
 // Tela inteira: altura fixa de 240 pixels e largura que acompanha a janela (256 a 480)
 function fit(){

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Caramelo: Mundo Afora</title>
+<link rel="icon" href="../favicon.svg">
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0818; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #tela { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; box-shadow: 0 0 40px rgba(244,160,64,.25); }
+  #toque { display: none; position: fixed; inset: 0; pointer-events: none; }
+  #toque .b { position: absolute; pointer-events: auto; width: 64px; height: 64px; border-radius: 50%;
+    background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.35); color: #fff;
+    font: bold 14px monospace; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #toque .b.on { background: rgba(244,192,106,.5); }
+  #toque [data-b=esq] { left: 14px; bottom: 24px; }
+  #toque [data-b=dir] { left: 92px; bottom: 24px; }
+  #toque [data-b=baixo] { left: 53px; bottom: 96px; width: 52px; height: 52px; }
+  #toque [data-b=acao] { right: 96px; bottom: 24px; }
+  #toque [data-b=pulo] { right: 18px; bottom: 60px; width: 72px; height: 72px; }
+  @media (max-width: 420px) { #toque [data-b=acao] { right: 22px; bottom: 140px; width: 56px; height: 56px; } #toque [data-b=pulo] { bottom: 30px; } }
+  #toque [data-b=start] { left: 50%; transform: translateX(-50%); top: 8px; width: 72px; height: 30px; border-radius: 12px; font-size: 11px; }
+</style>
+</head>
+<body>
+<canvas id="tela" width="384" height="216"></canvas>
+<div id="toque">
+  <div class="b" data-b="esq">◀</div>
+  <div class="b" data-b="dir">▶</div>
+  <div class="b" data-b="baixo">▼</div>
+  <div class="b" data-b="acao">AÇÃO</div>
+  <div class="b" data-b="pulo">PULO</div>
+  <div class="b" data-b="start">START</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
