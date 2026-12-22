@@ -99,3 +99,24 @@ K  chefão (só em fases com chefe:true; arena ≥ 24 tiles largura). Mundo 3: G
 título ("CARAMELO: MUNDO AFORA", aperte START) → mapa-múndi → fase → (venceu: marca concluída, volta ao mapa e desbloqueia caminho) / (morreu: perde vida, volta ao mapa; 0 vidas: game over → vidas=5, volta ao mapa, mantém progresso).
 `criaCenaMapa({ aoEntrarFase(id) })` e `criaCenaFase({ aoFim({id, venceu, dourados:[b,b,b]}) })` — main.js liga uma na outra.
 Atalho de teste: `?fase=2-3` abre direto na fase; `?mapa=tudo` libera todas.
+
+## Poderes dos cães e tiles novos (P3, física pura em `fisica.js`)
+Tiles (em `mundoDeMapa`, que agora também expõe `tile(tx,ty)`, `fresta`, `vento`, `gelo`):
+```
+d  terra fofa (sólido; Paçoca cava, Pipoca-bola quebra)   X  parede rachada (sólido; Pipoca-bola/trovão quebram)
+t  fresta (sólido só para hitbox com h > K.frestaH = 10; Paçoca h 9 e Pipoca-bola h 10 passam; desenhar como teto baixo)
+v  corrente de vento (não sólido; levanta só quem está planando)
+i  gelo (sólido, atrito baixo; Nevasca não escorrega)     S  sino-botão (sólido; evento ao encostar)
+```
+`j.mods.poder` (em `caes.js`): `planador` Caramelo, `cavar` Paçoca, `bola` Pipoca, `nuvem` Floquinho, `trovao` Trovão, `arranque` Nevasca, `mola` Parafuso.
+Estado novo no jogador: `j.planando`, `j.bola` (Pipoca rolando: derruba inimigos ao encostar), `j.carga` 0→1 (Trovão/Parafuso), `j.dashT` (>0 = arrancando), `j.dashRec`, `j.h` muda (Paçoca 9, bola 10; sprite ancorado nos pés).
+Eventos extras devolvidos por `atualizaJogador` (sempre presentes; vazios/null/false quando nada acontece). A FASE aplica:
+- `cava: [{tx,ty}]` Paçoca cavou `d` (AÇÃO segurado 0,2 s encostado; BAIXO cava o chão) → trocar por `.`.
+- `quebra: [{tx,ty,tile}]` bola rolando contra `X`/`d` → trocar por `.` (a física já manteve o embalo).
+- `congela: [{tx,ty}]` água sob/à frente da Nevasca arrancando → trocar `w` por `i` NO MESMO QUADRO; voltar a `w` em 3 s.
+- `sino: [{tx,ty}]` encostou num `S` (repete enquanto encosta: a fase faz o debounce) → abre portão `|` por 5 s.
+- `nuvem: {x,y}|null` Floquinho pulou no ar → degrau one-way temporário (1 s) centrado em x, topo em y.
+- `trovao: {x,y,dir,alcance}|null` Trovão soltou AÇÃO com carga cheia (0,8 s); alcance = 34 × latido × 2 → quebra `X`, ativa `S`, atordoa.
+- `superPulo: bool` Parafuso pulou com carga cheia (BAIXO parado 0,5 s); `arranque: bool` Nevasca começou a arrancada.
+- Mola `R`: multiplicar o impulso por `fatorMola(j)` (exportado; 1,3 para Pipoca em bola, 1 nos demais).
+- Parafuso (`mods.pesado`) não nada: afunda e anda no fundo; `imuneEspinho` continua valendo para `^`.

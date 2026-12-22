@@ -187,3 +187,51 @@ test('ajuda na quina: pé poucos px abaixo do topo ainda sobe', () => {
   for (let i = 0; i < 20; i++) atualizaJogador(j, { dir: true }, m, 1 / 60);
   assert.ok(j.x > 20 * TILE - 4 && j.y + j.h <= 11 * TILE + 0.01, `x=${j.x} pe=${j.y + j.h}`);
 });
+
+// ---- tiles novos (P3) ----
+const chaoEm = (linhas) => mundoDeMapa(linhas.map(l => l.split('')));
+
+test('d, X, i e S são sólidos; v não é', () => {
+  const m = mundoDeMapa(['dXiSv']);
+  assert.equal(m.solido(0, 0), true); assert.equal(m.solido(1, 0), true);
+  assert.equal(m.solido(2, 0), true); assert.equal(m.solido(3, 0), true);
+  assert.equal(m.solido(4, 0), false);
+  assert.equal(m.tile(4, 0), 'v');
+});
+
+test('fresta t: bloqueia hitbox alta (13) e deixa passar hitbox baixa (≤10)', () => {
+  const linhas = ['..........', '....t.....', '##########'];
+  const alto = criaJogador(10, 2 * TILE - 13);
+  passo(alto, mundoDeMapa(linhas), { dir: true }, 120);
+  assert.ok(alto.x + alto.w <= 4 * TILE + 0.001, `alto parou: ${alto.x}`);
+  const baixo = criaJogador(10, 2 * TILE - 9); baixo.h = 9; baixo.mods = { h: 9 };
+  passo(baixo, mundoDeMapa(linhas), { dir: true }, 120);
+  assert.ok(baixo.x > 5 * TILE, `baixo passou: ${baixo.x}`);
+});
+
+test('gelo i: escorrega mais que o chão normal', () => {
+  const desliza = (ch) => {
+    const m = mundoDeMapa(['.'.repeat(40), '.'.repeat(40), ch.repeat(40)]);
+    const j = criaJogador(20, 2 * TILE - 13);
+    passo(j, m, { dir: true, acao: true }, 60);
+    const x0 = j.x; passo(j, m, {}, 60); return j.x - x0;
+  };
+  assert.ok(desliza('i') > desliza('#') * 2, `${desliza('i')} vs ${desliza('#')}`);
+});
+
+test('sino S: encostar gera evento sino com o tile', () => {
+  const m = mundoDeMapa(['......', '....S.', '######']);
+  const j = criaJogador(20, 2 * TILE - 13);
+  let achou = null;
+  for (let i = 0; i < 90 && !achou; i++) { const ev = passo(j, m, { dir: true }); if (ev.sino.length) achou = ev.sino[0]; }
+  assert.deepEqual(achou, { tx: 4, ty: 1 });
+});
+
+test('sem poder: vento v não levanta e eventos novos vêm vazios', () => {
+  const m = mundoDeMapa(['.....', 'vvvvv', 'vvvvv', 'vvvvv', '#####']);
+  const j = criaJogador(20, 0);
+  const ev = passo(j, m, { pulo: true }, 60);
+  assert.equal(j.noChao, true);
+  assert.deepEqual(ev.cava, []); assert.deepEqual(ev.quebra, []); assert.deepEqual(ev.congela, []);
+  assert.equal(ev.nuvem, null); assert.equal(ev.trovao, null); assert.equal(ev.superPulo, false);
+});
