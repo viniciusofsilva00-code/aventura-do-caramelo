@@ -295,32 +295,67 @@ function norm(s) {
   return r;
 }
 
-export const FONTE = '"Baloo 2","Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif';
+export const FONTE = '"Tiny5",monospace';  // fonte pixel 5px (OFL), grade nativa 8px; ver arte/fontes/
+export const FONTE_TITULO = '"Pixelify Sans","Tiny5",monospace'; // títulos grandes (OFL)
 let mctx = null;
-const fonteDe = e => `800 ${Math.round(7 * e * 10) / 10}px ${FONTE}`;
+const NAT = 8;                     // tamanho nativo do Tiny5: 1 pixel da fonte = 1 px
+const ASC = 8, ALT_M = 12;          // linha de base e altura da máscara nativa (acentos cabem acima)
+// tamanho do pixel da fonte (em px lógicos) a partir da escala antiga; meio-pixel só acima de 1
+export const pixelDe = e => Math.max(1, Math.round(e * 0.8 * 2) / 2);
 function prepTexto(str) { return String(str).toUpperCase(); }
+function mede(s) {
+  if (!mctx) mctx = document.createElement('canvas').getContext('2d');
+  mctx.font = `${NAT}px ${FONTE}`;
+  return Math.ceil(mctx.measureText(s).width);
+}
 export function larguraTexto(str, escala = 1) {
   if (typeof document === 'undefined') return norm(str).length * 4 * escala - escala;
-  if (!mctx) mctx = document.createElement('canvas').getContext('2d');
-  mctx.font = fonteDe(escala);
-  return Math.ceil(mctx.measureText(prepTexto(str)).width);
+  return Math.round(mede(prepTexto(str)) * pixelDe(escala));
 }
-// Texto nítido (fonte real, com acentos). Mesma interface da antiga fonte pixel: (x,y) = canto de cima.
-export function texto(c, str, x, y, op = {}) {
-  const e = op.escala || 1, cor = op.cor || '#fff';
-  const s = prepTexto(str);
-  c.save();
-  c.font = fonteDe(e);
-  c.textBaseline = 'top';
-  c.textAlign = op.alinha === 'centro' ? 'center' : op.alinha === 'direita' ? 'right' : 'left';
-  const w = c.measureText(s).width;
-  const yy = y - e * 1.2;
-  if (op.sombra !== false) {
-    c.lineJoin = 'round'; c.lineWidth = Math.max(1.2, e * 1.1);
-    c.strokeStyle = op.sombra || 'rgba(0,0,0,.8)'; c.strokeText(s, x, yy);
-    c.fillStyle = op.sombra || 'rgba(0,0,0,.6)'; c.fillText(s, x + e * 0.5, yy + e * 0.6);
+// máscara binária do texto em resolução nativa (sem antialias), colorida, com contorno+sombra em pixel
+const cacheTx = new Map();
+if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => { cacheTx.clear(); mctx = null; });
+function mascara(s, cor, sombra) {
+  const k = s + '\u0001' + cor + '\u0001' + sombra;
+  let cv = cacheTx.get(k);
+  if (cv) return cv;
+  const w = mede(s) + 4, h = ALT_M + 3;
+  const base = document.createElement('canvas'); base.width = w; base.height = h;
+  const g = base.getContext('2d');
+  g.font = `${NAT}px ${FONTE}`; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+  g.fillText(s, 1, ASC + 1);
+  const im = g.getImageData(0, 0, w, h), d = im.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 110 ? 255 : 0;
+  g.putImageData(im, 0, 0);
+  cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const o = cv.getContext('2d');
+  if (sombra) {
+    // contorno de 1 pixel (4 direções) + sombra projetada embaixo/direita
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [0, 2], [1, 2]]) o.drawImage(base, dx, dy);
+    o.globalCompositeOperation = 'source-in'; o.fillStyle = sombra; o.fillRect(0, 0, w, h);
+    o.globalCompositeOperation = 'source-over';
   }
-  c.fillStyle = cor; c.fillText(s, x, yy);
+  const t = document.createElement('canvas'); t.width = w; t.height = h;
+  const tg = t.getContext('2d'); tg.drawImage(base, 0, 0);
+  tg.globalCompositeOperation = 'source-in'; tg.fillStyle = cor; tg.fillRect(0, 0, w, h);
+  o.drawImage(t, 0, 0);
+  cv.larg = w - 4;
+  if (cacheTx.size > 400) cacheTx.clear();
+  cacheTx.set(k, cv);
+  return cv;
+}
+// Texto em pixel art (Tiny5, nítido, sem antialias). (x,y) = topo das maiúsculas.
+export function texto(c, str, x, y, op = {}) {
+  const p = pixelDe(op.escala || 1), cor = op.cor || '#fff';
+  const s = prepTexto(str);
+  if (!s.trim()) return 0;
+  const sombra = op.sombra === false ? '' : (op.sombra || 'rgba(10,6,24,.85)');
+  const m = mascara(s, cor, sombra), w = m.larg * p;
+  let rx = op.alinha === 'centro' ? x - w / 2 : op.alinha === 'direita' ? x - w : x;
+  rx = Math.round(rx - p); const ry = Math.round(y - (ASC - 5 + 1) * p);
+  c.save();
+  c.imageSmoothingEnabled = false;
+  c.drawImage(m, rx, ry, m.width * p, m.height * p);
   c.restore();
   return w;
 }
