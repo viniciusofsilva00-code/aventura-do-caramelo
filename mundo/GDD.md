@@ -22,7 +22,8 @@ Ver o Lendário:
 
 ## 3. Grupo e troca na hora
 - O botão TROCAR (Q/E ou LB/RB) alterna entre os membros já reunidos. Os outros seguem como "fantasmas de luz". A vida é do grupo e cada um tem a sua barra de lume.
-- **Ordem de entrada:** Caramelo e Paçoca (prólogo), Floquinho (cap. 2), Trovão (cap. 4), Pipoca (cap. 5), Nevasca (cap. 6; antes disso é rival e mini-chefe).
+- **Ordem de entrada:** Caramelo e Floquinho (prólogo), Paçoca (cap. 1), Trovão (cap. 4), Pipoca (cap. 5), Nevasca (cap. 6; antes disso é rival e mini-chefe).
+- **Estrutura da busca:** o Pavio precisa das **Seis Chamas dos Povos** (Rio, Palavra, Forja, Lar, Sem-Casa, Uivo); cada região dá uma.
 - **Medidor de Laço** entre pares: sobe com fogueiras e ações juntas e libera golpes em dupla (Lei 1 do Lume).
 
 | Personagem | Travessia | Combate |
@@ -37,7 +38,7 @@ Ver o Lendário:
 ## 4. Inimigos
 - **Cinzentos:** bichos tomados pela Bruma (vítimas, não monstros). Ao vencer um, ele recupera a cor por um instante e foge.
 - **Chefes por capítulo:** Cervo de Musgo, Grimório Devorador, Toco (na Broca Gigante), Grão-Mestre Bastião, Rainha-Sapo da Bruma, Uivo Sem Nome, Grael (mini) e Vesper (3 fases).
-- **Nevasca:** rival recorrente nos caps. 1, 3 e 6.
+- **Nevasca:** rival nos caps. 1, 3 e 5.
 
 ## 5. Estrutura: metroidvania + cutscenes + mapa
 - **Um reino conectado**, com 6 regiões e salas de tela-e-meia a 3 telas cada, ligadas por portas. São de 120 a 150 salas no total.
@@ -49,8 +50,8 @@ Ver o Lendário:
 ### Regiões e ordem das habilidades
 | # | Região | Tema | Personagem que entra | Habilidade que abre |
 |---|---|---|---|---|
-| 1 | Vila Quebra-Pote + Bosque de Musgo | Vila de mercado, floresta encantada | Caramelo + Paçoca | Planar com a capa; cavar |
-| 2 | Academia de Altocéu | Castelo-escola de magia, bibliotecas voadoras | Floquinho | Pulo triplo |
+| 1 | Vila Quebra-Pote + Bosque de Musgo | Vila de mercado, floresta encantada | Caramelo + Floquinho; Paçoca | Pulo triplo; cavar; planar |
+| 2 | Academia de Altocéu | Castelo-escola de magia, bibliotecas voadoras | (arco da Floquinho) | Runas |
 | 3 | Minas de Cristal da Guilda | Túneis, cristais de memória | (arco da Paçoca) | Broca |
 | 4 | Cidadela da Guarda | Muralhas, tempestade | Trovão | Escudo e brado |
 | 5 | Pântano dos Fungos e Taverna | Pântano bioluminescente | Pipoca | Rolar e cura |
@@ -99,7 +100,8 @@ A versão atual (Mundo Afora) fica salva no histórico do Git e continua jogáve
 ## 9. Decisões para você aprovar
 - [ ] Nome do jogo: **"Caramelo e a Ordem da Lanterna"**?
 - [ ] O Lendário (lore/) como base: mundo sem humanos, magia do Lume, povos, eras.
-- [ ] O vilão **Vesper Dunmoor** e a reviravolta da Lira/Vó Cida (lince).
+- [ ] O vilão **Vesper Dunmoor**: a causa justa usada para ressuscitar a irmã; Bastião como vilão do sistema.
+- [ ] O Caramelo ladrão que vive sozinho com os Pequenos do Beco; a Floquinho desde o prólogo.
 - [ ] Os 6 personagens e as habilidades da tabela.
 - [ ] As 7 regiões nesta ordem.
 - [ ] Começar pela etapa 1 (fundação) e parar na etapa 4 para você jogar e opinar.

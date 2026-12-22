@@ -47,7 +47,7 @@ Escritas pela primeira vez pelas corujas de Altocéu; toda criança-aprendiz dec
 
 ## O lume do vira-lata (o segredo do Caramelo)
 - Os Lumeiros das Casas acendem com laços **de dentro** da própria linhagem. Por isso a magia dos cães é forte, mas **estreita**.
-- Um vira-lata de mercado, criado por "ninguém e todo mundo", tem laços com **todos os povos**: a gata da peixaria, o texugo ferreiro, os corvos do telhado, a lince velha da floresta.
+- Um vira-lata de rua, sozinho, que protege quatro órfãos de quatro povos (um gatinho, uma lontrinha, um corvinho e uma raposinha), tem laços **através** dos povos.
 - Isso gera um lume raro, que os livros antigos chamam de **Lume de Encruzilhada**: fraco no começo, mas **capaz de ligar luzes de povos diferentes**. É o único lume que a Grande Lanterna original, a do mito, sabia usar.
 - **Na jogabilidade:** cada amigo que entra no grupo é um laço, e a magia do Caramelo cresce com o grupo. A troca de personagens **é** o lume de encruzilhada em ação.
 

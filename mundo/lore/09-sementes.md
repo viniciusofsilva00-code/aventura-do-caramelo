@@ -8,9 +8,9 @@
 | **A Vela-Mãe enterrada** | Os texugos cavam sob Lumen há mil anos. Na Região 3, um calor estranho no fundo da mina. | A estrela ainda vive? O que acontece se alguém a desenterrar? |
 | **A tempestade eterna da Cidadela** | Começou na Noite do Apagar e não para. | Ela é o luto da própria Lanterna, ou algo preso nela. |
 | **O Conselho das Penas** | Grael foge para as Ilhas dos Corvos com segredos de todo o reino. | Intriga política com corvos. |
-| **Vesper e Lira no Norte** | Epílogo: os dois partem. | Ele recupera a cor? Os lobos o aceitam? Final agridoce em aberto. |
+| **Vesper e Bigode no Norte** | Epílogo: o vilão desbotado parte com o gato que a irmã salvou. | Ele recupera a cor? Pode haver redenção? Final em aberto. |
 | **A mãe da Nevasca** | Ela olha para o norte. | Volta ao clã e reconciliação entre lobos e cães. |
-| **Os pais do Caramelo** | Ninguém sabe quem o deixou no Bosque. Uma página do Diário de Lira menciona "uma cadela caramelo ferida, que pediu para eu achar o filhote dela". | Revelação futura: ele não foi abandonado. Foi salvo. |
+| **Os pais do Caramelo** | Ninguém sabe quem o deixou no Bosque. O cachecol vermelho tem um bordado de Casa quase apagado. | Revelação futura: ele tinha Casa, e foi escondido de propósito, para ser salvo de algo. |
 | **Os Desertos de Âmbar** | Mercadorias de raposa e o mapa do Bigode. | Novo reino, novo povo e nova forma de magia (ilusão). |
 
 ## Regras para manter o mundo coerente

@@ -40,7 +40,7 @@
 ## Juramentos e gestos
 - **Juramento da Ordem:** pata no peito, olhos na Lanterna, e dizer *"Sóvir-a"* ("eu fico").
 - **Encostar a testa:** o gesto mais íntimo entre amigos de qualquer povo. Diz "você é meu laço".
-- **Deixar a porta entreaberta à noite:** costume da Vó Cida e da vila, "pra quem estiver perdido".
+- **Tocar um sino à noite "pra quem estiver perdido":** costume antigo dos sem-Casa, que o Caramelo revive no epílogo.
 - **Velas de memória:** acesas nas janelas pelos que partiram. A Bruma as apaga.
 
 ## O que cada personagem carrega de cultura (para os diálogos)

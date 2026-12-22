@@ -28,21 +28,28 @@
 
 ## Quarta Era: a Paz Dourada (431 a 1.312 N.L.)
 - Quase nove séculos de paz para quem tem Casa. Para os outros, a Lanterna não brilha.
-- **~1.180 N.L.:** nasce **Vesper Dunmoor**, lince, órfão de uma Caravana, num Bairro da Lua da Cidadela.
-- **~1.192 N.L.:** nasce **Lira**. Vesper, então menino de 12 anos, a cria sozinho.
-- **1.198 N.L.:** Vesper é aceito na Academia de Altocéu por pura genialidade, apadrinhado a contragosto por uma coruja. Torna-se o maior Lumeiro da sua geração.
-- **1.206 N.L., a Noite da Tempestade:** Lira, com 14 anos, se perde numa tempestade a caminho da Academia para visitar o irmão. A Lanterna brilha sobre o reino inteiro, **mas não para ela**, porque Lira não tem Casa registrada. Vesper vê o fio de luz guiar um filhote de cão a poucos metros de onde a irmã sumiu. Ela nunca é encontrada.
-- **1.207 N.L.:** Vesper pede à Ordem para mudar a Lanterna. Recusado: "tradição". Pede para entrar na Ordem. Recusado: gatos não juram. Nos arquivos proibidos de Altocéu, descobre **Selene** e o Tratado. Começa a estudar o Cinzalume. **Dona Ulmária** o expulsa da Academia.
-- **1.207 a 1.300 N.L.:** Vesper desaparece por quase cem anos. Linces vivem muito. Viaja, estuda e se desbota. Ganha seguidores entre os rejeitados de todos os povos.
-- **~1.250 N.L.:** uma lince velha sem memória aparece no Bosque de Musgo e passa a cuidar de filhotes perdidos. Os bichos da vila a chamam de **Vó Cida**. Ninguém sabe o seu passado, nem ela.
-- **1.296 N.L.:** Nevasca, jovem husky do Norte, torna-se aprendiz secreta de um "velho mestre lince" nas montanhas. É Vesper.
-- **1.309 N.L.:** um filhote de vira-lata é achado sozinho no Bosque por Vó Cida, que o leva até a vila. As crianças do mercado o chamam de **Caramelo**.
-- **1.311 N.L.:** Floquinho é expulsa da Academia por Dona Ulmária.
+- **~1.012 N.L.:** os sem-Casa do Pântano acendem a **lareira da Taverna do Javali Torto**. Ela nunca se apagou: é a Chama que o mundo nunca contou.
+- **1.180 N.L.:** nasce **Vesper**, lince órfão de Caravana, num Bairro da Lua da Cidadela.
+- **1.192 N.L.:** nasce **Lira**. Vesper, aos 12 anos, a cria sozinho.
+- **1.198 N.L.:** Vesper entra em Altocéu. Faz amizade com **Bastião** (cão, Casa Granito). Os dois juram reformar a Ordem.
+- **1.206 N.L., a Noite da Tempestade:** Lira sai atrás de um filhote de gato perdido. A Lanterna não guia nenhum dos dois. Lira morre abraçada ao filhote, que sobrevive. O filhote é o futuro mercador **Bigode**.
+- **1.207 a 1.240 N.L.:** Vesper tenta a reforma pelo caminho legal: estudos, discursos, a **Petição das Mil Patas**.
+- **1.240 N.L.:** no voto final do Conselho, **Bastião vota contra** para garantir a carreira. Vesper acha nos arquivos o nome de **Selene** e o Tratado. **Dona Ulmária** o expulsa por estudar o Cinzalume.
+- **1.240 a 1.300 N.L.:** Vesper desaparece. Viaja, estuda e se desbota. Reúne os **Sem-Lume**, um movimento de excluídos de todos os povos.
+- **1.270 N.L.:** Bastião se torna Grão-Mestre.
+- **1.296 N.L.:** a **Nevasca**, rejeitada pela Ordem apesar da defesa do cadete-instrutor **Trovão**, torna-se discípula de Vesper.
+- **1.308 N.L.:** um filhote de vira-lata é achado sozinho na beira do Bosque, numa noite de tempestade em que a Lanterna não o guiou. Cresce nas ruas da Vila Quebra-Pote, onde as crianças do mercado o chamam de **Caramelo**.
+- **1.311 N.L.:** a **Floquinho** é reprovada em Altocéu. **Grão**, filho da Pipoca, parte para seguir Vesper. **Toco** adere aos Sem-Lume.
 
-## O presente: o Recorte (1.312 N.L., outono a primavera)
-- **Noite do Apagar:** Vesper invade a Torre de Lumen com os Cinzentos e apaga a Grande Lanterna. O capitão da guarda da Torre, **Trovão**, hesita um instante, porque reconhece Nevasca entre os invasores. A Lanterna cai. Trovão é desonrado.
-- A **Bruma** se espalha a partir da Torre.
-- A história do jogo começa três semanas depois (ver 08).
+## O presente: o Recorte (1.312 N.L., outono e inverno)
+- **Noite das Lanternas = Noite do Apagar:**
+  - Vesper invade a Torre e apaga a Grande Lanterna. O capitão **Trovão** hesita ao ver a Nevasca.
+  - **Bastião** já havia mandado esconder o **Pavio**. O soldado que o levava, ferido na fuga, morre no Beco do Sino, e o Pavio cai nas patas de um ladrão.
+- A **Bruma** se espalha a partir da Torre. A história do jogo começa nessa mesma noite (ver 08).
 
 ## Depois do Recorte (só sugerido, ver 09)
-- **1.313 N.L. em diante, a Quinta Era, a Era da Lanterna Aberta:** a Ordem refaz o juramento com a frase completa, gatos voltam a jurar, e Selene é lembrada.
+- **1.313 N.L. em diante, a Quinta Era, a Era da Lanterna Aberta:**
+  - a Ordem refaz o juramento com o lema completo;
+  - gatos voltam a jurar;
+  - Selene é lembrada;
+  - nasce a Escola da Encruzilhada.

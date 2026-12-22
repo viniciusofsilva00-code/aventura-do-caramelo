@@ -1,112 +1,173 @@
 # 07 · Personagens
 
-> Cada personagem tem: **o que quer** (desejo consciente), **o que precisa** (verdade que vai aprender), **ferida**, **defeito**, **medo**, e um **espelho** (outro personagem que mostra o caminho certo ou errado). Os arcos se cruzam: a jornada de um destrava a do outro.
+> Cada personagem tem **o que quer** (desejo consciente), **o que precisa** (a verdade que vai aprender), **ferida**, **mentira em que acredita**, **defeito**, **medo**, **segredo** e **espelho** (quem mostra o caminho certo ou errado). Os arcos **se chocam**: o que um precisa é o que outro mais teme.
 
 ---
 
-## O grupo: a família que o Caramelo constrói
+## O protagonista
 
-### Caramelo, o vira-lata (protagonista)
-- **Quem é:** vira-lata caramelo de uns 3 anos, sem Casa e sem sobrenome. Mora na Vila Quebra-Pote, dorme atrás da padaria do Seu Bolota e come restos da peixaria da Dona Mia. A Vó Cida o achou no Bosque, filhote, sozinho, numa noite de tempestade em que a Lanterna não o guiou.
-- **Visual:** capa marrom remendada (feita pela Vó Cida de um saco de farinha), cachecol vermelho, orelhas caídas, uma espada de madeira.
-- **Quer:** que a Vó Cida se lembre dele e que alguém o chame de "meu".
-- **Precisa:** entender que ele já é o lar de alguém. O laço não se ganha sendo útil: se dá.
-- **Ferida:** abandono. Não sabe quem o deixou nem por quê.
-- **Defeito:** quer agradar todo mundo, não sabe pedir ajuda e corre na frente sozinho para provar o seu valor. É a contradição do herói de *"Ninguém anda só"*.
-- **Medo:** ser deixado de novo.
-- **Dom:** o **Lume de Encruzilhada**: tem laços com todos os povos da vila.
-- **Espelho:** **Vesper**. Os dois foram órfãos não guiados pela Lanterna. Vesper escolheu apagar a luz; Caramelo escolhe abri-la.
-- **Fala-tema:** *"Se a luz não acha a gente, a gente vira luz."*
+### Caramelo, o ladrão do Beco do Sino
+- **Quem é:** vira-lata caramelo de uns 4 anos. Vive **sozinho** no sótão da torre do sino velho da Vila Quebra-Pote, que ninguém usa desde que o sino rachou. Sobrevive **roubando**: pão do Seu Bolota, peixe da Dona Mia, moedas de viajantes distraídos. É rápido, esperto, cínico na superfície. Não lembra de ter tido família.
+- **Os Pequenos do Beco:** quatro órfãos de povos diferentes que ele protege sem admitir que protege. Divide tudo o que rouba com eles:
+  - **Tico**, gatinho que não fala desde que chegou;
+  - **Mandi**, lontrinha tagarela;
+  - **Pé-de-Pano**, corvinho de asa torta que não voa;
+  - **Brasa**, raposinha que quer ser ladra "igual ao Caramelo".
+  Ele diz que são "sócios". Eles dizem que ele é o irmão mais velho.
+- **Visual:** capa marrom remendada, feita de um saco de farinha roubado; cachecol vermelho (o único objeto que ele tinha quando foi achado); orelhas caídas; uma adaga sem ponta que nunca usou para ferir.
+- **Mentira em que acredita:** *"Ninguém vem buscar ninguém. Quem espera, morre esperando."*
+- **Quer:** juntar dinheiro para tirar os Pequenos do Beco antes do inverno. Depois, quando a Bruma os toma, quer que eles lembrem dele de novo.
+- **Precisa:** aprender que pedir ajuda não é fraqueza e que ele já é o lar de alguém.
+- **Ferida:** foi achado filhote, sozinho, na beira do Bosque, numa noite de tempestade em que a Lanterna guiou todos os perdidos de Casa e não guiou ele.
+- **Defeito:** não confia em ninguém, mente por reflexo, foge quando alguém se aproxima demais e resolve tudo sozinho.
+- **Medo:** precisar de alguém e ser deixado.
+- **Dom secreto:** o **Lume de Encruzilhada** (ver 02). Os laços dele com os Pequenos, quatro povos diferentes, acendem um lume que nenhum cão de Casa tem. Ele não sabe que tem magia; acha que é sorte.
+- **Espelho:** **Vesper**. Os dois foram órfãos que a Lanterna não guiou e criaram outros. Vesper deixou a dor virar ódio; Caramelo vai deixar virar cuidado.
+- **Frase do começo:** *"Eu não ajudo ninguém. Eu faço negócio."*
+- **Frase do fim:** *"Ninguém anda só. Nem eu."*
 
-### Paçoca, a salsicha (primeira amiga, desde o início)
-- **Quem é:** cadela-salsicha criada por texugos na Guilda dos Túneis. "Pequena demais para cão, comprida demais para texugo." Fugiu das minas depois de um desabamento que ela causou e que feriu o irmão de criação, **Toco**. Hoje é ladrazinha e piadista no mercado e a melhor amiga do Caramelo.
-- **Visual:** gorro de minerador, jaqueta de couro grande demais, lanterna de cabeça apagada.
-- **Habilidade:** **Cavar** e passar por frestas. Mais tarde, **Broca**: túneis longos e quebrar cristal.
-- **Quer:** nunca mais ser culpada de nada.
-- **Precisa:** ficar e consertar, em vez de fugir.
-- **Defeito:** foge do assunto com piada e foge de verdade quando aperta.
-- **Arco:** na Região 3 volta às Minas e enfrenta Toco, agora líder da Guilda e tomado pela Bruma.
-- **Dinâmica:** implica com o Trovão ("ô armário de lata!") e é a primeira a defender a Floquinho quando alguém ri dela.
+---
 
-### Floquinho, a poodle maga
-- **Quem é:** poodle da nobre **Casa Orvalho**, aprendiz da Academia de Altocéu, expulsa por Dona Ulmária no exame final porque o lume dela falhou na frente de todos. O lume era fraco porque ela tinha muitos admiradores e nenhum amigo de verdade.
-- **Visual:** vestido de maga lilás com estrelas bordadas, chapéu pontudo grande demais, pompons, varinha de galho de salgueiro.
-- **Habilidade:** **Pulo triplo** com nuvens de lã mágica. Mais tarde, **Runas** que ativam mecanismos à distância.
-- **Quer:** voltar para a Academia por cima e provar que Dona Ulmária errou.
-- **Precisa:** descobrir que a magia dela nasce dos amigos, não da plateia.
-- **Defeito:** vaidade como armadura e medo de parecer fraca.
-- **Arco:** na Região 2, a sua magia funciona perto do grupo e falha quando ela tenta sozinha. Nos arquivos proibidos descobre **Selene Marmórea** e vira a historiadora do grupo.
-- **Dinâmica:** rivalidade e respeito com a Nevasca (as duas são orgulhosas); mana mais velha mandona da Paçoca.
+## O grupo
 
-### Trovão, o pastor caído
-- **Quem é:** pastor-alemão da **Casa Ferro-Velho**, ex-capitão da guarda da Torre de Lumen. Na Noite do Apagar, hesitou um instante porque reconheceu a **Nevasca** entre os invasores: anos antes, na fronteira, ele a treinou como cadete e brigou para que a Ordem a aceitasse, e perdeu. Esse instante custou a Lanterna. Desonrado, bebe chá forte e calado na taverna da Pipoca.
-- **Visual:** armadura amassada sem brasão (arrancado no julgamento), escudo enorme, cicatriz na orelha.
-- **Habilidade:** **Escudo** (bloqueia, empurra blocos, vira plataforma para os outros) e **Brado** (quebra paredes e atordoa).
-- **Quer:** expiar a culpa e morrer em serviço, se for preciso.
-- **Precisa:** perdoar a si mesmo e entender que a regra que ele jurou era injusta.
-- **Defeito:** rigidez; acha que honra é obedecer.
-- **Arco:** na Região 4 enfrenta o seu antigo mestre, **Grão-Mestre Bastião**, e lê no Livro das Casas o Tratado que apagou Selene. Rasga o próprio juramento e faz um novo.
-- **Dinâmica:** figura paterna relutante do Caramelo; a Paçoca o faz rir contra a vontade; a ferida dele é a Nevasca.
+### Floquinho, a nobre que fugiu (com ele desde o começo)
+- **Quem é:** poodle da **Casa Orvalho**, uma das sete Casas mais ricas do Conselho. Aprendiz de Lumeira em Altocéu, reprovada no exame final porque o lume dela **falhou em público**: muitos admiradores e nenhum laço verdadeiro, então nenhuma chama. A mãe, **Lady Celestina Orvalho**, disse a todos que a filha estava "doente" e a trancou na mansão. Floquinho fugiu na noite antes da Noite do Apagar, levando só o chapéu e a varinha.
+- **Visual:** vestido de maga lilás, sujo da estrada, chapéu pontudo grande demais, pompons, varinha de salgueiro.
+- **Habilidade:** **Pulo triplo** com nuvens de lã mágica. Depois, **Runas** (ativa mecanismos à distância e lê escritas antigas).
+- **Mentira:** *"Se eu for perfeita, vão me amar."*
+- **Quer:** provar que não é um fracasso, de preferência devolvendo o Pavio à Academia como heroína.
+- **Precisa:** descobrir que é amada quando erra, e que a magia dela nasce de laço, não de aplauso.
+- **Ferida:** amor condicional da mãe.
+- **Defeito:** vaidade como armadura, arrogância de classe ("vocês do beco…") e medo de parecer fraca.
+- **Segredo:** foi a mãe dela quem escreveu, no Conselho, a lei que proíbe vira-latas de dormir nas praças. O Caramelo já foi preso por essa lei.
+- **Conflito com o Caramelo:** ela é tudo o que ele odeia (rica, de Casa, protegida) e ele é tudo o que ela foi ensinada a desprezar. São obrigados a andar juntos porque **o Pavio só acende quando os dois o tocam ao mesmo tempo**: o lume de encruzilhada dele mais o treino de Lumeira dela.
+- **Arco:** do desprezo, passando pela rivalidade e pela cumplicidade, até a lealdade. A primeira vez que o lume dela acende de verdade é para salvar o Caramelo de uma queda, no capítulo 1.
 
-### Pipoca, a pug curandeira
-- **Quem é:** pug dona da **Taverna do Javali Torto**, no Pântano dos Fungos, refúgio dos sem-Casa. Cozinheira, curandeira, mãe de todos. Sem Casa, como o Caramelo.
-- **Visual:** avental com manchas de sopa, colher-de-pau que é cajado, bolsas de ervas, lenço na cabeça.
-- **Habilidade:** **Rolar** (vira bola: túneis, quica em fungos) e **Cura** (poções que curam o grupo e limpam a Bruma das áreas).
-- **Ferida:** o filho dela, **Grão**, saiu de casa para seguir o Vesper, que prometeu aos sem-Casa "um mundo sem Casas".
-- **Quer:** o filho de volta e ninguém passando fome.
-- **Precisa:** deixar os outros cuidarem dela e entender por que o Grão foi embora.
-- **Defeito:** controla tudo e não chora na frente de ninguém.
-- **Arco:** na Região 5 encontra o Grão entre os tenentes do Vesper. Não o vence lutando: o reconquista ouvindo.
-- **Fala-tema:** *"Barriga cheia, coração quieto. Agora senta e come."*
+### Paçoca, a caçadora de recompensas
+- **Quem é:** salsicha criada por texugos na Guilda dos Túneis. "Pequena demais para cão, comprida demais para texugo." Fugiu das minas depois de um desabamento que ela causou e que feriu o irmão de criação, **Toco**. Hoje é **caçadora de recompensas**. A Ordem oferece 500 lumens pelo "ladrão que roubou o Pavio", e ela caça o Caramelo.
+- **Visual:** gorro de minerador, jaqueta de couro grande demais, lanterna de cabeça, uma pá dobrável.
+- **Habilidade:** **Cavar** e passar por frestas. Depois, **Broca**: túneis longos e quebrar cristal.
+- **Mentira:** *"Se eu não me apegar, não estrago nada."*
+- **Quer:** a recompensa, para pagar à Guilda a dívida do desabamento e poder voltar.
+- **Precisa:** parar de fugir e consertar com presença, não com dinheiro.
+- **Defeito:** faz piada de tudo e trai antes de ser traída.
+- **Arco:** capítulo 1, captura o Caramelo; capítulo 1, fim, solta-o para salvar os Pequenos; capítulo 3, enfrenta o Toco e a própria culpa.
+- **Dinâmica:** implica com o Trovão ("ô armário de lata!"), é a irmã de briga do Caramelo e a única que faz a Floquinho rir de si mesma.
 
-### Nevasca, a husky do Norte (rival e depois irmã)
-- **Quem é:** husky, filha de uma loba do Norte com um cão da fronteira. Rejeitada pela Ordem ("sangue selvagem") e pelos clãs ("sangue doméstico"). O único que a viu inteira foi o **velho mestre lince** das montanhas: Vesper. Ela foi aprendiz dele e ajudou a apagar a Lanterna, acreditando na promessa de um mundo sem escolhidos.
+### Trovão, o capitão que hesitou
+- **Quem é:** pastor-alemão da **Casa Ferro-Velho**, capitão da guarda da Torre. Na Noite do Apagar, hesitou um instante ao reconhecer a **Nevasca**, a quem treinou como cadete na fronteira e por quem brigou para que a Ordem a aceitasse. Perdeu, e ela foi rejeitada por "sangue selvagem". Esse instante custou a Lanterna. Julgado pelo Grão-Mestre **Bastião**, que precisava de um culpado, foi condenado à prisão na Cidadela.
+- **Visual:** armadura amassada sem brasão, escudo enorme, cicatriz na orelha.
+- **Habilidade:** **Escudo** (bloqueia, empurra blocos, vira plataforma) e **Brado** (quebra paredes, atordoa).
+- **Mentira:** *"Honra é obedecer."*
+- **Quer:** pagar pela falha, e morrer na cela se for preciso.
+- **Precisa:** entender que a lei que jurou era injusta e que lealdade verdadeira às vezes é desobedecer.
+- **Ferida:** a Nevasca, a cadete que ele não conseguiu proteger da Ordem.
+- **Segredo:** ele sabe que **Bastião escondeu o Pavio** antes da invasão, para garantir à Ordem o controle de qualquer Lanterna futura. Foi o soldado que carregava o Pavio, ferido na fuga, quem o perdeu na vila.
+- **Dinâmica:** figura paterna relutante do Caramelo (o primeiro adulto que não o expulsa) e respeito mútuo com a Pipoca.
+
+### Pipoca, a dona da taverna dos sem-Casa
+- **Quem é:** pug dona da **Taverna do Javali Torto**, no Pântano dos Fungos, refúgio de quem não tem Casa. Cozinheira, curandeira, contrabandista ocasional de remédios para os pobres.
+- **Visual:** avental com manchas de sopa, colher-de-pau que é cajado, bolsas de ervas, lenço.
+- **Habilidade:** **Rolar** (vira bola, túneis, quica em fungos) e **Cura** (poções; limpa a Bruma das áreas).
+- **Mentira:** *"Se eu cuidar de todo mundo, ninguém vai embora."*
+- **Ferida:** o filho, **Grão**, foi embora seguir o Vesper, que promete aos sem-Casa "um mundo sem Casas".
+- **Quer:** o filho de volta.
+- **Precisa:** entender por que ele foi e ter coragem de lutar pela mudança, não só remediar.
+- **Arco:** capítulo 5. Não vence o Grão lutando: ouve-o, admite que ele tem razão sobre a injustiça e o chama para mudar o mundo **do lado dela**.
+
+### Nevasca, a discípula (rival e depois irmã)
+- **Quem é:** husky, filha de uma loba do Norte com um cão de fronteira. Rejeitada pela Ordem e pelos clãs. Vesper foi o primeiro a dizer que ela era **inteira**. Discípula dele há 16 anos, ela acredita na causa: a Lanterna é injusta, e ela viu isso na pele.
 - **Visual:** manto de pele branca, máscara de osso, arco curto, olho azul-gelo.
-- **Habilidade:** **Arrancada de gelo** (congela água, desliza, atravessa espinhos) e **Flechas de gelo** (ativam alvos e congelam inimigos).
-- **Arco em três tempos:**
-  1. **Antagonista recorrente** (Atos I e II): caça o grupo por ordem de Vesper. É mini-chefe duas vezes.
-  2. **Dúvida:** vê a Bruma fazer a própria mãe, no Norte, esquecê-la.
-  3. **Virada** (Região 6): duelo com o Caramelo nas ruínas da Primeira Ordem. Ele não luta para vencer, oferece a pata. Ela entra no grupo.
-- **Segredo:** carrega um medalhão que roubou do mestre, com o retrato de uma lince menina. É a chave da revelação sobre a Lira.
-- **Precisa:** escolher uma família em vez de esperar ser escolhida.
+- **Habilidade:** **Arrancada de gelo** (congela água, desliza) e **Flechas de gelo** (ativam alvos, congelam inimigos).
+- **Mentira:** *"Quem me aceitou merece tudo de mim."*
+- **Quer:** o mundo sem escolhidos que o mestre prometeu.
+- **Precisa:** descobrir que lealdade a alguém não é lealdade a uma causa, e escolher por si.
+- **Segredo:** ela leu o diário do mestre e sabe que ele esconde algo sobre a irmã morta, mas não quis entender.
+- **Arco em três tempos:** rival recorrente (capítulos 1, 3 e 5); a dúvida, quando descobre o verdadeiro plano dele (capítulo 5); a virada, quando escolhe o grupo (capítulo 6).
 
 ---
 
 ## O vilão
 
 ### Vesper Dunmoor, o Arquimago Desbotado
-- **Quem é:** lince, ~132 anos (linces vivem muito), o maior Lumeiro da sua era. Órfão de uma Caravana, criou a irmã **Lira** sozinho.
-- **A ferida:** em 1.206 N.L. a Lanterna guiou um filhote de cão a poucos metros de onde Lira se perdia na tempestade e não guiou Lira, porque ela não tinha Casa. Ele viu o fio de luz passar por ela.
-- **A descoberta:** a Lanterna foi criada por uma gata, **Selene**, para iluminar todos. Os cães a "reformaram" para iluminar só os registrados e apagaram o nome dela.
-- **A lógica (ele tem razão em parte):** *"Uma luz que escolhe quem salvar é uma sentença. Se a luz não é para todos, que não seja para ninguém."*
-- **O plano:**
-  1. Apagar a Grande Lanterna.
-  2. Espalhar a **Bruma**, feita do Cinzalume da sua própria dor. No mundo esquecido ninguém é escolhido e ninguém é abandonado: todos iguais.
-  3. Alimentar-se da dor do reino para ficar forte o bastante para **reescrever a Lanterna** como **Lanterna Cinza**, que não guia ninguém, só apaga a saudade.
-- **Por que é mau de verdade:** ele sabe que famílias choram e aceita. Usa as feridas dos outros como alavanca: promete ao Grão um mundo sem Casas, ao Toco o respeito da superfície, a Bastião a glória. Trata a Nevasca como filha e a usa como arma.
-- **Estilo (DreamWorks):** elegante, voz baixa, irônico, chá às cinco mesmo no covil. Nunca grita, até o fim. Pelo cada vez mais cinza e translúcido: o Cinzalume o consome.
-- **Querer × precisar:** quer um mundo sem perdas; precisa aceitar o luto pela irmã.
-- **O trágico:** a Lira está viva, a duas horas de caminhada, cuidando de filhotes perdidos (exatamente o que ele fazia por ela) e sem memória, por causa da tempestade e da primeira Bruma que ele mesmo testou anos depois.
-- **Fim:** ver 08, Ato III.
+**Princípio:** um bom vilão é o herói da própria história, tem **razão em parte** e é **mau na escolha**.
 
-### Tenentes e figuras sombrias
-| Nome | Povo | O que Vesper prometeu | Destino |
-|---|---|---|---|
-| **Corvo-Mor Grael** | corvo | poder e segredos | trai Vesper no fim, vendendo a verdade sobre Lira; foge para as Ilhas |
-| **Grão** | pug, filho da Pipoca | um mundo sem Casas | volta para a mãe |
-| **Toco** | texugo, irmão da Paçoca | respeito da superfície | libertado da Bruma, reconstrói a Guilda |
-| **Grão-Mestre Bastião** | cão, líder da Ordem | glória eterna da Ordem | vencido pelo Trovão; termina julgado pela nova Ordem |
+**A vida dele, em cinco feridas:**
+1. **Órfão de Caravana** (nascido em 1.180 N.L.), cria sozinho a irmã caçula, **Lira**, num Bairro da Lua da Cidadela, entre placas de "Proibido gatos depois do anoitecer".
+2. **O gênio tolerado:** entra em Altocéu por genialidade. Lá se torna melhor amigo de um jovem cão idealista, **Bastião**. Os dois juram reformar a Ordem juntos.
+3. **A Noite da Tempestade (1.206 N.L.):**
+   - Lira, aos 14 anos, sai na tempestade atrás de um filhote de gato perdido. A Lanterna guia todos os filhotes de Casa e não guia nem ela nem o filhote.
+   - Vesper, a poucos metros, vê o fio de luz passar por ela.
+   - Lira é achada morta na manhã seguinte, abraçada ao filhote, que sobrevive.
+4. **A traição legal (1.207–1.240):**
+   - Vesper tenta pelo caminho certo por **33 anos**: estudos, a **Petição das Mil Patas** (assinada por mil sem-Casa) e discursos no Conselho.
+   - Na votação final, **Bastião**, já Grão-Mestre em ascensão, vota **contra** para garantir o cargo.
+   - No mesmo ano, Vesper acha nos arquivos proibidos o nome raspado de **Selene** e o Tratado. A injustiça não foi acidente: foi **projeto**.
+5. **A expulsão:** Dona Ulmária o expulsa de Altocéu por estudar o Cinzalume. Ele some por décadas.
+
+**A causa (pública):** um movimento real, **Os Sem-Lume**: sem-Casa, gatos, lobos, texugos ressentidos, todos com queixas **legítimas**. Vesper é o líder carismático. Promete:
+- apagar a Lanterna injusta;
+- fazer **a Bruma**, onde ninguém é escolhido nem esquecido "a mais";
+- construir a **Lanterna Cinza**, "igual para todos".
+
+Muitos seguidores acreditam de verdade: Nevasca, Grão, Toco.
+
+**O segredo (privado), a reviravolta do jogo:** a Lanterna Cinza **não é para todos**. É uma máquina para quebrar a **Lei 5 do Lume** (o lume não traz mortos de volta). Vesper calculou que, somando o Cinzalume de **todas** as memórias apagadas do reino (toda a saudade do mundo), conseguiria **trazer Lira de volta**. O preço: as memórias nunca voltariam. Um reino inteiro esquecido para sempre, em troca de uma irmã.
+- Ele usa uma revolução justa para uma ressurreição egoísta.
+- Ele **sabe** disso e se convenceu de que o mundo lhe deve isso.
+
+**Por que ele é mau de verdade:**
+- Trai a própria causa e os próprios seguidores.
+- Manipula cada um pela ferida: promete ao Grão um mundo sem Casas, ao Toco o respeito da superfície e à Nevasca uma família.
+- Faz crianças esquecerem os pais.
+- Ainda assim, tem razão sobre a Lanterna, sobre Bastião e sobre a Ordem. Esse é o desconforto que o jogo quer causar.
+
+**Como ele age em cena (DreamWorks):** elegante, voz baixa, irônico, gentil com crianças, cruel com instituições. Chá às cinco. Pelo cada vez mais cinza e translúcido pelo Cinzalume. Coleciona as coleiras de quem a Lanterna não guiou. Nunca grita, até a verdade sobre Lira.
+
+**A verdade que o desmonta (o clímax):** o grupo acha, num cristal de memória das Minas, **a última memória de Lira**, gravada sem querer no cristal do colar dela na noite da tempestade:
+> *"Vesper vai ficar bravo. Mas tem um filhotinho lá fora, sozinho. Ninguém vem buscar ele. Então eu vou. Se eu me perder, diz pra ele que eu não estava perdida. Eu estava indo buscar alguém."*
+
+Lira não foi só vítima da Lanterna; ela **escolheu** buscar quem ninguém buscava, exatamente o que o Caramelo faz. Trazê-la de volta apagando o mundo seria trair quem ela foi.
+
+**O fim de Vesper:**
+- Vencido, ouve a memória.
+- Não pede perdão.
+- Absorve de volta toda a Bruma (o único jeito de desfazê-la) e se desbota quase por completo.
+- Antes de partir para os Picos, diz ao Caramelo: *"Eu estava certo sobre a luz. Errado sobre todo o resto. Não deixe que eles esqueçam a primeira parte."*
+- O filhote que Lira salvou em 1.206, hoje um gato velho, é **Bigode**, o mercador. Ele acompanha Vesper.
 
 ---
 
-## Figuras do mundo
-| Nome | Povo | Papel |
-|---|---|---|
-| **Vó Cida** (Lira Dunmoor) | lince velha | cuida de filhotes perdidos no Bosque; achou o Caramelo; esquece-o na Bruma. É a irmã de Vesper |
-| **Dona Mia** | gata peixeira | "tia" do Caramelo no mercado; dá a ele a primeira pista sobre a Torre |
-| **Seu Bolota** | castor padeiro | deixa o Caramelo dormir atrás do forno |
-| **Dona Ulmária** | coruja, Arquimestra | expulsou Vesper e Floquinho; carrega culpa; ajuda no Ato II |
-| **Piu** | corvo jovem | desertor do Conselho das Penas; mensageiro do grupo e alívio cômico |
-| **Bigode** | gato mercador andarilho | loja itinerante; cínico de bom coração |
-| **Cervo de Musgo** | cervo gigante | guardião do Bosque, chefe da Região 1, tomado pela Bruma |
-| **Selene Marmórea** | gata, morta há 1.312 anos (ano 0 N.L.) | criadora da Lanterna; aparece em memórias de pedra e em um eco final |
+## Antagonistas secundários (o outro lado do conflito)
+
+### Grão-Mestre Bastião (o vilão "do sistema")
+- Cão da Casa Granito, líder da Ordem. Já foi idealista, melhor amigo de Vesper. Escolheu o poder e chama isso de "responsabilidade".
+- Esconde o **Pavio** para que só a Ordem possa reacender a Lanterna, e do jeito antigo, com o Registro.
+- Põe a culpa no Trovão. Oferece recompensa pelo Caramelo.
+- **Por que importa:** mostra que o problema não é só Vesper. Derrotar Vesper e devolver o poder a Bastião seria vitória vazia.
+- **Fim:** tomado pela Bruma do próprio orgulho no capítulo 4. Vencido pelo Trovão, é julgado pela nova Ordem e confessa diante de todos.
+
+### Lady Celestina Orvalho
+- Mãe da Floquinho, conselheira das Casas, autora de leis contra vira-latas.
+- Caça a filha para "salvar a reputação da Casa".
+- **Arco curto:** no capítulo 4 vê a filha lutar ao lado de um vira-lata e, pela primeira vez, a vê. Não muda de uma vez, mas vota a favor da Lanterna Aberta no epílogo.
+
+### Corvo-Mor Grael
+- Mercenário. Vende para os dois lados. Entrega o grupo a Bastião e depois a Vesper. Foge no fim com segredos do reino.
+
+### Toco e Grão
+- Seguidores sinceros de Vesper, cada um com uma razão justa. Ambos voltam quando descobrem a Lanterna Cinza.
+
+---
+
+## Personagens de apoio (cada um quer algo)
+| Nome | Povo | Quer | Papel |
+|---|---|---|---|
+| **Dona Mia** | gata peixeira | que o Caramelo pare de roubar dela (finge que não vê) | primeira pista; dá abrigo no prólogo |
+| **Seu Bolota** | castor padeiro | um aprendiz | deixa pão "esquecido" na janela para o Caramelo |
+| **Dona Ulmária** | coruja, Arquimestra | reparar dois erros (Vesper e Floquinho) | ajuda no capítulo 2; revela a história de Vesper |
+| **Piu** | corvo jovem | sair da sombra de Grael | desertor, mensageiro do grupo |
+| **Bigode** | gato mercador velho | pagar uma dívida antiga | loja itinerante; é o filhote que Lira salvou |
+| **Cervo de Musgo** | cervo gigante | lembrar a floresta | chefe do capítulo 1 |
+| **Selene Marmórea** | gata, ano 0 N.L. | — | ecos em pedra; voz final na Lanterna |
+| **Os Pequenos** | quatro povos | o Caramelo de volta | o coração do protagonista |

@@ -23,8 +23,8 @@ Um continente em forma de folha, com o **Reino de Lumen** no coração. Rios des
 ## O Reino de Lumen (onde o jogo se passa)
 | Região | Paisagem | Povo principal | O que guarda |
 |---|---|---|---|
-| **Vila Quebra-Pote** | Vila de mercado de telhados tortos, padaria, peixaria de gatos, ferraria de texugos | Todos misturados | É a única vila onde os povos convivem de verdade, porque é pobre demais para ter preconceito caro. Lar do Caramelo. |
-| **Bosque de Musgo** | Floresta de árvores enormes, cogumelos que brilham e riachos | Raposas, lontras, a casa da **Vó Cida** | Onde o Caramelo foi achado filhote. Velas de memória esquecidas nas árvores. |
+| **Vila Quebra-Pote** | Vila de mercado de telhados tortos, padaria, peixaria de gatos, ferraria de texugos | Todos misturados | É a única vila onde os povos convivem de verdade, porque é pobre demais para ter preconceito caro. O Caramelo vive no sótão do sino rachado. |
+| **Bosque de Musgo** | Floresta de árvores enormes, cogumelos que brilham e riachos | Raposas, lontras | Onde o Caramelo foi achado filhote. Vilas de lontras no rio. |
 | **Academia de Altocéu** | Castelo-escola sobre penhascos, pontes suspensas, bibliotecas voadoras, observatório | Corujas, aprendizes de todos os povos com padrinho | Os arquivos verdadeiros sobre a construção da Lanterna. |
 | **Minas de Cristal** | Cidades subterrâneas, cristais que **gravam memórias** | Texugos (Guilda dos Túneis) | Cristais com lembranças de Vesper e Lira. Rumores da Vela-Mãe enterrada. |
 | **Cidadela da Guarda** | Muralhas, quartéis, torres de sino, tempestades constantes | Cães da Ordem | O Livro das Casas. Onde o Trovão falhou. |

@@ -70,3 +70,22 @@
 | Corujas × todos | Saber sem agir | A Academia sabia da falha da Lanterna |
 | Texugos × superfície | Séculos de desprezo | A Guilda só ajuda se a Paçoca falar por eles |
 | Corvos × todos | Segredos vendidos | Grael entrega o grupo; Piu os salva |
+
+## Facções do presente (quem quer o quê em 1.312 N.L.)
+| Facção | Líder | Quer | Método | Ponto justo | Ponto podre |
+|---|---|---|---|---|---|
+| **A Ordem da Lanterna** | Grão-Mestre Bastião | reacender a Lanterna antiga, com o Registro | lei marcial, recompensas, prisões | proteger o reino da Bruma | manter os privilégios das Casas |
+| **O Conselho das Casas** | Lady Celestina Orvalho e mais 6 | ordem, reputação, comércio | leis | estabilidade | leis contra vira-latas e gatos |
+| **Os Sem-Lume** | Vesper | um mundo sem escolhidos | Bruma, Cinzentos | a injustiça da Lanterna é real | o segredo de Vesper (a ressurreição) |
+| **O Conselho das Penas** | Corvo-Mor Grael | lucro e segredos | espionagem, venda aos dois lados | — | sem lealdade |
+| **A Guilda dos Túneis** | Toco (sob a Bruma) | respeito da superfície | alianças com quem prometer | séculos de desprezo | fechou as portas aos próprios |
+| **Academia de Altocéu** | Dona Ulmária | preservar o saber | neutralidade | guarda a verdade | nunca agiu sobre ela |
+| **Os sem-Casa do Pântano** | (a taverna da Pipoca) | sobreviver juntos | ajuda mútua | a Chama que ninguém conta | acomodação: remediar sem mudar |
+
+## A vida comum (para o mundo parecer vivo)
+- **Cães:** juntam-se à noite na praça das Casas; brigas de vizinhança por brasões; filhotes brincam de "Ordem e Cinzento".
+- **Gatos:** Bairros da Lua com feiras noturnas; telhados são ruas; o maior insulto é "cão de colo".
+- **Texugos:** comem juntos numa mesa comprida; quem chega atrasado conta uma história.
+- **Lontras:** cantam enquanto trabalham; cada família tem uma canção de barco.
+- **Corvos:** trocam objetos brilhantes como moeda social; nunca esquecem uma ofensa.
+- **Sem-Casa:** a "sopa de todos": cada um põe o que tem na panela da taverna.
