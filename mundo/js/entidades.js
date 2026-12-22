@@ -191,6 +191,8 @@ export function atualizaChefe(f, b, dt) {
     if (Math.abs(j.x - b.x) < 200) { b.acordado = true; f.chefeAcordou?.(b); }
     else return true;
   }
+  if (b.imuneStun > 0) b.imuneStun -= dt;
+  if (b.atordoado > 0) return chefeAtordoado(f, b, dt);
   const furia = 1 + (b.vidaMax - b.vida) * 0.25;
   if (b.modelo === 'pombo') return atualizaPombo(f, b, dt, furia);
   b.vy = Math.min(b.vy + GRAV * dt, 400);
@@ -264,6 +266,29 @@ export function atualizaChefe(f, b, dt) {
   else if ((r.paredeEsq || r.paredeDir) && b.modelo === 'caranguejo') b.dir *= -1;
   else if ((r.paredeEsq || r.paredeDir) && b.fase === 'corre') { b.fase = 'espera'; b.timer = 0.7; f.shake?.(4); }
   b.noChao = r.chao;
+  return true;
+}
+
+// Latido-trovão: atordoa o chefe (sem dano), que fica pisável por um tempo. Depois fica imune por 4 s
+// para o Trovão não travar o chefe em loop. Devolve true se atordoou.
+export function atordoaChefe(b, t = 1.6) {
+  if (!b || !b.vivo || b.atordoado > 0 || b.imuneStun > 0 || !b.acordado) return false;
+  b.atordoado = t; b.pisavel = true; b.vx = 0;
+  return true;
+}
+function chefeAtordoado(f, b, dt) {
+  b.atordoado -= dt; b.pisavel = true; b.vx *= 0.85;
+  if (b.modelo === 'pombo') { // cai até o chão e fica tonto
+    b.vy = Math.min((b.vy || 0) + GRAV * dt, 400); b.y = Math.min(b.chaoY, b.y + b.vy * dt);
+    if (b.y >= b.chaoY) b.vy = 0;
+  } else {
+    b.vy = Math.min(b.vy + GRAV * dt, 400);
+    const r = moveCorpo(b, f.mundo, dt); b.noChao = r.chao;
+  }
+  if (b.atordoado <= 0) {
+    b.atordoado = 0; b.imuneStun = 4; b.timer = 0.4;
+    b.fase = b.modelo === 'pombo' ? 'sobe' : 'espera';
+  }
   return true;
 }
 

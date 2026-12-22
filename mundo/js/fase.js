@@ -1,15 +1,46 @@
 // fase.js — cena de fase: física do Caramelo, tiles, inimigos, itens, câmera, juice, HUD, pausa.
 import { W, H, TILE, Input, texto, caixa, larguraTexto } from './motor.js';
-import { criaJogador, atualizaJogador, mundoDeMapa, moveCorpo, quicaPisao, sobrepoe } from './fisica.js';
+import { criaJogador, atualizaJogador, mundoDeMapa, moveCorpo, quicaPisao, sobrepoe, fatorMola } from './fisica.js';
 import { FASES, MUNDOS } from './fases.js';
 import { estado, salva } from './estado.js';
 import { SFX, tocaMusica } from './audio.js';
+import { tremorLigado } from './opcoes.js';
 import * as S from './sprites.js';
 import { mods as modsCao, caoAtual, CAES as caesLista } from './caes.js';
-import { criaInimigo, atualizaInimigo, derruba, criaItem, atualizaItem, criaBolinha, atualizaProjetil, criaChefe, atualizaChefe } from './entidades.js';
+import { criaInimigo, atualizaInimigo, derruba, criaItem, atualizaItem, criaBolinha, atualizaProjetil, criaChefe, atualizaChefe, atordoaChefe } from './entidades.js';
 
 const INIMIGOS = new Set(['g', 'r', 'p', 's', 'a', 'e', 'c', 'b']);
 const som = (n) => { try { SFX[n]?.(); } catch (_) {} };
+const PORTAO_T = 5, GELO_T = 3, NUVEM_T = 1;
+
+// Fase de teste dos poderes (?fase=teste-poderes): um trecho de cada tile novo. Não entra em FASES
+// (fases.js é de outro módulo); só é injetada quando a URL pede, para o main.js achá-la.
+export const FASE_TESTE = {
+  id: 'teste-poderes', mundo: 1, nome: 'Teste dos Poderes', tema: 'quintal', tempo: 999, musica: 'quintal', chefe: false,
+  mapa: [
+    '############################################################################################################################################',
+    '#.........................................................................#................................................................#',
+    '#.........................................................................#................................................................#',
+    '#.........................................................................#.............vvv................................................#',
+    '#.........................................................................#.............vvv................................................#',
+    '#.........................................................................#.............vvv................................................#',
+    '#.........................................................................#...........o.o.o.o.o............................................#',
+    '#.........................................................................#.............vvv................................................#',
+    '#.........................................................................#.............vvv........................................*.......#',
+    '#.........................................................................#.............vvv......#####...........................-----.....#',
+    '#.........................................................................|.............vvv................................................#',
+    '#..................................................................S......|.............vvv...................o.o.o........................#',
+    '#.............ddd...............oo.............................----.......|..........--.vvv..--............................................#',
+    '#.............ddd...........########..............XX......................|.............vvv................................................#',
+    '#.P......g....ddd...........tttttttt....C...r.....XX.o.o.o....g...........|..*..........vvv.................................a...R.......G..#',
+    '####################dddd############################################################....vvv.....######wwwwwwwwwwwwwwwwww#iiiiii#############',
+    '####################do.d############################################################....vvv.....######wwwwwwwwwwwwwwwwww####################',
+    '####################################################################################............############################################',
+  ],
+};
+try {
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('fase') === FASE_TESTE.id && !FASES.some(f => f.id === FASE_TESTE.id)) FASES.push(FASE_TESTE);
+} catch (_) {}
 
 export function criaCenaFase({ aoFim } = {}) {
   let F; // estado da fase corrente
@@ -28,6 +59,9 @@ export function criaCenaFase({ aoFim } = {}) {
       camX: 0, camY: 0, la: 0, shake: 0, hitstop: 0, combo: 0, invuln: 0, latido: 0, latidoCd: 0,
       fim: null, fimT: 0, pausa: false, pausaSel: 0, morto: false, festa: false,
       j: null, sx: 1, sy: 1, ultimoNaAgua: false, anim: 0, piscar: 3, bossDerrotado: 0,
+      // poderes/tiles P4
+      aneis: [], flash: 0, gelos: new Map(), sinoCd: new Map(), sinoAnim: new Map(), ondas: [], fantasmas: [],
+      portoes: [], temSino: false, portaoT: 0, portaoAb: 0, cargaCheia: false, tiqueT: 0,
     };
     let inicio = { x: 2, y: altura - 3 };
     // plataformas H/V agrupadas
@@ -49,8 +83,15 @@ export function criaCenaFase({ aoFim } = {}) {
       }
     }
     f.douradoPos.sort((a, b) => a.tx - b.tx || a.ty - b.ty);
+    // portões: '|' só vira portão sólido em fases que têm sino 'S' (nas outras segue bandeira decorativa)
+    f.temSino = grid.some(l => l.includes('S'));
+    if (f.temSino) for (let ty = 0; ty < altura; ty++) for (let tx = 0; tx < largura; tx++) if (grid[ty][tx] === '|') f.portoes.push({ tx, ty });
     if (f.chefe) f.goalVisivel = false;
     f.mundo = mundoDeMapa(grid, { plataformas: f.plataformas });
+    if (f.temSino) { // portão fechado é sólido; aberto (portaoT > 0) deixa passar
+      const sol0 = f.mundo.solido;
+      f.mundo.solido = (tx, ty) => sol0(tx, ty) || (f.portaoT <= 0 && grid[ty]?.[tx] === '|');
+    }
     // checkpoint salvo
     const cp = estado.checkpoint;
     if (cp && cp.id === f.id) {
@@ -78,7 +119,7 @@ export function criaCenaFase({ aoFim } = {}) {
   }
   function poeira(x, y, n = 6) { particulas(x, y, n, '#e8dcc0', { ang: -Math.PI / 2, abre: 2.6, vel: 50, vida: 0.35, g: -20, tam: 2 }); }
   function popup(x, y, txt, cor = '#fff') { F.popups.push({ x, y, txt: String(txt), vida: 0.9, cor }); }
-  function shake(n) { F.shake = Math.max(F.shake, n); }
+  function shake(n) { if (tremorLigado()) F.shake = Math.max(F.shake, n); }
   function pontos(n, x, y) { estado.pontos += n; if (x != null) popup(x, y, n >= 1000 ? (n === 1000 ? '1UP?' : n) : n); }
   function ganhaOsso(n = 1) {
     estado.ossos += n;
@@ -125,6 +166,146 @@ export function criaCenaFase({ aoFim } = {}) {
     } else if (ch === '=') {
       if (estado.forma >= 1) quebra(tx, ty); else som('bump');
     } else som('bump');
+  }
+
+  // ---------- poderes dos cães e tiles novos (P4) ----------
+  function estilhaca(tx, ty, cores, n, op = {}) {
+    const cx = tx * TILE + 8, cy = ty * TILE + 8;
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * (op.abre || 2.6), v = (op.vel || 140) * (0.5 + Math.random() * 0.7);
+      F.particulas.push({ x: cx + (Math.random() - 0.5) * 12, y: cy + (Math.random() - 0.5) * 12, vx: Math.cos(a) * v + (op.vx || 0), vy: Math.sin(a) * v,
+        vida: op.vida || 0.8, max: op.vida || 0.8, cor: cores[i % cores.length], tam: i < (op.grandes || 0) ? 4 : 1 + (Math.random() < 0.5), g: op.g ?? 700 });
+    }
+  }
+  // tira um tile d/X do mapa (cava ou quebra) com partículas, tremor e som
+  function desfazTile(tx, ty, tipo, vx = 0) {
+    if (tileEm(tx, ty) !== tipo) return;
+    F.grid[ty][tx] = '.';
+    if (tipo === 'd') {
+      som('cava'); shake(1);
+      estilhaca(tx, ty, ['#7a4a2a', '#9a643a', '#5a3220', '#b8804a'], 14, { vel: 110, vida: 0.6, grandes: 3, vx });
+      poeira(tx * TILE + 8, ty * TILE + 12, 4);
+      pontos(10);
+    } else {
+      som('pedra'); shake(3); F.hitstop = Math.max(F.hitstop, 0.045);
+      estilhaca(tx, ty, ['#8a8494', '#a8a2b2', '#6a6474', '#3a3040'], 16, { vel: 170, vida: 0.9, grandes: 5, vx });
+      particulas(tx * TILE + 8, ty * TILE + 8, 8, '#d8d0c8', { vel: 40, vida: 0.6, g: -15, tam: 3 }); // nuvem de pó
+      pontos(50, tx * TILE, ty * TILE);
+    }
+  }
+  function tocaSino(tx, ty) {
+    const k = tx + ',' + ty, cd = F.sinoCd.get(k) || 0;
+    F.sinoCd.set(k, 0.6); // debounce: enquanto encosta, renova; só toca de novo depois de largar
+    if (cd > 0) return;
+    F.sinoAnim.set(k, 1); som('sino'); shake(1);
+    F.aneis.push({ x: tx * TILE + 8, y: ty * TILE + 8, t: 0, dur: 0.6, r: 30, cor: '255,216,74' });
+    particulas(tx * TILE + 8, ty * TILE + 10, 10, '#ffd84a', { vel: 90, vida: 0.6, g: 60 });
+    popup(tx * TILE, ty * TILE - 8, 'DING!', '#ffd84a');
+    if (F.portoes.length) {
+      if (F.portaoT <= 0) { som('portao'); for (const g of F.portoes) particulas(g.tx * TILE + 8, g.ty * TILE + 14, 2, '#c8ccd8', { vel: 50, vida: 0.4 }); }
+      F.portaoT = PORTAO_T; F.tiqueT = 0;
+    }
+  }
+  function atualizaTilesVivos(dt) {
+    for (const [k, v] of F.gelos) { // gelo volta a ser água
+      if (v - dt > 0) { F.gelos.set(k, v - dt); continue; }
+      F.gelos.delete(k);
+      const [tx, ty] = k.split(',').map(Number);
+      if (tileEm(tx, ty) === 'i') { F.grid[ty][tx] = 'w'; particulas(tx * TILE + 8, ty * TILE + 2, 3, '#bfe8ff', { ang: -Math.PI / 2, abre: 1.6, vel: 60, vida: 0.4 }); }
+    }
+    for (const [k, v] of F.sinoCd) { if (v - dt <= 0) F.sinoCd.delete(k); else F.sinoCd.set(k, v - dt); }
+    for (const [k, v] of F.sinoAnim) { if (v - dt * 0.9 <= 0) F.sinoAnim.delete(k); else F.sinoAnim.set(k, v - dt * 0.9); }
+    if (F.portaoT > 0) {
+      F.portaoT -= dt;
+      if (F.portaoT < 1.5) { F.tiqueT -= dt; if (F.tiqueT <= 0) { som('tique'); F.tiqueT = F.portaoT < 0.6 ? 0.15 : 0.3; } }
+      if (F.portaoT <= 0) {
+        const j = F.j, dentro = F.portoes.some(g => sobrepoe(j, { x: g.tx * TILE, y: g.ty * TILE, w: TILE, h: TILE }));
+        if (dentro) F.portaoT = 0.05; // não fecha em cima do cão
+        else { F.portaoT = 0; som('portao'); shake(1.5); for (const g of F.portoes) particulas(g.tx * TILE + 8, g.ty * TILE + 15, 2, '#e8dcc0', { vel: 40, vida: 0.3 }); }
+      }
+    }
+    F.portaoAb += ((F.portaoT > 0 ? 1 : 0) - F.portaoAb) * Math.min(1, (F.portaoT > 0 ? 6 : 14) * dt);
+    for (const o of F.ondas) o.t += dt;
+    F.ondas = F.ondas.filter(o => o.t < 0.45);
+    for (const a of F.aneis) a.t += dt;
+    F.aneis = F.aneis.filter(a => a.t < a.dur);
+    for (const g of F.fantasmas) g.vida -= dt;
+    F.fantasmas = F.fantasmas.filter(g => g.vida > 0);
+    if (F.flash > 0) F.flash -= dt;
+  }
+  function trovao(o) {
+    F.ondas.push({ x: o.x, y: o.y, dir: o.dir, alc: o.alcance, t: 0 });
+    som('trovao'); shake(5); F.hitstop = Math.max(F.hitstop, 0.07); F.flash = 0.1;
+    const area = { x: o.dir > 0 ? o.x : o.x - o.alcance, y: o.y - 44, w: o.alcance, h: 64 };
+    for (const en of F.inimigos) if (en.vivo && sobrepoe(area, en)) {
+      derruba(en, o.dir); pontos(en.pontos, en.x, en.y);
+      particulas(en.x + en.w / 2, en.y + en.h / 2, 10, '#fff4a0', { vel: 140, vida: 0.4 });
+    }
+    const b = F.chefe;
+    if (b && sobrepoe(area, b) && atordoaChefe(b, 1.6)) { popup(b.x + b.w / 2 - 12, b.y - 14, 'TONTO!', '#fff4a0'); particulas(b.x + b.w / 2, b.y, 14, '#fff4a0', { vel: 120 }); }
+    for (let ty = Math.floor(area.y / TILE); ty <= Math.floor((area.y + area.h) / TILE); ty++)
+      for (let tx = Math.floor(area.x / TILE); tx <= Math.floor((area.x + area.w) / TILE); tx++) {
+        const ch = tileEm(tx, ty);
+        if (ch === 'X') desfazTile(tx, ty, 'X', o.dir * 80);
+        else if (ch === '=') quebra(tx, ty);
+        else if (ch === 'S') tocaSino(tx, ty);
+      }
+  }
+  // aplica os eventos de poder devolvidos por atualizaJogador + efeitos contínuos
+  function aplicaPoderes(ev, dt) {
+    const j = F.j;
+    for (const c of ev.cava) desfazTile(c.tx, c.ty, 'd', j.dir * 40);
+    for (const q of ev.quebra) desfazTile(q.tx, q.ty, q.tile, j.vx * 0.4);
+    if (ev.quebra.length) { F.sx = 1.25; F.sy = 0.8; }
+    let gelou = false;
+    for (const g of ev.congela) if (tileEm(g.tx, g.ty) === 'w') {
+      F.grid[g.ty][g.tx] = 'i'; F.gelos.set(g.tx + ',' + g.ty, GELO_T); gelou = true;
+      particulas(g.tx * TILE + 8, g.ty * TILE + 1, 3, '#e8faff', { ang: -Math.PI / 2, abre: 2.4, vel: 50, vida: 0.45, g: 0 });
+    } else if (F.gelos.has(g.tx + ',' + g.ty)) F.gelos.set(g.tx + ',' + g.ty, GELO_T); // renova o gelo sob a Nevasca
+    if (gelou && F.t - (F.geloSom ?? -1) > 0.09) { F.geloSom = F.t; som('gelo'); }
+    for (const s of ev.sino) tocaSino(s.tx, s.ty);
+    if (ev.nuvem) {
+      const n = ev.nuvem;
+      F.plataformas.push({ tipo: 'N', x: n.x - 12, y: n.y, w: 24, h: 6, x0: n.x - 12, y0: n.y, dx: 0, dy: 0, vida: NUVEM_T, nasce: F.t });
+      som('nuvem');
+      particulas(n.x, n.y + 3, 10, '#ffffff', { ang: Math.PI / 2, abre: 3, vel: 60, vida: 0.35, g: 0, tam: 2 });
+      particulas(n.x, n.y + 3, 4, '#ffb8d8', { ang: Math.PI / 2, abre: 3, vel: 40, vida: 0.3, g: 0 });
+    }
+    if (ev.trovao) trovao(ev.trovao);
+    if (ev.superPulo) {
+      som('superPulo'); shake(3); F.sx = 0.65; F.sy = 1.4; F.hitstop = Math.max(F.hitstop, 0.04);
+      F.aneis.push({ x: j.x + j.w / 2, y: j.y + j.h, t: 0, dur: 0.4, r: 26, cor: '64,224,255', chato: true });
+      particulas(j.x + j.w / 2, j.y + j.h, 18, '#40e0ff', { ang: Math.PI / 2, abre: 3.4, vel: 140, vida: 0.4, g: 0 });
+      poeira(j.x + j.w / 2, j.y + j.h, 10);
+    }
+    if (ev.arranque) {
+      som('arranque'); shake(1.5); F.sx = 1.35; F.sy = 0.75;
+      particulas(j.x + j.w / 2 - j.dir * 8, j.y + j.h - 4, 12, '#e8faff', { ang: j.dir > 0 ? Math.PI : 0, abre: 1.2, vel: 120, vida: 0.4, g: 0 });
+    }
+    // rastro de gelo + imagens fantasmas durante a arrancada
+    if (j.dashT > 0) {
+      if (Math.floor(F.t * 60) % 2 === 0) F.fantasmas.push({ x: j.x, y: j.y, w: j.w, h: j.h, dir: j.dir, vida: 0.2 });
+      particulas(j.x + j.w / 2 - j.dir * 6, j.y + j.h - 1, 1, Math.random() < 0.5 ? '#e8faff' : '#9ad8f4', { ang: -Math.PI / 2, abre: 1.4, vel: 30, vida: 0.5, g: 40, tam: 2 });
+    }
+    // orelhas-planador: fiapos de vento saindo das orelhas
+    if (j.planando) {
+      const noVento = sobreVento(j);
+      if (Math.random() < (noVento ? 0.9 : 0.55)) for (const lado of [-1, 1])
+        F.particulas.push({ x: j.x + j.w / 2 + lado * 7, y: j.y + 1, vx: -j.dir * 30 + lado * 10, vy: noVento ? -50 : -12, vida: 0.3, max: 0.3, cor: 'rgba(230,250,255,0.9)', tam: 1, g: 0 });
+    }
+    // carga do Trovão / Parafuso: faíscas e "plim" ao encher
+    const cheia = j.carga >= 1;
+    if (cheia && !F.cargaCheia) { som('carga'); F.aneis.push({ x: j.x + j.w / 2, y: j.y + j.h / 2, t: 0, dur: 0.3, r: 18, cor: j.mods?.poder === 'mola' ? '64,224,255' : '255,232,96' }); }
+    F.cargaCheia = cheia;
+    if (j.carga > 0.15 && Math.random() < j.carga * 0.5) {
+      const cor = j.mods?.poder === 'mola' ? '#40e0ff' : '#fff4a0';
+      particulas(j.x + j.w / 2 + (Math.random() - 0.5) * 18, j.y + j.h - Math.random() * 16, 1, cor, { ang: -Math.PI / 2, abre: 0.8, vel: 40, vida: 0.25, g: 0 });
+    }
+  }
+  function sobreVento(j) {
+    const x0 = Math.floor(j.x / TILE), x1 = Math.floor((j.x + j.w - 1) / TILE), y0 = Math.floor(j.y / TILE), y1 = Math.floor((j.y + j.h - 1) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (tileEm(tx, ty) === 'v') return true;
+    return false;
   }
 
   // ---------- dano / morte ----------
@@ -223,6 +404,10 @@ export function criaCenaFase({ aoFim } = {}) {
       const ox = p.x, oy = p.y;
       if (p.tipo === 'H') p.x = p.x0 + (1 - Math.cos(F.t * 1.3 + p.fase)) / 2 * 64;
       else if (p.tipo === 'V') p.y = p.y0 - (1 - Math.cos(F.t * 1.3 + p.fase)) / 2 * 64;
+      else if (p.tipo === 'N') { // nuvenzinha de pelo do Floquinho: some em 1 s
+        p.vida -= dt;
+        if (p.vida <= 0 && !p.inativa) { p.inativa = true; particulas(p.x + p.w / 2, p.y + 2, 8, '#ffffff', { vel: 40, vida: 0.4, g: -30 }); }
+      }
       else if (p.tipo === 'F') {
         if (p.caiu) {
           p.vy += 700 * dt; p.y += p.vy * dt;
@@ -232,6 +417,8 @@ export function criaCenaFase({ aoFim } = {}) {
       }
       p.dx = p.x - ox; p.dy = p.y - oy;
     }
+    // remove nuvens que já sumiram (no próprio array: o mundo da física aponta para ele)
+    for (let i = F.plataformas.length - 1; i >= 0; i--) if (F.plataformas[i].tipo === 'N' && F.plataformas[i].vida < -0.3) F.plataformas.splice(i, 1);
   }
 
   function atualizaJogo(dt) {
@@ -241,6 +428,7 @@ export function criaCenaFase({ aoFim } = {}) {
     if (F.latido > 0) F.latido -= dt;
     if (F.latidoCd > 0) F.latidoCd -= dt;
     atualizaPlataformas(dt);
+    atualizaTilesVivos(dt);
     const cf = ctxF();
 
     if (F.morto) {
@@ -282,6 +470,7 @@ export function criaCenaFase({ aoFim } = {}) {
 
     const inp = { esq: Input.esq, dir: Input.dir, pulo: Input.pulo, puloP: Input.puloP, acao: Input.acao, baixo: Input.baixo };
     const ev = atualizaJogador(j, inp, F.mundo, dt);
+    aplicaPoderes(ev, dt);
     if (ev.pulou) {
       som('jump'); F.sx = 0.7; F.sy = 1.35;
       if (ev.wallJump) particulas(j.x + (j.dir > 0 ? 0 : j.w), j.y + j.h / 2, 6, '#e8dcc0', { ang: j.dir > 0 ? 0 : Math.PI, abre: 1.2, vel: 60, vida: 0.3, g: 0 });
@@ -317,8 +506,10 @@ export function criaCenaFase({ aoFim } = {}) {
       const chs = [tileEm(Math.floor((j.x + 1) / TILE), ty), tileEm(Math.floor((j.x + j.w - 1) / TILE), ty)];
       if (chs.includes('R')) {
         const tx = tileEm(txc, ty) === 'R' ? txc : (chs[0] === 'R' ? Math.floor((j.x + 1) / TILE) : Math.floor((j.x + j.w - 1) / TILE));
-        j.vy = Input.pulo ? -560 : -480; j.noChao = false; j.pulando = false; j.coyote = 0;
-        F.molas.set(tx + ',' + ty, 0.25); som('spring'); F.sx = 0.6; F.sy = 1.5; shake(1);
+        const fm = fatorMola(j);
+        j.vy = (Input.pulo ? -560 : -480) * fm; j.noChao = false; j.pulando = false; j.coyote = 0;
+        F.molas.set(tx + ',' + ty, 0.25); som('spring'); F.sx = 0.6; F.sy = 1.5; shake(fm > 1 ? 2.5 : 1);
+        if (fm > 1) { F.aneis.push({ x: j.x + j.w / 2, y: j.y + j.h, t: 0, dur: 0.35, r: 22, cor: '255,224,96', chato: true }); particulas(j.x + j.w / 2, j.y + j.h, 10, '#ffe060', { ang: Math.PI / 2, abre: 3, vel: 110, vida: 0.35, g: 0 }); }
       } else {
         const ch = tileEm(txc, ty);
         if (ch === '<' || ch === '>') {
@@ -369,6 +560,12 @@ export function criaCenaFase({ aoFim } = {}) {
       if (!atualizaInimigo(cf, en, dt)) { en.remover = true; continue; }
       if (!en.vivo || F.invuln > 1.3) continue;
       if (!sobrepoe(j, en)) continue;
+      if (j.bola) { // Pipoca-bola: atropela
+        derruba(en, Math.sign(j.vx) || j.dir); F.combo++; pontos(en.pontos * Math.min(F.combo, 4), en.x, en.y - 6);
+        som('stomp'); shake(1.5); F.hitstop = Math.max(F.hitstop, 0.03);
+        particulas(en.x + en.w / 2, en.y + en.h / 2, 10, '#ffe060', { vel: 120, vida: 0.35, g: 0 });
+        continue;
+      }
       const peAnt = j.y + j.h - j.vy * dt;
       if (j.vy > 0 && peAnt <= en.y + 6 && en.pisavel) {
         F.combo++;
@@ -469,6 +666,62 @@ export function criaCenaFase({ aoFim } = {}) {
   }
 
   // ---------- desenho ----------
+  // nuvenzinha de pelo (Floquinho): 3 pompons brancos com sombra rosada; pisca e some no fim
+  function desenhaNuvem(c, p) {
+    const k = p.vida > 0.25 ? 1 : Math.max(0, (p.vida + 0.3) / 0.55);
+    if (k <= 0) return;
+    const nasce = Math.min(1, (F.t - p.nasce) / 0.08), x = Math.round(p.x), y = Math.round(p.y + Math.sin(F.t * 8) * 0.6);
+    c.globalAlpha = k * (p.vida < 0.25 && Math.floor(F.t * 20) % 2 ? 0.6 : 1);
+    const bolinha = (cx, cy, r, cor) => { c.fillStyle = cor; c.beginPath(); c.arc(cx, cy, r * nasce, 0, Math.PI * 2); c.fill(); };
+    for (const [dx, r] of [[5, 4], [12, 5], [19, 4]]) bolinha(x + dx, y + 3, r + 1, '#5a4a6a');
+    for (const [dx, r] of [[5, 4], [12, 5], [19, 4]]) bolinha(x + dx, y + 3, r, '#f4eef8');
+    c.fillStyle = '#ffc8e0'; c.fillRect(x + 3, y + 5, 18, 2);
+    c.fillStyle = '#ffffff'; c.fillRect(x + 9, y - 1, 3, 1); c.fillRect(x + 3, y + 1, 2, 1);
+    c.globalAlpha = 1;
+  }
+  // orelhas-planador: duas trilhas de vento curvas atrás das orelhas
+  function desenhaRastroPlanar(c, j) {
+    const cx = j.x + j.w / 2, cy = j.y + 1;
+    c.lineWidth = 1;
+    for (let i = 0; i < 2; i++) {
+      const lado = i ? 1 : -1, o = Math.sin(F.t * 14 + i) * 1.5;
+      c.strokeStyle = `rgba(240,252,255,${0.85 - i * 0.2})`;
+      c.beginPath(); c.moveTo(cx + lado * 6, cy + o);
+      c.quadraticCurveTo(cx - j.dir * 12, cy - 4 + lado * 2 + o, cx - j.dir * 26, cy - 1 + lado * 3 - o); c.stroke();
+    }
+  }
+  // anel que enche com a carga (Trovão amarelo-elétrico, Parafuso ciano)
+  function desenhaCarga(c, j) {
+    const mola = j.mods?.poder === 'mola', cheia = j.carga >= 1;
+    const cx = j.x + j.w / 2, cy = mola ? j.y + j.h - 2 : j.y + j.h / 2 - 2, r = 13;
+    const cor = mola ? '64,224,255' : '255,232,96';
+    c.lineWidth = 3; c.strokeStyle = 'rgba(20,10,30,0.45)';
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = `rgba(${cor},${cheia ? 0.7 + 0.3 * Math.sin(F.t * 30) : 0.9})`;
+    c.beginPath(); c.arc(cx, cy, cheia ? r + Math.sin(F.t * 20) : r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * j.carga); c.stroke();
+    if (cheia && !mola) { // faíscas em zigue-zague
+      c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 1; c.beginPath();
+      const a = F.t * 9; let px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; c.moveTo(px, py);
+      for (let i = 0; i < 3; i++) { px += Math.cos(a) * 3 + (Math.random() - 0.5) * 4; py += Math.sin(a) * 3 + (Math.random() - 0.5) * 4; c.lineTo(px, py); }
+      c.stroke();
+    }
+  }
+  // onda do latido-trovão: arcos elétricos que avançam até o alcance
+  function desenhaOnda(c, o) {
+    const k = o.t / 0.45, frente = o.x + o.dir * o.alc * Math.min(1, k * 1.6);
+    for (let i = 0; i < 4; i++) {
+      const x = frente - o.dir * i * 10, r = 10 + i * 6 + k * 14, a = Math.max(0, 1 - k - i * 0.12);
+      if ((x - o.x) * o.dir < 0 || a <= 0) continue;
+      c.strokeStyle = i % 2 ? `rgba(140,200,255,${a})` : `rgba(255,240,140,${a})`; c.lineWidth = i ? 2 : 3;
+      c.beginPath(); c.arc(x - o.dir * r, o.y, r, o.dir > 0 ? -0.9 : Math.PI - 0.9, o.dir > 0 ? 0.9 : Math.PI + 0.9); c.stroke();
+    }
+    if (k < 0.5) { // raio na frente da onda
+      c.strokeStyle = `rgba(255,255,255,${1 - k * 2})`; c.lineWidth = 1; c.beginPath();
+      let y = o.y - 22; c.moveTo(frente, y);
+      while (y < o.y + 18) { y += 5; c.lineTo(frente + (Math.random() - 0.5) * 7, y); }
+      c.stroke();
+    }
+  }
   function desenhaMundo(c) {
     const sh = F.shake > 0 ? F.shake : 0;
     const ox = Math.round(F.camX + (Math.random() - 0.5) * sh * 2), oy = Math.round(F.camY + (Math.random() - 0.5) * sh * 2);
@@ -477,7 +730,9 @@ export function criaCenaFase({ aoFim } = {}) {
     const tx0 = Math.floor(ox / TILE) - 1, tx1 = Math.ceil((ox + W) / TILE) + 1;
     const ty0 = Math.floor(oy / TILE) - 1, ty1 = Math.ceil((oy + H) / TILE) + 1;
     const viz = (tx, ty) => { const ch = tileEm(tx, ty); return ch === '#' || ch === 'B'; };
-    const extra = { ehL: (tx, ty) => tileEm(tx, ty) === 'L', ehW: (tx, ty) => tileEm(tx, ty) === 'w', ch: tileEm, alt: F.altura };
+    const extra = { ehL: (tx, ty) => tileEm(tx, ty) === 'L', ehW: (tx, ty) => tileEm(tx, ty) === 'w', ch: tileEm, alt: F.altura,
+      gelo: (tx, ty) => F.gelos.get(tx + ',' + ty) ?? null, sino: (tx, ty) => F.sinoAnim.get(tx + ',' + ty) || 0,
+      portao: F.temSino ? { abertura: F.portaoAb, aviso: F.portaoT > 0 && F.portaoT < 1.5 } : null };
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const ch = tileEm(tx, ty);
       if (ch === '.' || ch === 'w' || ch === 'L') continue;
@@ -494,7 +749,7 @@ export function criaCenaFase({ aoFim } = {}) {
       const dy = a ? -Math.round(Math.sin((0.18 - a) / 0.18 * Math.PI) * 5) : 0;
       S.desenhaTile(c, ch, x, y + dy, tx, ty, F.tema, viz, F.t, extra);
     }
-    for (const p of F.plataformas) if (!p.inativa) S.desenhaPlataforma(c, p, F.tema, F.t);
+    for (const p of F.plataformas) if (p.tipo === 'N') desenhaNuvem(c, p); else if (!p.inativa) S.desenhaPlataforma(c, p, F.tema, F.t);
     for (const cp of F.checkpoints) S.desenhaHidrante(c, cp.tx * TILE, cp.ty * TILE, cp.ativo, F.t);
     if (F.goal && F.goalVisivel) S.desenhaCasinha(c, F.goal.tx * TILE, F.goal.ty * TILE, F.t);
     for (const it of F.itens) {
@@ -515,9 +770,19 @@ export function criaCenaFase({ aoFim } = {}) {
     }
     // jogador
     const j = F.j;
+    for (const g of F.fantasmas) { // imagens residuais da arrancada (azuladas)
+      c.globalAlpha = g.vida / 0.2 * 0.45;
+      S.desenhaCaramelo(c, g.x + g.w / 2, g.y + g.h + 1, { estado: 'correr', t: F.anim, dir: g.dir, forma: estado.forma, cao: F.cao, rapido: true });
+      c.globalAlpha = g.vida / 0.2 * 0.25; c.fillStyle = '#9ad8f4'; c.fillRect(Math.round(g.x) - 2, Math.round(g.y), g.w + 4, g.h);
+    }
+    c.globalAlpha = 1;
+    if (j.planando) desenhaRastroPlanar(c, j);
     if (!(F.invuln > 0 && Math.floor(F.t * 20) % 2)) {
       let est = 'parado';
       if (F.morto) est = 'morto';
+      else if (j.bola) est = 'bola';
+      else if (j.cavaT > 0 && Input.acao) est = 'cavar';
+      else if (j.planando) est = 'planar';
       else if (F.latido > 0 && F.latidoTipo === 'au') est = 'latir';
       else if (j.naAgua) est = 'nadar';
       else if (j.deslizando) est = 'parede';
@@ -531,6 +796,17 @@ export function criaCenaFase({ aoFim } = {}) {
         c.restore();
       } else
       S.desenhaCaramelo(c, j.x + j.w / 2, j.y + j.h + 1, { estado: est === 'parede' ? 'cair' : est, t: F.anim, dir: est === 'parede' ? j.parede : dir, forma: estado.forma, cao: F.cao, sx: F.sx, sy: F.sy, rapido: Math.abs(j.vx) > 110, piscando: F.piscar < 0 });
+    }
+    if (j.carga > 0 && !F.morto) desenhaCarga(c, j);
+    for (const o of F.ondas) desenhaOnda(c, o);
+    for (const a of F.aneis) {
+      const k = a.t / a.dur, r = 3 + k * a.r;
+      c.strokeStyle = `rgba(${a.cor},${1 - k})`; c.lineWidth = 2;
+      c.beginPath(); if (a.chato) c.ellipse(a.x, a.y, r, r * 0.3, 0, 0, Math.PI * 2); else c.arc(a.x, a.y, r, 0, Math.PI * 2); c.stroke();
+    }
+    if (F.chefe && F.chefe.vivo && F.chefe.atordoado > 0) { // estrelinhas de tontura
+      const b = F.chefe;
+      for (let i = 0; i < 3; i++) { const a = F.t * 6 + i * 2.1; c.fillStyle = i % 2 ? '#fff4a0' : '#ffd040'; c.fillRect(Math.round(b.x + b.w / 2 + Math.cos(a) * 14) - 1, Math.round(b.y - 6 + Math.sin(a) * 4) - 1, 3, 3); }
     }
     // latido
     if (F.latido > 0 && F.latidoTipo === 'au') {
@@ -558,6 +834,7 @@ export function criaCenaFase({ aoFim } = {}) {
     for (const p of F.popups) texto(c, p.txt, p.x + 6, p.y, { cor: p.cor, alinha: 'centro' });
     c.restore();
     S.desenhaAmbiente(c, F.tema, F.camX, Math.max(0, F.camY), F.t);
+    if (F.flash > 0) { c.fillStyle = `rgba(255,250,220,${F.flash * 3.5})`; c.fillRect(0, 0, W, H); }
   }
 
   function desenhaHUD(c) {

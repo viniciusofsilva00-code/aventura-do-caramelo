@@ -21,6 +21,7 @@ const LINHA = { topo: [[1, 1], [5, 1]], meio: [[1, 3], [5, 3]], base: [[1, 5], [
 
 // Desenha o tile; retorna true se desenhou com a arte (senão sprites.js usa o fallback).
 export function tileArte(c, ch, x, y, tx, ty, tema, vizinho, t, extra) {
+  if (NOVOS.has(ch) && tileNovo(c, ch, r(x), r(y), tx, ty, tema, t, extra)) return true;
   if (!artePronta()) return false;
   c.imageSmoothingEnabled = false;
   x = r(x); y = r(y);
@@ -188,4 +189,118 @@ export function fundoArte(c, tema, camX, camY, t, ceuCode) {
   const nev = { quintal: '120,180,120', praia: '255,220,170', caverna: '40,10,60', cidade: '20,20,50', fabrica: '60,25,15' }[tema];
   g.addColorStop(0, `rgba(${nev},0)`); g.addColorStop(1, `rgba(${nev},0.35)`); c.fillStyle = g; c.fillRect(0, H - 60, W, 60);
   return true;
+}
+
+// ---------- tiles dos poderes (P4): desenhados em código, no estilo Sunny Land ----------
+// d terra fofa · X parede rachada · t fresta (teto baixo) · i gelo · S sino · | portão (só se extra.portao) · v vento
+const NOVOS = new Set(['d', 'X', 't', 'i', 'S', '|', 'v']);
+const OUT = '#2b1a2e'; // contorno escuro da paleta Sunny Land
+function px(c, cor, x, y, w, h) { c.fillStyle = cor; c.fillRect(x, y, w, h); }
+const mesmo = (extra, tx, ty, ch) => !!(extra && extra.ch && extra.ch(tx, ty) === ch);
+
+export function tileNovo(c, ch, x, y, tx, ty, tema, t, extra) {
+  const h = hash(tx, ty);
+  switch (ch) {
+    case 'd': { // terra fofa: marrom granulado, solta, com torrões e minhocas de luz
+      const cima = mesmo(extra, tx, ty - 1, 'd'), esq = mesmo(extra, tx - 1, ty, 'd'), dir = mesmo(extra, tx + 1, ty, 'd'), baixo = mesmo(extra, tx, ty + 1, 'd');
+      px(c, '#7a4a2a', x, y, 16, 16);
+      for (let i = 0; i < 22; i++) { // grãos
+        const a = hash(tx * 31 + i, ty * 17 - i), b = hash(tx * 7 - i, ty * 13 + i * 3);
+        px(c, a < 0.45 ? '#5a3220' : a < 0.8 ? '#9a643a' : '#b8804a', x + ((a * 97) | 0) % 15, y + ((b * 89) | 0) % 15, 1 + (a > 0.9), 1);
+      }
+      if (h > 0.55) { px(c, '#5a3220', x + 4 + (h * 6 | 0), y + 9, 4, 3); px(c, '#9a643a', x + 4 + (h * 6 | 0), y + 9, 3, 1); }
+      if (!cima) { // topo afofado, com ondinhas de terra
+        px(c, OUT, x, y, 16, 1);
+        for (let i = 0; i < 16; i += 4) { px(c, '#b8804a', x + i, y + 1, 3, 1); px(c, '#9a643a', x + i + 1, y + 2, 3, 1); }
+      }
+      if (!esq) px(c, OUT, x, y, 1, 16);
+      if (!dir) px(c, OUT, x + 15, y, 1, 16);
+      if (!baixo) px(c, '#4a2818', x, y + 15, 16, 1);
+      return true;
+    }
+    case 'X': { // pedra com rachaduras (convida a quebrar)
+      px(c, OUT, x, y, 16, 16);
+      px(c, '#8a8494', x + 1, y + 1, 14, 14);
+      px(c, '#a8a2b2', x + 1, y + 1, 14, 2); px(c, '#a8a2b2', x + 1, y + 1, 2, 13);
+      px(c, '#6a6474', x + 1, y + 13, 14, 2); px(c, '#6a6474', x + 13, y + 1, 2, 14);
+      // rachaduras em zigue-zague (variam por tile)
+      const k = (h * 4) | 0, cr = '#3a3040';
+      const zig = [[7, 1], [6, 3], [8, 5], [7, 7], [5, 9], [6, 11], [4, 13]];
+      for (const [zx, zy] of zig) px(c, cr, x + ((zx + k) % 12) + 1, y + zy, 1, 2);
+      px(c, cr, x + 9, y + 6, 4, 1); px(c, cr, x + 12, y + 7, 1, 2); px(c, cr, x + 3, y + 4, 3, 1);
+      px(c, '#d0cada', x + 10, y + 5, 2, 1); // lascas claras
+      if (Math.floor(t * 1.5 + h * 7) % 5 === 0) px(c, '#fff0c0', x + ((k + 7) % 12) + 2, y + 7, 1, 1); // poeirinha caindo
+      return true;
+    }
+    case 't': { // fresta: laje de teto baixo com franja de raízes; embaixo, vão escuro onde só cão baixinho passa
+      px(c, 'rgba(20,10,30,0.35)', x, y + 7, 16, 9);
+      px(c, OUT, x, y, 16, 7);
+      px(c, '#6a4a3a', x, y, 16, 5); px(c, '#8a6448', x, y, 16, 2);
+      for (let i = 0; i < 4; i++) px(c, '#4a3228', x + 2 + i * 4 + ((h * 3) | 0) % 2, y + 3, 2, 1);
+      for (let i = 0; i < 8; i++) { // franja balançando
+        const l = 2 + ((hash(tx * 8 + i, ty) * 4) | 0), bal = Math.round(Math.sin(t * 2 + i + tx) * 0.6);
+        px(c, i % 3 ? '#3f8a3a' : '#a86a3a', x + i * 2 + bal, y + 7, 1, l);
+      }
+      return true;
+    }
+    case 'i': { // gelo azul-claro com brilho correndo
+      const resta = extra && extra.gelo ? extra.gelo(tx, ty) : null;
+      const pisca = resta != null && resta < 0.8 && Math.floor(t * 12) % 2;
+      px(c, '#3a6a9a', x, y, 16, 16);
+      px(c, pisca ? '#e0f6ff' : '#9ad8f4', x + 1, y + 1, 14, 14);
+      px(c, '#c8f0ff', x + 1, y + 1, 14, 3); px(c, '#6ab0dc', x + 1, y + 12, 14, 3);
+      px(c, '#ffffff', x + 2, y + 1, 5, 1);
+      px(c, '#6ab0dc', x + 4 + ((h * 5) | 0), y + 6, 5, 1); px(c, '#6ab0dc', x + 9, y + 7, 1, 3);
+      const fase = (t * 0.8 + tx * 0.13) % 2; // brilho diagonal que atravessa
+      if (fase < 1) { const bx = Math.round(fase * 20) - 2; for (let i = 0; i < 3; i++) if (bx + i >= 1 && bx + i < 14) px(c, '#ffffff', x + bx + i, y + 10 - i * 3, 1, 3); }
+      if (resta != null && resta < 1.2) { px(c, '#3a6a9a', x + 5, y + 4, 1, 6); px(c, '#3a6a9a', x + 6, y + 9, 4, 1); }
+      return true;
+    }
+    case 'S': { // sino dourado num suporte de madeira; balança quando toca
+      const bal = extra && extra.sino ? extra.sino(tx, ty) : 0;
+      px(c, OUT, x, y, 16, 3); px(c, '#8a5a32', x + 1, y, 14, 2);
+      c.save(); c.translate(x + 8, y + 2); c.rotate(Math.sin(bal * 18) * 0.5 * bal);
+      px(c, OUT, -1, 0, 2, 2);
+      px(c, OUT, -5, 2, 10, 10); px(c, OUT, -7, 10, 14, 3);
+      px(c, '#e0a020', -4, 2, 8, 9); px(c, '#e0a020', -6, 10, 12, 2);
+      px(c, '#ffd84a', -3, 3, 3, 7); px(c, '#fff4b0', -2, 3, 1, 4);
+      px(c, '#a86a10', 3, 4, 1, 7);
+      px(c, OUT, -1, 12, 3, 2); px(c, '#c88a20', 0, 12, 1, 1); // badalo
+      c.restore();
+      if (Math.floor(t * 2 + h * 5) % 6 === 0) px(c, '#ffffff', x + 5, y + 6, 1, 1);
+      return true;
+    }
+    case '|': { // portão levadiço de grade (só nas fases com sino): recolhe para cima, como uma única peça
+      const P = extra && extra.portao; if (!P) return false;
+      let idx = 0, n = 1;
+      while (mesmo(extra, tx, ty - idx - 1, '|')) idx++;
+      while (mesmo(extra, tx, ty + n - idx, '|')) n++;
+      const vis = Math.max(0, Math.min(16, Math.round(n * 16 * (1 - (P.abertura || 0))) - idx * 16));
+      if (idx === 0) { px(c, OUT, x - 1, y - 3, 18, 4); px(c, '#6a6474', x, y - 2, 16, 2); px(c, '#a8a2b2', x, y - 2, 16, 1); }
+      if (vis > 0) {
+        for (let i = 0; i < 4; i++) { px(c, OUT, x + 1 + i * 4, y, 3, vis); px(c, '#5a6274', x + 2 + i * 4, y, 1, vis); }
+        for (const cy of [5, 13]) if (cy + 2 <= vis) { px(c, OUT, x, y + cy - 1, 16, 3); px(c, '#7a8294', x, y + cy, 16, 1); }
+        const fim = idx * 16 + vis >= n * 16 || vis < 16;
+        if (fim) for (let i = 0; i < 4; i++) { px(c, OUT, x + 1 + i * 4, y + vis - 1, 3, 2); px(c, '#c8ccd8', x + 2 + i * 4, y + vis - 1, 1, 2); } // pontas
+      }
+      if (P.aviso && idx === 0) px(c, Math.floor(t * 8) % 2 ? '#ffd040' : '#ff6040', x + 7, y - 2, 2, 2);
+      return true;
+    }
+    case 'v': { // corrente de vento: coluna clara com riscos e fiapos subindo
+      c.fillStyle = 'rgba(210,245,255,0.16)'; c.fillRect(x, y, 16, 16);
+      for (let i = 0; i < 4; i++) {
+        const sx = x + 1 + ((hash(tx * 4 + i, 7) * 13) | 0), off = (t * 80 + hash(ty, i) * 16 + i * 4) % 16;
+        const yy = y + 16 - off, ond = Math.round(Math.sin(t * 5 + i + ty) * 1.2);
+        c.fillStyle = `rgba(245,252,255,${0.55 + 0.3 * Math.sin(t * 3 + i)})`;
+        c.fillRect(sx + ond, yy, 1, Math.min(5, y + 16 - yy));
+      }
+      if (h > 0.55) { const off = (t * 45 + h * 30) % 16; c.fillStyle = 'rgba(255,255,255,0.9)'; c.fillRect(x + 7 + Math.round(Math.sin(t * 3 + h * 9) * 4), y + 15 - off, 2, 1); } // folhinha
+      if (!mesmo(extra, tx, ty - 1, 'v')) { // boca da corrente: setinha subindo
+        const k = (t * 2) % 1, yy = y + 4 - Math.round(k * 6); c.fillStyle = `rgba(255,255,255,${0.8 * (1 - k)})`;
+        c.fillRect(x + 7, yy, 2, 1); c.fillRect(x + 6, yy + 1, 1, 1); c.fillRect(x + 9, yy + 1, 1, 1);
+      }
+      return true;
+    }
+  }
+  return false;
 }

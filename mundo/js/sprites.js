@@ -23,7 +23,7 @@ const CA0 = '#d98a3a', CAE0 = '#a65a1e', CAC0 = '#f6c787', NAR0 = '#2a1610', OLH
 
 
 // ---------------- CÃES com o pacote Sunny Land (foxy.png 33×32, 6×12) ----------------
-// linhas: 0 parado(4) · 1 correr(6) · 2 escalar(4) · 3 agachar(3) · 4 machucado(2) · 5 pular/cair(2) · 10 latir(1)
+// linhas: 0 parado(4) · 1 correr(6) · 2 escalar(4) · 3 agachar(3) · 4 machucado(2) · 5 pular/cair(2) · 7 sentado · 8 bola(6) · 9 cavar(4) · 10 latir(1) · 11 planar
 const FX_W = 33, FX_H = 32;
 const COLEIRA = ['#3a7ae0', '#e03a3a', '#2fa84a'];
 function quadroCao(e, t, rapido) {
@@ -33,6 +33,10 @@ function quadroCao(e, t, rapido) {
     case 'cair': return [1, 5];
     case 'parede': return [Math.floor(t * 8) % 4, 2];
     case 'latir': return [0, 10];
+    case 'bola': return [Math.floor(t * 18) % 6, 8];   // Pipoca rolando
+    case 'cavar': return [Math.floor(t * 14) % 4, 9];  // Paçoca cavando
+    case 'planar': return [0, 11];                     // orelhas abertas
+    case 'sentado': return [0, 7];
     case 'nadar': return [Math.floor(t * 6) % 6, 1];
     case 'morto': return [Math.floor(t * 6) % 2, 4];
     default: return [Math.floor(t * 7) % 4, 0];
