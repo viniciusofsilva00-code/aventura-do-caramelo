@@ -92,20 +92,27 @@ export function trocaCena(nova, dados) {
 }
 export const cenaAtual = () => cena;
 
+let tctx, buf, tw = W, th = H;   // tela real (alta resolução) + buffer pixel 384x216
 function escala() {
   const s = Math.min(innerWidth / W, innerHeight / H);
   const si = s >= 1 ? Math.floor(s) : s;
   const k = (s - si) / s < 0.12 ? si : s; // usa inteira se não perde muito
-  canvas.style.width = Math.floor(W * k) + 'px';
-  canvas.style.height = Math.floor(H * k) + 'px';
+  const cw = Math.floor(W * k), ch = Math.floor(H * k);
+  canvas.style.width = cw + 'px';
+  canvas.style.height = ch + 'px';
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  tw = Math.max(W, Math.round(cw * dpr)); th = Math.max(H, Math.round(ch * dpr));
+  canvas.width = tw; canvas.height = th;
 }
 
 export function iniciaMotor(cv) {
   canvas = cv;
-  canvas.width = W; canvas.height = H;
-  ctx = canvas.getContext('2d');
+  tctx = canvas.getContext('2d');
+  buf = document.createElement('canvas'); buf.width = W; buf.height = H;
+  ctx = buf.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   escala(); addEventListener('resize', escala);
+  window.__tela = () => ({ tw, th });
   ligaTeclado(); ligaToque();
   canvas.addEventListener('pointerdown', destrava);
   let ult = performance.now(), acc = 0;
@@ -136,11 +143,16 @@ export function iniciaMotor(cv) {
       if (cena && !(fadeDir > 0)) cena.atualiza(DT);
   }
   function desenhaTudo() {
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    if (cena) cena.desenha(ctx);
-    ctx.restore();
-    if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, fade)})`; ctx.fillRect(0, 0, W, H); }
+    // cena.hd = true: desenha direto na tela real, em coordenadas lógicas W×H (traço nítido)
+    const hd = !!cena?.hd;
+    const g = hd ? tctx : ctx;
+    g.save();
+    if (hd) { g.setTransform(tw / W, 0, 0, th / H, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
+    else g.imageSmoothingEnabled = false;
+    if (cena) cena.desenha(g);
+    g.restore();
+    if (!hd) { tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.imageSmoothingEnabled = false; tctx.drawImage(buf, 0, 0, tw, th); }
+    if (fade > 0) { tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.fillStyle = `rgba(0,0,0,${Math.min(1, fade)})`; tctx.fillRect(0, 0, tw, th); }
   }
   requestAnimationFrame(quadro);
   // depuração/testes automáticos: avança n quadros fixos sem depender do rAF

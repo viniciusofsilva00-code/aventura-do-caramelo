@@ -48,6 +48,7 @@ test('coyote time: ainda pula logo depois de sair da beirada', () => {
 test('sem coyote depois de muito tempo no ar', () => {
   const m = mundoDeMapa(['......', '......', '......', '......', '......', '......', '......', '......', '......', '......']);
   const j = criaJogador(4, 0);
+  j.pulosAr = 0; // sem pulo duplo disponível: só o coyote poderia pular
   passo(j, m, {}, 20);
   const ev = passo(j, m, { pulo: true, puloP: true });
   assert.equal(ev.pulou, false);
@@ -136,4 +137,45 @@ test('plataforma móvel carrega o jogador', () => {
   p.dx = 1; p.x += 1;
   passo(j, m);
   assert.ok(Math.abs(j.x - (x0 + 1)) < 0.01);
+});
+
+// ---- pulo alcança os degraus das fases, ajuda na quina e pulo duplo ----
+function paredeAlta(h) {
+  const L = []; for (let y = 0; y < 14; y++) { let s = ''; for (let x = 0; x < 40; x++) s += (y === 13) ? '#' : (x >= 20 && y >= 13 - h) ? '#' : '.'; L.push(s); }
+  return mundoDeMapa(L);
+}
+function tentaSubir(h, { correr = false, gap = 2, duplo = false } = {}) {
+  const m = paredeAlta(h), j = criaJogador(TILE * 8, 13 * TILE - 13); let jf = -1;
+  for (let f = 0; f < 400; f++) {
+    if (jf < 0 && j.noChao && (20 * TILE - (j.x + j.w)) <= gap) jf = f;
+    const inp = { dir: true, acao: correr, pulo: jf >= 0, puloP: f === jf || (duplo && jf >= 0 && f === jf + 24), esq: false, baixo: false };
+    atualizaJogador(j, inp, m, 1 / 60);
+    if (j.noChao && j.x > 20 * TILE) return true;
+  }
+  return false;
+}
+test('pulo andando, colado na parede, sobe degrau de 4 blocos', () => {
+  assert.ok(tentaSubir(3)); assert.ok(tentaSubir(4));
+});
+test('pulo duplo sobe degrau de 6 blocos', () => {
+  assert.ok(!tentaSubir(6, { gap: 40 })); assert.ok(tentaSubir(6, { gap: 40, duplo: true }));
+});
+test('pulo duplo só uma vez no ar e recarrega ao tocar o chão', () => {
+  const m = paredeAlta(0), j = criaJogador(TILE * 5, 13 * TILE - 13);
+  const p = (puloP) => atualizaJogador(j, { pulo: true, puloP }, m, 1 / 60);
+  p(false); assert.ok(j.noChao);
+  assert.ok(p(true).pulou);
+  for (let i = 0; i < 15; i++) p(false);
+  const d = p(true); assert.ok(d.duplo); assert.ok(j.vy < 0);
+  for (let i = 0; i < 10; i++) p(false);
+  assert.ok(!p(true).duplo);
+  for (let i = 0; i < 200 && !j.noChao; i++) p(false);
+  assert.ok(j.noChao); p(true); for (let i = 0; i < 15; i++) p(false);
+  assert.ok(p(true).duplo);
+});
+test('ajuda na quina: pé poucos px abaixo do topo ainda sobe', () => {
+  const m = paredeAlta(2), j = criaJogador(20 * TILE - 12 - 0.5, 11 * TILE - 13 + 4); // pé 4px abaixo do topo
+  j.vy = 20; j.vx = 80;
+  for (let i = 0; i < 20; i++) atualizaJogador(j, { dir: true }, m, 1 / 60);
+  assert.ok(j.x > 20 * TILE - 4 && j.y + j.h <= 11 * TILE + 0.01, `x=${j.x} pe=${j.y + j.h}`);
 });

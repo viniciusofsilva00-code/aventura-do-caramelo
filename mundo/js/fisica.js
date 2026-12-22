@@ -5,9 +5,9 @@ export const K = {
   andar: 92, correr: 158,
   acelChao: 720, acelAr: 460, atrito: 820, atritoCorrida: 520,
   gravidade: 980, gravCorte: 2.4, apexVel: 45, apexMult: 0.5,
-  pulo: 305, puloCorrendo: 330, quedaMax: 320,
+  pulo: 360, puloCorrendo: 385, quedaMax: 340, puloDuplo: 300, quina: 6,
   coyote: 0.1, buffer: 0.12,
-  slideMax: 55, wallJumpX: 150, wallJumpY: 290, wallLock: 0.14,
+  slideMax: 55, wallJumpX: 150, wallJumpY: 330, wallLock: 0.14,
   aguaGrav: 300, aguaQueda: 70, nado: 135, aguaMax: 70,
   pisaoQuica: 230, pisaoQuicaAlto: 330,
 };
@@ -19,7 +19,7 @@ export function criaJogador(x, y) {
     x, y, w: 12, h: 13, vx: 0, vy: 0, dir: 1,
     noChao: false, naAgua: false, parede: 0, deslizando: false,
     coyote: 0, buffer: 0, travaX: 0, pulando: false, cortou: false,
-    suporte: null, bateuCabeca: [], caiu: 0,
+    suporte: null, bateuCabeca: [], caiu: 0, pulosAr: 1, quina: true,
   };
 }
 
@@ -39,7 +39,15 @@ export function moveCorpo(c, mundo, dt) {
   // X
   let nx = c.x + c.vx * dt;
   if (c.vx !== 0) {
-    const hit = colideSolido(mundo, nx, c.y, c.w, c.h);
+    let hit = colideSolido(mundo, nx, c.y, c.w, c.h);
+    // ajuda na quina: se só o pé bate na borda (até K.quina px), sobe o corpo e segue
+    if (hit && c.quina && !c.noChao && c.vy > -60) {
+      for (let d = 1; d <= K.quina; d++) {
+        if (!colideSolido(mundo, nx, c.y - d, c.w, c.h) && !colideSolido(mundo, c.x, c.y - d, c.w, c.h)) {
+          c.y -= d; if (c.vy > 0) c.vy = 0; hit = null; r.quina = true; break;
+        }
+      }
+    }
     if (hit) {
       if (c.vx > 0) { nx = hit.tx * TILE - c.w; r.paredeDir = true; }
       else { nx = (hit.tx + 1) * TILE; r.paredeEsq = true; }
@@ -110,6 +118,15 @@ function toca(mundo, c, lado) {
   return false;
 }
 
+// chão a poucos px abaixo do pé: aí o aperto de pulo vira buffer (pulo normal ao aterrissar), não pulo duplo
+function pertoDoChao(mundo, j) {
+  if (j.vy <= 0) return false;
+  const y = j.y + j.h + 10, ty = Math.floor(y / TILE);
+  const x0 = Math.floor(j.x / TILE), x1 = Math.floor((j.x + j.w - 0.001) / TILE);
+  for (let tx = x0; tx <= x1; tx++) if (mundo.solido(tx, ty) || mundo.oneway?.(tx, ty)) return true;
+  return false;
+}
+
 export function emAgua(mundo, c) {
   if (!mundo.agua) return false;
   return mundo.agua(Math.floor((c.x + c.w / 2) / TILE), Math.floor((c.y + c.h / 2) / TILE));
@@ -118,7 +135,7 @@ export function emAgua(mundo, c) {
 // inp: {esq, dir, pulo, puloP, acao, baixo}
 // Retorna eventos: {pulou, aterrissou, wallJump, nadou, cabecas, velQueda}
 export function atualizaJogador(j, inp, mundo, dt) {
-  const ev = { pulou: false, aterrissou: false, wallJump: false, nadou: false, cabecas: [], velQueda: 0 };
+  const ev = { duplo: false, pulou: false, aterrissou: false, wallJump: false, nadou: false, cabecas: [], velQueda: 0 };
   // carregar com plataforma
   if (j.suporte && !j.suporte.inativa) { j.x += j.suporte.dx || 0; j.y += j.suporte.dy || 0; }
 
@@ -176,7 +193,10 @@ export function atualizaJogador(j, inp, mundo, dt) {
   } else if (j.buffer > 0 && j.parede !== 0) {
     j.vy = -K.wallJumpY; j.vx = -j.parede * K.wallJumpX; j.dir = -j.parede;
     j.travaX = K.wallLock; j.buffer = 0; j.pulando = true; j.cortou = false;
-    ev.wallJump = true; ev.pulou = true;
+    ev.wallJump = true; ev.pulou = true; j.pulosAr = 1;
+  } else if (inp.puloP && !j.noChao && j.coyote <= 0 && j.pulosAr > 0 && !(j.atravessaT > 0) && !pertoDoChao(mundo, j)) {
+    j.vy = -K.puloDuplo; j.pulosAr--; j.buffer = 0; j.pulando = true; j.cortou = false;
+    ev.duplo = true; ev.pulou = true;
   }
 
   // gravidade
@@ -195,7 +215,7 @@ export function atualizaJogador(j, inp, mundo, dt) {
   const r = moveCorpo(j, mundo, dt);
   j.noChao = r.chao;
   j.suporte = r.suporte;
-  if (r.chao) { j.pulando = false; if (!eraChao) { ev.aterrissou = true; ev.velQueda = vqAnt; } }
+  if (r.chao) { j.pulosAr = 1; j.pulando = false; if (!eraChao) { ev.aterrissou = true; ev.velQueda = vqAnt; } }
   if (r.teto) j.pulando = false;
   ev.cabecas = r.cabecas;
   return ev;

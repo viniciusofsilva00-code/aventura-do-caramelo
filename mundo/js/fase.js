@@ -208,6 +208,11 @@ export function criaCenaFase({ aoFim } = {}) {
     if (ev.pulou) {
       som('jump'); F.sx = 0.7; F.sy = 1.35;
       if (ev.wallJump) particulas(j.x + (j.dir > 0 ? 0 : j.w), j.y + j.h / 2, 6, '#e8dcc0', { ang: j.dir > 0 ? 0 : Math.PI, abre: 1.2, vel: 60, vida: 0.3, g: 0 });
+      else if (ev.duplo) { // pulo duplo: anel de patinhas/estrelinhas embaixo + giro
+        particulas(j.x + j.w / 2, j.y + j.h, 10, '#fff4b0', { ang: Math.PI / 2, abre: 3.2, vel: 70, vida: 0.35, g: 0, tam: 2 });
+        particulas(j.x + j.w / 2, j.y + j.h, 6, '#f4a040', { ang: Math.PI / 2, abre: 2.4, vel: 45, vida: 0.3, g: 0, tam: 1 });
+        j.giro = 0.3; SFX?.spring?.();
+      }
       else poeira(j.x + j.w / 2, j.y + j.h, 5);
     }
     if (ev.nadou) { som('splash'); particulas(j.x + 6, j.y + j.h, 4, '#bfe8ff', { ang: Math.PI / 2, abre: 2, vel: 40, vida: 0.4 }); }
@@ -219,6 +224,7 @@ export function criaCenaFase({ aoFim } = {}) {
       if (ev.velQueda > 300) shake(1.5);
     }
     if (j.deslizando && Math.floor(F.t * 20) % 3 === 0) particulas(j.x + (j.parede > 0 ? j.w : 0), j.y + j.h - 2, 1, '#e8dcc0', { ang: -Math.PI / 2, abre: 1, vel: 20, vida: 0.3, g: 0 });
+    if (j.giro > 0) { j.giro -= 1 / 60; if (j.noChao) j.giro = 0; }
     if (j.noChao && Math.abs(j.vx) > 130 && Math.floor(F.t * 30) % 4 === 0) poeira(j.x + j.w / 2 - j.dir * 6, j.y + j.h, 1);
     if (j.naAgua !== F.ultimoNaAgua) { F.ultimoNaAgua = j.naAgua; som('splash'); particulas(j.x + 6, j.y + 6, 10, '#bfe8ff', { ang: -Math.PI / 2, abre: 1.5, vel: 120, vida: 0.5 }); }
     for (const c of ev.cabecas) batida(c.tx, c.ty);
@@ -428,6 +434,12 @@ export function criaCenaFase({ aoFim } = {}) {
       else if (!j.noChao) est = j.vy < 0 ? 'pular' : 'cair';
       else if (Math.abs(j.vx) > 8) est = 'correr';
       const dir = est === 'parede' ? -j.parede : j.dir;
+      if (j.giro > 0) { // giro do pulo duplo em torno do centro do corpo
+        const gx = j.x + j.w / 2, gy = j.y + j.h / 2;
+        c.save(); c.translate(gx, gy); c.rotate((1 - j.giro / 0.3) * Math.PI * 2 * (j.dir || 1)); c.translate(-gx, -gy);
+      S.desenhaCaramelo(c, j.x + j.w / 2, j.y + j.h + 1, { estado: est === 'parede' ? 'cair' : est, t: F.anim, dir: est === 'parede' ? j.parede : dir, forma: estado.forma, sx: F.sx, sy: F.sy, rapido: Math.abs(j.vx) > 110, piscando: F.piscar < 0 });
+        c.restore();
+      } else
       S.desenhaCaramelo(c, j.x + j.w / 2, j.y + j.h + 1, { estado: est === 'parede' ? 'cair' : est, t: F.anim, dir: est === 'parede' ? j.parede : dir, forma: estado.forma, sx: F.sx, sy: F.sy, rapido: Math.abs(j.vx) > 110, piscando: F.piscar < 0 });
     }
     // latido
