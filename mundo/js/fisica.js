@@ -12,6 +12,9 @@ export const K = {
   pisaoQuica: 230, pisaoQuicaAlto: 330,
 };
 
+// modificadores por jogador (j.mods); padrão = Caramelo
+export const MODS_PADRAO = { vel: 1, pulo: 1, pulosAr: 1 };
+
 // mundo: { solido(tx,ty), oneway(tx,ty), agua?(tx,ty), plataformas?:[{x,y,w,h,dx,dy}] }
 
 export function criaJogador(x, y) {
@@ -141,7 +144,8 @@ export function atualizaJogador(j, inp, mundo, dt) {
 
   j.naAgua = emAgua(mundo, j);
   const eixo = (inp.dir ? 1 : 0) - (inp.esq ? 1 : 0);
-  const max = j.naAgua ? K.aguaMax : (inp.acao ? K.correr : K.andar);
+  const md = j.mods || MODS_PADRAO;
+  const max = j.naAgua ? K.aguaMax : (inp.acao ? K.correr : K.andar) * (md.vel || 1);
 
   // horizontal
   if (j.travaX > 0) j.travaX -= dt;
@@ -187,15 +191,15 @@ export function atualizaJogador(j, inp, mundo, dt) {
   if (j.naAgua) {
     if (inp.puloP) { j.vy = -K.nado; ev.nadou = true; j.buffer = 0; }
   } else if (j.buffer > 0 && j.coyote > 0) {
-    j.vy = -(Math.abs(j.vx) > K.andar + 10 ? K.puloCorrendo : K.pulo);
+    j.vy = -(Math.abs(j.vx) > K.andar + 10 ? K.puloCorrendo : K.pulo) * (md.pulo || 1);
     j.buffer = 0; j.coyote = 0; j.pulando = true; j.cortou = false; j.noChao = false; j.suporte = null;
     ev.pulou = true;
   } else if (j.buffer > 0 && j.parede !== 0) {
     j.vy = -K.wallJumpY; j.vx = -j.parede * K.wallJumpX; j.dir = -j.parede;
     j.travaX = K.wallLock; j.buffer = 0; j.pulando = true; j.cortou = false;
-    ev.wallJump = true; ev.pulou = true; j.pulosAr = 1;
+    ev.wallJump = true; ev.pulou = true; j.pulosAr = md.pulosAr ?? 1;
   } else if (inp.puloP && !j.noChao && j.coyote <= 0 && j.pulosAr > 0 && !(j.atravessaT > 0) && !pertoDoChao(mundo, j)) {
-    j.vy = -K.puloDuplo; j.pulosAr--; j.buffer = 0; j.pulando = true; j.cortou = false;
+    j.vy = -K.puloDuplo * (md.pulo || 1); j.pulosAr--; j.buffer = 0; j.pulando = true; j.cortou = false;
     ev.duplo = true; ev.pulou = true;
   }
 
@@ -215,7 +219,7 @@ export function atualizaJogador(j, inp, mundo, dt) {
   const r = moveCorpo(j, mundo, dt);
   j.noChao = r.chao;
   j.suporte = r.suporte;
-  if (r.chao) { j.pulosAr = 1; j.pulando = false; if (!eraChao) { ev.aterrissou = true; ev.velQueda = vqAnt; } }
+  if (r.chao) { j.pulosAr = md.pulosAr ?? 1; j.pulando = false; if (!eraChao) { ev.aterrissou = true; ev.velQueda = vqAnt; } }
   if (r.teto) j.pulando = false;
   ev.cabecas = r.cabecas;
   return ev;

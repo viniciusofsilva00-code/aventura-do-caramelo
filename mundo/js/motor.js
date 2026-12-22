@@ -66,21 +66,126 @@ function ligaTeclado() {
   addEventListener('blur', () => teclas.clear());
 }
 
+// ---------------- controles de toque (mobile) ----------------
+let editandoToque = false;
+const CHAVE_TOQUE = 'caramelo-mundo-toque';
+const TOQUE_PADRAO = {
+  paisagem: { esq: { x: 9, y: 80, s: 1 }, dir: { x: 22, y: 80, s: 1 }, baixo: { x: 15.5, y: 58, s: .8 },
+    acao: { x: 77, y: 82, s: 1 }, pulo: { x: 90, y: 66, s: 1.2 }, start: { x: 50, y: 92, s: 1 } },
+  retrato: { esq: { x: 16, y: 72, s: 1.05 }, dir: { x: 42, y: 72, s: 1.05 }, baixo: { x: 29, y: 84, s: .85 },
+    acao: { x: 64, y: 82, s: 1 }, pulo: { x: 84, y: 71, s: 1.3 }, start: { x: 50, y: 56, s: 1 } },
+};
+const clona = o => JSON.parse(JSON.stringify(o));
+
 function ligaToque() {
-  const ehToque = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   const box = document.getElementById('toque');
   if (!box) return;
+  const ehToque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   if (!ehToque) { box.style.display = 'none'; return; }
+  document.body.classList.add('toque');
   box.style.display = 'block';
-  for (const el of box.querySelectorAll('[data-b]')) {
-    const b = el.dataset.b;
-    const on = e => { e.preventDefault(); destrava(); toque[b] = true; el.classList.add('on'); };
-    const off = e => { e.preventDefault(); toque[b] = false; el.classList.remove('on'); };
-    el.addEventListener('touchstart', on, { passive: false });
-    el.addEventListener('touchend', off, { passive: false });
-    el.addEventListener('touchcancel', off, { passive: false });
-    el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off);
+  const cfg = document.getElementById('cfg'), org = document.getElementById('org');
+  const tam = document.getElementById('orgTam'), opac = document.getElementById('orgOp');
+  const botoes = {};
+  for (const el of box.querySelectorAll('[data-b]')) botoes[el.dataset.b] = el;
+
+  let salvo = {};
+  try { salvo = JSON.parse(localStorage.getItem(CHAVE_TOQUE) || '{}') || {}; } catch (_) {}
+  const layout = { paisagem: { ...clona(TOQUE_PADRAO.paisagem), ...(salvo.paisagem || {}) },
+    retrato: { ...clona(TOQUE_PADRAO.retrato), ...(salvo.retrato || {}) }, op: salvo.op ?? 0.6 };
+  const orient = () => (innerHeight > innerWidth ? 'retrato' : 'paisagem');
+  const grava = () => { try { localStorage.setItem(CHAVE_TOQUE, JSON.stringify(layout)); } catch (_) {} };
+
+  // posiciona em % da tela, respeitando a safe-area (área útil = tela - insets)
+
+  function aplica() {
+    const L = layout[orient()];
+    const base = Math.max(58, Math.min(92, Math.min(innerWidth, innerHeight) * 0.19));
+    box.style.setProperty('--op', layout.op);
+    for (const [b, el] of Object.entries(botoes)) {
+      const p = L[b];
+      el.style.left = `calc(env(safe-area-inset-left) + (100% - env(safe-area-inset-left) - env(safe-area-inset-right)) * ${p.x / 100})`;
+      el.style.top = `calc(env(safe-area-inset-top) + (100% - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * ${p.y / 100})`;
+      el.style.setProperty('--s', p.s * (b === 'start' ? 1 : base / 76));
+    }
   }
+  aplica();
+  addEventListener('resize', aplica);
+  addEventListener('orientationchange', () => setTimeout(aplica, 200));
+
+  // jogo: multitoque real; cada dedo aponta para um botão, e o direcional troca ao deslizar
+  const dedos = new Map(); // pointerId -> nome do botão
+  const DESLIZA = new Set(['esq', 'dir', 'baixo']);
+  const recalcula = () => {
+    for (const b of Object.keys(botoes)) {
+      const v = [...dedos.values()].includes(b);
+      toque[b] = v; botoes[b].classList.toggle('on', v);
+    }
+  };
+  const vibra = () => { try { navigator.vibrate?.(8); } catch (_) {} };
+  box.addEventListener('pointerdown', e => {
+    const el = e.target.closest('[data-b]'); if (!el) return;
+    e.preventDefault();
+    if (editandoToque) return comecaArraste(e, el);
+    destrava();
+    try { el.releasePointerCapture?.(e.pointerId); } catch (_) {}
+    dedos.set(e.pointerId, el.dataset.b); vibra(); recalcula();
+  });
+  addEventListener('pointermove', e => {
+    if (editandoToque || !dedos.has(e.pointerId)) return;
+    const atual = dedos.get(e.pointerId);
+    if (!DESLIZA.has(atual)) return;
+    const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#toque [data-b]');
+    const nb = alvo?.dataset.b;
+    if (nb && nb !== atual && DESLIZA.has(nb)) { dedos.set(e.pointerId, nb); vibra(); recalcula(); }
+  });
+  const solta = e => { if (dedos.delete(e.pointerId)) recalcula(); };
+  addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
+  box.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('touchstart', e => { if (e.target.closest('[data-b]')) e.preventDefault(); }, { passive: false });
+  addEventListener('blur', () => { dedos.clear(); recalcula(); });
+
+  // modo ORGANIZAR BOTÕES
+  cfg.style.display = 'block';
+  let sel = 'pulo';
+  const mostraSel = () => {
+    for (const [b, el] of Object.entries(botoes)) el.classList.toggle('sel', b === sel);
+    const s = Math.round(layout[orient()][sel].s * 100);
+    tam.value = s; document.getElementById('orgTamV').textContent = s + '%';
+    const o = Math.round(layout.op * 100);
+    opac.value = o; document.getElementById('orgOpV').textContent = o + '%';
+  };
+  function comecaArraste(e, el) {
+    sel = el.dataset.b; mostraSel();
+    el.setPointerCapture?.(e.pointerId);
+    const mover = ev => {
+      const p = layout[orient()][sel];
+      p.x = Math.max(3, Math.min(97, ev.clientX / innerWidth * 100));
+      p.y = Math.max(3, Math.min(97, ev.clientY / innerHeight * 100));
+      aplica();
+    };
+    const fim = () => { el.removeEventListener('pointermove', mover); el.removeEventListener('pointerup', fim); el.removeEventListener('pointercancel', fim); grava(); };
+    el.addEventListener('pointermove', mover); el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', fim);
+  }
+  const abre = () => {
+    editandoToque = true; dedos.clear(); recalcula();
+    for (const k of Object.keys(toque)) toque[k] = false;
+    teclas.clear();
+    document.body.classList.add('editando'); org.style.display = 'block'; cfg.style.display = 'none'; mostraSel();
+  };
+  const fecha = () => {
+    editandoToque = false; grava();
+    document.body.classList.remove('editando'); org.style.display = 'none'; cfg.style.display = 'block';
+    for (const el of Object.values(botoes)) el.classList.remove('sel');
+  };
+  cfg.addEventListener('click', abre);
+  document.getElementById('orgOk').addEventListener('click', fecha);
+  document.getElementById('orgPad').addEventListener('click', () => {
+    layout.paisagem = clona(TOQUE_PADRAO.paisagem); layout.retrato = clona(TOQUE_PADRAO.retrato); layout.op = 0.6;
+    aplica(); mostraSel(); grava();
+  });
+  tam.addEventListener('input', () => { layout[orient()][sel].s = tam.value / 100; aplica(); mostraSel(); });
+  opac.addEventListener('input', () => { layout.op = opac.value / 100; aplica(); mostraSel(); });
 }
 
 // ---------------- cenas ----------------
@@ -92,7 +197,7 @@ export function trocaCena(nova, dados) {
 }
 export const cenaAtual = () => cena;
 
-let tctx, buf, tw = W, th = H;   // tela real (alta resolução) + buffer pixel 384x216
+let tctx, buf, tw = W, th = H, SS = 1;   // tela real (alta resolução) + buffer pixel 384x216
 function escala() {
   const s = Math.min(innerWidth / W, innerHeight / H);
   const si = s >= 1 ? Math.floor(s) : s;
@@ -103,15 +208,19 @@ function escala() {
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   tw = Math.max(W, Math.round(cw * dpr)); th = Math.max(H, Math.round(ch * dpr));
   canvas.width = tw; canvas.height = th;
+  // buffer do jogo em resolução SS× (traço liso, texto nítido); coordenadas lógicas continuam W×H
+  SS = Math.max(2, Math.min(4, Math.ceil(tw / W)));
+  if (buf) { buf.width = W * SS; buf.height = H * SS; }
 }
 
 export function iniciaMotor(cv) {
   canvas = cv;
   tctx = canvas.getContext('2d');
-  buf = document.createElement('canvas'); buf.width = W; buf.height = H;
+  buf = document.createElement('canvas'); buf.width = W * SS; buf.height = H * SS;
   ctx = buf.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   escala(); addEventListener('resize', escala);
+  buf.width = W * SS; buf.height = H * SS;
   window.__tela = () => ({ tw, th });
   ligaTeclado(); ligaToque();
   canvas.addEventListener('pointerdown', destrava);
@@ -130,6 +239,7 @@ export function iniciaMotor(cv) {
     requestAnimationFrame(quadro);
   }
   function passoFixo(DT) {
+      if (editandoToque) { for (const c of CAMPOS) { Input[c] = false; Input[c + 'P'] = false; } return; }
       atualizaInput();
       if (fadeDir !== 0) {
         fade += fadeDir * DT / 0.3;
@@ -148,10 +258,10 @@ export function iniciaMotor(cv) {
     const g = hd ? tctx : ctx;
     g.save();
     if (hd) { g.setTransform(tw / W, 0, 0, th / H, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
-    else g.imageSmoothingEnabled = false;
+    else { g.setTransform(SS, 0, 0, SS, 0, 0); g.imageSmoothingEnabled = false; }
     if (cena) cena.desenha(g);
     g.restore();
-    if (!hd) { tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.imageSmoothingEnabled = false; tctx.drawImage(buf, 0, 0, tw, th); }
+    if (!hd) { tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality = 'high'; tctx.drawImage(buf, 0, 0, tw, th); }
     if (fade > 0) { tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.fillStyle = `rgba(0,0,0,${Math.min(1, fade)})`; tctx.fillRect(0, 0, tw, th); }
   }
   requestAnimationFrame(quadro);
@@ -184,24 +294,34 @@ function norm(s) {
   }
   return r;
 }
-export function larguraTexto(str, escala = 1) { return norm(str).length * 4 * escala - escala; }
 
+export const FONTE = '"Baloo 2","Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif';
+let mctx = null;
+const fonteDe = e => `800 ${Math.round(7 * e * 10) / 10}px ${FONTE}`;
+function prepTexto(str) { return String(str).toUpperCase(); }
+export function larguraTexto(str, escala = 1) {
+  if (typeof document === 'undefined') return norm(str).length * 4 * escala - escala;
+  if (!mctx) mctx = document.createElement('canvas').getContext('2d');
+  mctx.font = fonteDe(escala);
+  return Math.ceil(mctx.measureText(prepTexto(str)).width);
+}
+// Texto nítido (fonte real, com acentos). Mesma interface da antiga fonte pixel: (x,y) = canto de cima.
 export function texto(c, str, x, y, op = {}) {
   const e = op.escala || 1, cor = op.cor || '#fff';
-  const s = norm(str);
-  const w = s.length * 4 * e - e;
-  let x0 = Math.round(op.alinha === 'centro' ? x - w / 2 : op.alinha === 'direita' ? x - w : x);
-  y = Math.round(y);
-  const pinta = (dx, dy, col) => {
-    c.fillStyle = col;
-    for (let i = 0; i < s.length; i++) {
-      const g = F[s[i]]; if (!g) continue;
-      const gx = x0 + i * 4 * e + dx;
-      for (let k = 0; k < 15; k++) if (g.charCodeAt(k) === 49) c.fillRect(gx + (k % 3) * e, y + dy + ((k / 3) | 0) * e, e, e);
-    }
-  };
-  if (op.sombra !== false) pinta(e > 1 ? e : 1, e > 1 ? e : 1, op.sombra || 'rgba(0,0,0,.75)');
-  pinta(0, 0, cor);
+  const s = prepTexto(str);
+  c.save();
+  c.font = fonteDe(e);
+  c.textBaseline = 'top';
+  c.textAlign = op.alinha === 'centro' ? 'center' : op.alinha === 'direita' ? 'right' : 'left';
+  const w = c.measureText(s).width;
+  const yy = y - e * 1.2;
+  if (op.sombra !== false) {
+    c.lineJoin = 'round'; c.lineWidth = Math.max(1.2, e * 1.1);
+    c.strokeStyle = op.sombra || 'rgba(0,0,0,.8)'; c.strokeText(s, x, yy);
+    c.fillStyle = op.sombra || 'rgba(0,0,0,.6)'; c.fillText(s, x + e * 0.5, yy + e * 0.6);
+  }
+  c.fillStyle = cor; c.fillText(s, x, yy);
+  c.restore();
   return w;
 }
 

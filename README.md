@@ -102,3 +102,5 @@ Plataforma 2D novo com **mapa-múndi**: 5 mundos (Quintal da Vó, Praia do Sol, 
 - **Movimento:** coyote time, buffer de pulo, wall-slide e wall-jump, nado, molas, esteiras, plataformas móveis e que caem, checkpoints (hidrante).
 - **Atalhos de teste:** `/mundo/?fase=3-C` abre direto numa fase; `/mundo/?mapa=tudo` libera o mapa inteiro.
 - **Testes:** `cd mundo && node --test`. Arquitetura em `mundo/CONTRATO.md`; os mapas são gerados por `mundo/ferramentas/gera_fases.py`.
+
+**Cães e código (Mundo Afora):** 7 cães na tela de escolha (depois do título): Caramelo (pulo duplo), Paçoca (rápido, pulo menor) e Pipoca (lento, pulo alto) já vêm liberados; Floquinho (pulo triplo) vence o 1-C, Trovão (latido com o dobro de alcance) o 2-C, Nevasca (latido congela inimigos por 3 s) o 3-C, Parafuso (ímã de ossos e imune a espinhos) o 4-C ou 30 ossos dourados. No título ou na escolha de cão, digite **LIBERATUDO**, use o Konami **↑ ↑ ↓ ↓ ← → ← → B A** ou toque **◀ ◀ ▶ ▶ ◀ ▶ ◀ ▶** para liberar todos os cães e todas as fases.

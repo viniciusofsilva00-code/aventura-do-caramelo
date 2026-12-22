@@ -5,6 +5,7 @@ import { FASES, MUNDOS } from './fases.js';
 import { estado, salva } from './estado.js';
 import { SFX, tocaMusica } from './audio.js';
 import * as S from './sprites.js';
+import { mods as modsCao, caoAtual } from './caes.js';
 import { criaInimigo, atualizaInimigo, derruba, criaItem, atualizaItem, criaBolinha, atualizaProjetil, criaChefe, atualizaChefe } from './entidades.js';
 
 const INIMIGOS = new Set(['g', 'r', 'p', 's', 'a', 'e', 'c', 'b']);
@@ -57,6 +58,7 @@ export function criaCenaFase({ aoFim } = {}) {
       for (const c of f.checkpoints) if (c.tx <= cp.tx) c.ativo = true;
     }
     f.j = criaJogador(inicio.x * TILE + 2, (inicio.y + 1) * TILE - 13);
+    f.j.mods = modsCao(); f.cao = caoAtual();
     f.camX = clamp(f.j.x - W / 2, 0, Math.max(0, f.larguraPx - W));
     f.camY = camYMax(f, f.j.y - H * 0.55);
     return f;
@@ -88,7 +90,7 @@ export function criaCenaFase({ aoFim } = {}) {
     sfx: (n, en, so) => { if (!en || Math.abs(en.x - F.j.x) < 220) som(n); },
     particulas: (x, y, n, cor) => particulas(x, y, n, cor),
     shake, addProjetil: p => F.projeteis.push(p),
-    chefeAcordou: () => { som('pause'); F.chefeBarra = 1; },
+    chefeAcordou: (b) => { som('pause'); F.chefeBarra = 1; if (b?.fala) popup(b.x - 40, b.y - 20, b.fala, '#ffd040'); },
     tocaBloco: (p, dir) => {
       const tx = Math.floor((dir > 0 ? p.x + p.w + 1 : p.x - 1) / TILE), ty = Math.floor((p.y + p.h / 2) / TILE);
       if (tileEm(tx, ty) === '=') quebra(tx, ty);
@@ -194,8 +196,9 @@ export function criaCenaFase({ aoFim } = {}) {
       } else {
         F.latido = 0.22; F.latidoCd = 0.5; F.latidoTipo = 'au'; som('bark'); shake(1);
         popup(j.x + j.dir * 12, j.y - 8, 'AU!', '#ffe060');
-        const area = { x: j.dir > 0 ? j.x + j.w : j.x - 34, y: j.y - 6, w: 34, h: j.h + 10 };
-        for (const en of F.inimigos) if (en.vivo && sobrepoe(area, en)) { derruba(en, j.dir); pontos(en.pontos, en.x, en.y); som('stomp'); particulas(en.x + en.w / 2, en.y + en.h / 2, 8, '#ffe060', { vel: 100 }); }
+        const md = j.mods || {}, alc = 34 * (md.latido || 1);
+        const area = { x: j.dir > 0 ? j.x + j.w : j.x - alc, y: j.y - 6, w: alc, h: j.h + 10 };
+        for (const en of F.inimigos) if (en.vivo && sobrepoe(area, en)) if (md.gelo) { en.atordoado = 3; en.congelado = 3; som('splash'); particulas(en.x + en.w / 2, en.y + en.h / 2, 10, '#a8e8ff', { vel: 80 }); } else { derruba(en, j.dir); pontos(en.pontos, en.x, en.y); som('stomp'); particulas(en.x + en.w / 2, en.y + en.h / 2, 8, '#ffe060', { vel: 100 }); }
         if (F.chefe && F.chefe.vivo && sobrepoe(area, F.chefe)) { F.chefe.vx = j.dir * 80; }
         for (let ty = Math.floor(area.y / TILE); ty <= Math.floor((area.y + area.h) / TILE); ty++)
           for (let tx = Math.floor(area.x / TILE); tx <= Math.floor((area.x + area.w) / TILE); tx++)
@@ -251,6 +254,12 @@ export function criaCenaFase({ aoFim } = {}) {
       }
     }
 
+    // ímã do Parafuso: puxa ossos num raio de 3 tiles
+    if (j.mods?.ima) {
+      const cx = Math.floor((j.x + j.w / 2) / TILE), cy = Math.floor((j.y + j.h / 2) / TILE);
+      for (let ty = cy - 3; ty <= cy + 3; ty++) for (let tx = cx - 3; tx <= cx + 3; tx++)
+        if (tileEm(tx, ty) === 'o') { F.grid[ty][tx] = '.'; ganhaOsso(); som('bone'); pontos(10); particulas(tx * TILE + 8, ty * TILE + 8, 4, '#40e0ff', { vel: 60, vida: 0.3, g: 0 }); }
+    }
     // tiles que tocam o jogador
     const x0 = Math.floor(j.x / TILE), x1 = Math.floor((j.x + j.w - 1) / TILE);
     const y0 = Math.floor(j.y / TILE), y1 = Math.floor((j.y + j.h - 1) / TILE);
@@ -265,7 +274,7 @@ export function criaCenaFase({ aoFim } = {}) {
         popup(tx * TILE, ty * TILE - 4, 'OSSO DOURADO!', '#ffd23a');
         particulas(tx * TILE + 8, ty * TILE + 8, 24, '#ffd23a', { vel: 140, vida: 0.8, g: 100, tam: 2 });
       }
-      else if (ch === '^' && j.y + j.h > ty * TILE + 8) dano(tx * TILE + 8);
+      else if (ch === '^' && j.y + j.h > ty * TILE + 8 && !j.mods?.imuneEspinho) dano(tx * TILE + 8);
       else if (ch === 'L' && j.y + j.h > ty * TILE + 5) { particulas(j.x + 6, j.y + 10, 16, '#ff8a20', { ang: -Math.PI / 2, vel: 160 }); morre(); return; }
     }
     // checkpoints
@@ -308,7 +317,7 @@ export function criaCenaFase({ aoFim } = {}) {
       atualizaChefe(cf, b, dt);
       if (b.vivo && sobrepoe(j, b)) {
         const peAnt = j.y + j.h - j.vy * dt;
-        if (j.vy > 0 && peAnt <= b.y + 10 && b.pisca <= 0) {
+        if (j.vy > 0 && peAnt <= b.y + 10 && b.pisca <= 0 && b.pisavel !== false) {
           b.vida--; b.pisca = 1.2; quicaPisao(j, true); j.vy = -360; j.y = b.y - j.h;
           F.hitstop = 0.12; shake(6); som('bossHit'); pontos(1000, b.x + 10, b.y - 10);
           particulas(b.x + b.w / 2, b.y, 16, '#ffe060', { vel: 160 });
@@ -394,12 +403,12 @@ export function criaCenaFase({ aoFim } = {}) {
       const ch = tileEm(tx, ty);
       if (ch === '.' || ch === 'w' || ch === 'L') continue;
       const x = tx * TILE, y = ty * TILE;
-      if (ch === 'o') { S.desenhaOsso(c, x, y, F.t); continue; }
+      if (ch === 'o') { S.brilhoItem(c, x, y, F.t); S.desenhaOsso(c, x, y, F.t); continue; }
       if (ch === '*') {
         const i = F.douradoPos.findIndex(d => d.tx === tx && d.ty === ty);
         const ja = (estado.dourados[F.id] || [])[i];
         if (ja) c.globalAlpha = 0.5;
-        S.desenhaOsso(c, x, y, F.t, true); c.globalAlpha = 1; continue;
+        if (!ja) S.brilhoItem(c, x, y, F.t, '255,200,40'); S.desenhaOsso(c, x, y, F.t, true); c.globalAlpha = 1; continue;
       }
       if (ch === 'R') { S.desenhaMola(c, x, y, F.molas.has(tx + ',' + ty) ? 1 : 0); continue; }
       const a = F.blocosAnim.get(tx + ',' + ty);
@@ -418,6 +427,7 @@ export function criaCenaFase({ aoFim } = {}) {
       if (en.x < ox - 32 || en.x > ox + W + 32) continue;
       if (!en.vivo && en.giro && !en.achatado) { c.save(); c.translate(Math.round(en.x + en.w / 2), Math.round(en.y + en.h / 2)); c.scale(1, -1); c.translate(-Math.round(en.x + en.w / 2), -Math.round(en.y + en.h / 2)); S.desenhaInimigo(c, en, F.t); c.restore(); }
       else S.desenhaInimigo(c, en, F.t);
+      if (en.vivo && en.atordoado > 0 && en.congelado > 0) { c.fillStyle = 'rgba(150,220,255,0.55)'; c.fillRect(Math.round(en.x) - 1, Math.round(en.y) - 1, en.w + 2, en.h + 2); c.fillStyle = '#e8faff'; c.fillRect(Math.round(en.x), Math.round(en.y), 2, 2); }
     }
     if (F.chefe && (F.chefe.vivo || F.chefe.morto < 2)) {
       if (!F.chefe.vivo) { c.globalAlpha = Math.max(0, 1 - F.chefe.morto / 2); }
@@ -437,22 +447,23 @@ export function criaCenaFase({ aoFim } = {}) {
       if (j.giro > 0) { // giro do pulo duplo em torno do centro do corpo
         const gx = j.x + j.w / 2, gy = j.y + j.h / 2;
         c.save(); c.translate(gx, gy); c.rotate((1 - j.giro / 0.3) * Math.PI * 2 * (j.dir || 1)); c.translate(-gx, -gy);
-      S.desenhaCaramelo(c, j.x + j.w / 2, j.y + j.h + 1, { estado: est === 'parede' ? 'cair' : est, t: F.anim, dir: est === 'parede' ? j.parede : dir, forma: estado.forma, sx: F.sx, sy: F.sy, rapido: Math.abs(j.vx) > 110, piscando: F.piscar < 0 });
+      S.desenhaCaramelo(c, j.x + j.w / 2, j.y + j.h + 1, { estado: est === 'parede' ? 'cair' : est, t: F.anim, dir: est === 'parede' ? j.parede : dir, forma: estado.forma, cao: F.cao, sx: F.sx, sy: F.sy, rapido: Math.abs(j.vx) > 110, piscando: F.piscar < 0 });
         c.restore();
       } else
-      S.desenhaCaramelo(c, j.x + j.w / 2, j.y + j.h + 1, { estado: est === 'parede' ? 'cair' : est, t: F.anim, dir: est === 'parede' ? j.parede : dir, forma: estado.forma, sx: F.sx, sy: F.sy, rapido: Math.abs(j.vx) > 110, piscando: F.piscar < 0 });
+      S.desenhaCaramelo(c, j.x + j.w / 2, j.y + j.h + 1, { estado: est === 'parede' ? 'cair' : est, t: F.anim, dir: est === 'parede' ? j.parede : dir, forma: estado.forma, cao: F.cao, sx: F.sx, sy: F.sy, rapido: Math.abs(j.vx) > 110, piscando: F.piscar < 0 });
     }
     // latido
     if (F.latido > 0 && F.latidoTipo === 'au') {
-      const k = 1 - F.latido / 0.22;
-      c.strokeStyle = `rgba(255,230,120,${1 - k})`; c.lineWidth = 2;
+      const k = 1 - F.latido / 0.22, ml = j.mods?.latido || 1;
+      c.strokeStyle = j.mods?.gelo ? `rgba(160,230,255,${1 - k})` : `rgba(255,230,120,${1 - k})`; c.lineWidth = 2;
       for (let i = 0; i < 3; i++) {
-        const r = 6 + k * 26 - i * 6; if (r <= 2) continue;
+        const r = 6 + k * 26 * ml - i * 6; if (r <= 2) continue;
         c.beginPath(); c.arc(j.x + j.w / 2 + j.dir * 6, j.y + 4, r, j.dir > 0 ? -0.8 : Math.PI - 0.8, j.dir > 0 ? 0.8 : Math.PI + 0.8); c.stroke();
       }
     }
     for (const p of F.projeteis) {
       if (p.tipo === 'bolinha') S.desenhaBola(c, Math.round(p.x + 3), Math.round(p.y + 3), 3);
+      else if (S.desenhaProjetilChefe && S.desenhaProjetilChefe(c, p, F.t)) { /* vaso, bolha, pena */ }
       else if (p.tipo === 'pedra') { c.fillStyle = '#6a5a8a'; c.fillRect(Math.round(p.x), Math.round(p.y), 10, 10); c.fillStyle = '#a090c0'; c.fillRect(Math.round(p.x) + 1, Math.round(p.y) + 1, 4, 3); }
       else { c.fillStyle = '#d0d8e0'; c.fillRect(Math.round(p.x), Math.round(p.y), 7, 5); c.fillStyle = '#6a7280'; c.fillRect(Math.round(p.x) + 2, Math.round(p.y) + 1, 3, 3); }
     }
@@ -465,12 +476,13 @@ export function criaCenaFase({ aoFim } = {}) {
     c.globalAlpha = 1;
     for (const p of F.popups) texto(c, p.txt, p.x + 6, p.y, { cor: p.cor, alinha: 'centro' });
     c.restore();
+    S.desenhaAmbiente(c, F.tema, F.camX, Math.max(0, F.camY), F.t);
   }
 
   function desenhaHUD(c) {
     c.fillStyle = 'rgba(10,8,24,.55)'; c.fillRect(0, 0, W, 14);
     // vidas
-    S.desenhaCaramelo(c, 10, 13, { estado: 'parado', t: 0, dir: 1, forma: estado.forma });
+    S.desenhaCaramelo(c, 10, 13, { estado: 'parado', t: 0, dir: 1, forma: estado.forma, cao: F.cao });
     texto(c, 'X' + estado.vidas, 22, 5, { cor: '#fff' });
     S.desenhaOsso(c, 44, -2, 0);
     texto(c, 'X' + String(estado.ossos).padStart(2, '0'), 61, 5, { cor: '#fff6e0' });

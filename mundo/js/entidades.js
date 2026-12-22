@@ -134,6 +134,22 @@ export function atualizaProjetil(f, p, dt) {
     if (r.teto) p.vy = 50;
     return p.quiques < 6;
   }
+  if (p.tipo === 'vaso') {
+    p.vy = Math.min(p.vy + 700 * dt, 350);
+    const r = moveCorpo(p, f.mundo, dt);
+    if (r.chao) { f.particulas?.(p.x + 5, p.y + 8, 8, '#c8643a'); f.sfx?.('crumble'); return false; }
+    return true;
+  }
+  if (p.tipo === 'bolha') {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
+    if (f.mundo.solido(Math.floor((p.x + 4) / TILE), Math.floor((p.y + 4) / TILE))) { f.particulas?.(p.x, p.y, 5, '#bfefff'); return false; }
+    return true;
+  }
+  if (p.tipo === 'pena') {
+    p.t += dt; p.y += p.vy * dt; p.x = p.x0 + Math.sin(p.t * 3) * 14;
+    if (f.mundo.solido(Math.floor((p.x + 3) / TILE), Math.floor((p.y + 8) / TILE))) return false;
+    return true;
+  }
   if (p.tipo === 'pedra') {
     p.vy = Math.min(p.vy + 700 * dt, 350);
     const r = moveCorpo(p, f.mundo, dt);
@@ -146,15 +162,25 @@ export function atualizaProjetil(f, p, dt) {
 }
 
 // ---------------- chefões ----------------
+const CHEFES = {
+  quintal: { modelo: 'gatao', w: 34, h: 32, vida: 3, nome: 'GATAO DO MURO', fala: 'MIAU! ESSE MURO E MEU!' },
+  praia: { modelo: 'caranguejo', w: 40, h: 26, vida: 3, nome: 'REI CARANGUEJO', fala: 'CLEC CLEC! SAI DA MINHA AREIA!' },
+  caverna: { modelo: 'gato', w: 30, h: 34, vida: 3, nome: 'GATO REI DA MINA', fala: 'MIAAAU! OS CRISTAIS SAO MEUS!' },
+  cidade: { modelo: 'pombo', w: 32, h: 28, vida: 4, nome: 'POMBO-REI', fala: 'RRU RRU! A CIDADE E MINHA!' },
+  fabrica: { modelo: 'robo', w: 30, h: 40, vida: 5, nome: 'MECA-BIGODE', fala: 'BIGODE ATIVADO. CAO DETECTADO.' },
+};
 export function criaChefe(tx, ty, tema) {
-  const gato = tema !== 'fabrica';
+  const d = CHEFES[tema] || CHEFES.caverna;
   return {
-    tipo: 'K', modelo: gato ? 'gato' : 'robo', w: 30, h: gato ? 34 : 40,
-    x: tx * TILE - 8, y: (ty + 1) * TILE - (gato ? 34 : 40), vx: 0, vy: 0, dir: -1,
-    vida: gato ? 3 : 5, vidaMax: gato ? 3 : 5, vivo: true, morto: 0, pisca: 0, t: 0, fase: 'espera', timer: 1.2,
-    noChao: false, acordado: false, nome: gato ? 'GATO REI DA MINA' : 'MECA-BIGODE', pisavel: true, x0: tx * TILE,
+    tipo: 'K', modelo: d.modelo, w: d.w, h: d.h,
+    x: tx * TILE - 8, y: (ty + 1) * TILE - d.h, vx: 0, vy: 0, dir: -1,
+    vida: d.vida, vidaMax: d.vida, vivo: true, morto: 0, pisca: 0, t: 0, fase: 'espera', timer: 1.2,
+    noChao: false, acordado: false, nome: d.nome, fala: d.fala, pisavel: true, x0: tx * TILE, chaoY: (ty + 1) * TILE - d.h, ang: 0,
   };
 }
+export function criaVaso(x, y) { return { tipo: 'vaso', x, y, w: 10, h: 10, vx: 0, vy: 0, vida: 4, amigo: false }; }
+export function criaBolha(x, y, vx, vy) { return { tipo: 'bolha', x, y, w: 8, h: 8, vx, vy, vida: 4, amigo: false }; }
+export function criaPena(x, y) { return { tipo: 'pena', x, y, w: 6, h: 8, vx: 0, vy: 40, vida: 5, amigo: false, x0: x, t: Math.random() * 6 }; }
 
 export function atualizaChefe(f, b, dt) {
   b.t += dt;
@@ -165,10 +191,44 @@ export function atualizaChefe(f, b, dt) {
     if (Math.abs(j.x - b.x) < 200) { b.acordado = true; f.chefeAcordou?.(b); }
     else return true;
   }
-  b.vy = Math.min(b.vy + GRAV * dt, 400);
   const furia = 1 + (b.vidaMax - b.vida) * 0.25;
+  if (b.modelo === 'pombo') return atualizaPombo(f, b, dt, furia);
+  b.vy = Math.min(b.vy + GRAV * dt, 400);
   b.timer -= dt * furia;
-  if (b.modelo === 'gato') {
+  if (b.modelo === 'gatao') {
+    if (b.fase === 'espera') {
+      b.vx *= 0.85; b.dir = j.x < b.x ? -1 : 1;
+      if (b.timer <= 0) { b.fase = 'corre'; b.timer = 1.6 + Math.random(); }
+    } else if (b.fase === 'corre') {
+      b.vx = b.dir * 150 * (0.8 + furia * 0.2);
+      if (b.timer <= 0 && b.noChao) { b.fase = 'pula'; b.vy = -430; b.vx = (j.x < b.x ? -1 : 1) * 80; b.noChao = false; f.sfx?.('jump'); }
+    } else if (b.fase === 'pula' && b.noChao) {
+      b.fase = 'espera'; b.timer = 1.0; b.vx = 0; f.shake?.(8); f.sfx?.('crumble');
+      f.particulas?.(b.x + b.w / 2, b.y + b.h, 16, '#c8a070');
+      const n = 2 + (b.vidaMax - b.vida);
+      for (let i = 0; i < n; i++) f.addProjetil?.(criaVaso(f.camX + 30 + Math.random() * 320, f.camY - 10 - i * 34));
+    }
+  } else if (b.modelo === 'caranguejo') {
+    b.pisavel = b.fase !== 'ergue';
+    if (b.fase === 'espera') {
+      b.vx *= 0.8;
+      if (b.timer <= 0) { b.fase = 'anda'; b.timer = 1.4; b.dir = j.x < b.x ? -1 : 1; }
+    } else if (b.fase === 'anda') {
+      b.vx = b.dir * 110 * (0.8 + furia * 0.2);
+      if (b.timer <= 0) { b.fase = 'ergue'; b.timer = 1.1; b.vx = 0; f.sfx?.('bump'); }
+    } else if (b.fase === 'ergue') {
+      b.vx = 0;
+      if (b.timer <= 0) { b.fase = 'atira'; b.timer = 0.9; b.tiros = 2 + (b.vidaMax - b.vida); }
+    } else if (b.fase === 'atira') {
+      b.vx = 0; b.dir = j.x < b.x ? -1 : 1;
+      if (b.tiros > 0 && b.timer < b.tiros * 0.22) {
+        b.tiros--; f.sfx?.('throw');
+        const dx = j.x - (b.x + b.w / 2);
+        f.addProjetil?.(criaBolha(b.x + b.w / 2, b.y + 4, Math.max(-200, Math.min(200, dx * 0.9)) + (Math.random() - 0.5) * 60, -240 - Math.random() * 60));
+      }
+      if (b.timer <= 0) { b.fase = 'espera'; b.timer = 0.8; }
+    }
+  } else if (b.modelo === 'gato') {
     if (b.fase === 'espera') {
       b.vx *= 0.85; b.dir = j.x < b.x ? -1 : 1;
       if (b.timer <= 0) { b.fase = 'pula'; b.vy = -360; b.vx = b.dir * (70 + Math.min(80, Math.abs(j.x - b.x) * 0.5)); b.noChao = false; f.sfx?.('jump'); }
@@ -200,8 +260,45 @@ export function atualizaChefe(f, b, dt) {
     } else if (b.fase === 'salta' && b.noChao) { b.fase = 'espera'; b.timer = 0.8; f.shake?.(7); f.particulas?.(b.x + b.w / 2, b.y + b.h, 14, '#ffd040'); }
   }
   const r = moveCorpo(b, f.mundo, dt);
-  if ((r.paredeEsq || r.paredeDir) && b.fase === 'corre') { b.fase = 'espera'; b.timer = 0.7; f.shake?.(4); }
+  if ((r.paredeEsq || r.paredeDir) && b.modelo === 'gatao' && b.fase === 'corre') { b.dir *= -1; f.shake?.(3); }
+  else if ((r.paredeEsq || r.paredeDir) && b.modelo === 'caranguejo') b.dir *= -1;
+  else if ((r.paredeEsq || r.paredeDir) && b.fase === 'corre') { b.fase = 'espera'; b.timer = 0.7; f.shake?.(4); }
   b.noChao = r.chao;
+  return true;
+}
+
+// Pombo-Rei: voa em oito, mergulha no jogador, fica tonto no chão (hora de pisar)
+function atualizaPombo(f, b, dt, furia) {
+  const j = f.j, cx = b.x0 - b.w / 2, cy = b.chaoY - 110;
+  if (b.fase === 'espera') { b.fase = 'voa'; b.timer = 3; }
+  b.timer -= dt;
+  if (b.fase === 'voa') {
+    b.pisavel = false;
+    b.ang += dt * 1.4 * furia;
+    const tx = cx + Math.sin(b.ang) * 170, ty = cy + Math.sin(b.ang * 2) * 30;
+    b.x += (tx - b.x) * Math.min(1, dt * 4); b.y += (ty - b.y) * Math.min(1, dt * 4);
+    b.dir = Math.cos(b.ang) >= 0 ? 1 : -1;
+    if (Math.random() < dt * (0.6 + furia * 0.3)) { f.addProjetil?.(criaPena(b.x + b.w / 2, b.y + b.h)); }
+    if (b.timer <= 0) { b.fase = 'mira'; b.timer = 0.5; f.sfx?.('pause'); }
+  } else if (b.fase === 'mira') {
+    b.dir = j.x < b.x ? -1 : 1; b.y -= 20 * dt;
+    if (b.timer <= 0) {
+      b.fase = 'mergulha';
+      const dx = j.x + j.w / 2 - (b.x + b.w / 2), dy = b.chaoY - b.y, n = Math.hypot(dx, dy) || 1;
+      b.vx = dx / n * 320; b.vy = dy / n * 320; f.sfx?.('jump');
+    }
+  } else if (b.fase === 'mergulha') {
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    const minX = cx - 200, maxX = cx + 200;
+    if (b.x < minX || b.x > maxX) { b.x = Math.max(minX, Math.min(maxX, b.x)); b.vx = 0; }
+    if (b.y >= b.chaoY) { b.y = b.chaoY; b.fase = 'tonto'; b.timer = 2.2 / Math.sqrt(furia); b.vx = 0; b.vy = 0; f.shake?.(6); f.sfx?.('crumble'); f.particulas?.(b.x + b.w / 2, b.y + b.h, 12, '#c0c0c8'); }
+  } else if (b.fase === 'tonto') {
+    b.pisavel = true;
+    if (b.timer <= 0 || b.pisca > 0.9) { b.fase = 'sobe'; b.timer = 1; b.pisavel = false; }
+  } else if (b.fase === 'sobe') {
+    b.pisavel = false; b.y -= 140 * dt;
+    if (b.y < cy || b.timer <= 0) { b.fase = 'voa'; b.timer = 3 + Math.random() * 1.5; b.ang = Math.asin(Math.max(-1, Math.min(1, (b.x - cx) / 170))); }
+  }
   return true;
 }
 

@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FASES, MUNDOS, LEGENDA } from '../js/fases.js';
 
-const ORDEM = ['1-1', '1-2', '1-3', '2-1', '2-2', '2-3', '2-4', '3-1', '3-2', '3-3', '3-C',
-  '4-1', '4-2', '4-3', '5-1', '5-2', '5-C'];
+const ORDEM = ['1-1', '1-2', '1-3', '1-C', '2-1', '2-2', '2-3', '2-4', '2-C', '3-1', '3-2', '3-3', '3-C',
+  '4-1', '4-2', '4-3', '4-C', '5-1', '5-2', '5-C'];
 const conta = (mapa, ch) => mapa.join('').split(ch).length - 1;
 
 test('ids unicos e na ordem combinada', () => {
