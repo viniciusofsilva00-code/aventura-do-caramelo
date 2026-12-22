@@ -300,8 +300,8 @@ export const FONTE_TITULO = '"Pixelify Sans","Tiny5",monospace'; // títulos gra
 let mctx = null;
 const NAT = 8;                     // tamanho nativo do Tiny5: 1 pixel da fonte = 1 px
 const ASC = 8, ALT_M = 12;          // linha de base e altura da máscara nativa (acentos cabem acima)
-// tamanho do pixel da fonte (em px lógicos) a partir da escala antiga; meio-pixel só acima de 1
-export const pixelDe = e => Math.max(1, Math.round(e * 0.8 * 2) / 2);
+// tamanho do pixel da fonte (inteiro, em px lógicos) a partir da escala antiga: grade sempre exata
+export const pixelDe = e => Math.max(1, Math.round(e * 0.8));
 function prepTexto(str) { return String(str).toUpperCase(); }
 function mede(s) {
   if (!mctx) mctx = document.createElement('canvas').getContext('2d');
@@ -315,8 +315,8 @@ export function larguraTexto(str, escala = 1) {
 // máscara binária do texto em resolução nativa (sem antialias), colorida, com contorno+sombra em pixel
 const cacheTx = new Map();
 if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => { cacheTx.clear(); mctx = null; });
-function mascara(s, cor, sombra) {
-  const k = s + '\u0001' + cor + '\u0001' + sombra;
+function mascara(s, cor, sombra, grande) {
+  const k = s + '\u0001' + cor + '\u0001' + sombra + (grande ? '\u0001g' : '');
   let cv = cacheTx.get(k);
   if (cv) return cv;
   const w = mede(s) + 4, h = ALT_M + 3;
@@ -331,7 +331,9 @@ function mascara(s, cor, sombra) {
   const o = cv.getContext('2d');
   if (sombra) {
     // contorno de 1 pixel (4 direções) + sombra projetada embaixo/direita
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [0, 2], [1, 2]]) o.drawImage(base, dx, dy);
+    // texto grande: só sombra de 1 pixel embaixo (contorno grosso embola as letras)
+    const offs = grande ? [[0, 1], [1, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [0, 2], [1, 2]];
+    for (const [dx, dy] of offs) o.drawImage(base, dx, dy);
     o.globalCompositeOperation = 'source-in'; o.fillStyle = sombra; o.fillRect(0, 0, w, h);
     o.globalCompositeOperation = 'source-over';
   }
@@ -350,7 +352,7 @@ export function texto(c, str, x, y, op = {}) {
   const s = prepTexto(str);
   if (!s.trim()) return 0;
   const sombra = op.sombra === false ? '' : (op.sombra || 'rgba(10,6,24,.85)');
-  const m = mascara(s, cor, sombra), w = m.larg * p;
+  const m = mascara(s, cor, sombra, p >= 2), w = m.larg * p;
   let rx = op.alinha === 'centro' ? x - w / 2 : op.alinha === 'direita' ? x - w : x;
   rx = Math.round(rx - p); const ry = Math.round(y - (ASC - 5 + 1) * p);
   c.save();

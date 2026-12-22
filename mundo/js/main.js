@@ -126,9 +126,9 @@ function montaLogo() {
   const cv = document.createElement('canvas'); cv.width = W0; cv.height = H0;
   const g = cv.getContext('2d');
   // máscara binária do título (sem antialias)
-  const masc = (txt, font, x, y) => {
+  const masc = (txt, font, x, y, al = 'center') => {
     const m = document.createElement('canvas'); m.width = W0; m.height = H0;
-    const mg = m.getContext('2d'); mg.font = font; mg.textAlign = 'center'; mg.textBaseline = 'alphabetic'; mg.fillStyle = '#fff';
+    const mg = m.getContext('2d'); mg.font = font; mg.textAlign = al; mg.textBaseline = 'alphabetic'; mg.fillStyle = '#fff';
     mg.fillText(txt, x, y);
     const d = mg.getImageData(0, 0, W0, H0).data, on = new Uint8Array(W0 * H0);
     for (let i = 0; i < on.length; i++) on[i] = d[i * 4 + 3] >= 120 ? 1 : 0;
@@ -158,24 +158,37 @@ function montaLogo() {
     }
   }
   g.putImageData(im, 0, 0);
-  // fita roxa "MUNDO AFORA" em pixel
-  const fw = 76, fy = base + 6, fx = Math.round(cx - fw / 2);
-  g.fillStyle = '#2a1048'; g.fillRect(fx - 8, fy + 2, 8, 9); g.fillRect(fx + fw, fy + 2, 8, 9);
-  g.clearRect(fx - 8, fy + 5, 2, 3); g.clearRect(fx + fw + 6, fy + 5, 2, 3);
-  g.fillStyle = '#4a2490'; g.fillRect(fx - 7, fy + 3, 7, 7); g.fillRect(fx + fw, fy + 3, 7, 7);
-  g.clearRect(fx - 7, fy + 5, 2, 3); g.clearRect(fx + fw + 5, fy + 5, 2, 3);
-  g.fillStyle = '#1e0c3a'; g.fillRect(fx - 1, fy - 1, fw + 2, 12);
-  g.fillStyle = '#7a3ec8'; g.fillRect(fx, fy, fw, 10);
-  g.fillStyle = '#9a5ae8'; g.fillRect(fx, fy, fw, 1);
-  g.fillStyle = '#5a2aa0'; g.fillRect(fx, fy + 8, fw, 2);
-  g.fillStyle = '#f4c06a'; g.fillRect(fx, fy + 1, fw, 1);
-  const rot = 'MUNDO AFORA';
-  g.font = `8px ${FONTE}`; g.textBaseline = 'alphabetic';
-  const mt = masc(rot, `8px ${FONTE}`, Math.round(cx), fy + 8);
-  const it = g.getImageData(0, 0, W0, H0), T = it.data;
-  for (let i = 0; i < mt.length; i++) {
-    if (mt[i]) { T[i * 4] = 255; T[i * 4 + 1] = 246; T[i * 4 + 2] = 220; T[i * 4 + 3] = 255; const j = i + W0; if (j < mt.length && !mt[j]) { T[j * 4] = 30; T[j * 4 + 1] = 12; T[j * 4 + 2] = 58; T[j * 4 + 3] = 255; } }
+  // fita roxa "MUNDO AFORA" em pixel: letras creme espaçadas, contorno roxo-escuro de 1 px
+  const rot = 'MUNDO AFORA', ESP = 1;
+  g.font = `8px ${FONTE}`;
+  const larg = [...rot].reduce((s0, ch) => s0 + Math.round(g.measureText(ch).width) + ESP, -ESP);
+  const fw = larg + 14, fh = 13, fy = base + 5, fx = Math.round(cx - fw / 2);
+  LG.fitaY = fy;
+  // pontas recortadas (atrás)
+  g.fillStyle = '#1e0c3a'; g.fillRect(fx - 9, fy + 2, 9, fh); g.fillRect(fx + fw, fy + 2, 9, fh);
+  g.fillStyle = '#4a2490'; g.fillRect(fx - 8, fy + 3, 8, fh - 2); g.fillRect(fx + fw, fy + 3, 8, fh - 2);
+  g.clearRect(fx - 9, fy + 6, 3, fh - 6); g.clearRect(fx + fw + 6, fy + 6, 3, fh - 6);
+  g.fillStyle = '#1e0c3a'; g.fillRect(fx - 6, fy + 6, 1, fh - 6); g.fillRect(fx + fw + 5, fy + 6, 1, fh - 6);
+  // corpo
+  g.fillStyle = '#1e0c3a'; g.fillRect(fx - 1, fy - 1, fw + 2, fh + 2);
+  g.fillStyle = '#6a34b8'; g.fillRect(fx, fy, fw, fh);
+  g.fillStyle = '#8e56e0'; g.fillRect(fx, fy, fw, 1);
+  g.fillStyle = '#4a2490'; g.fillRect(fx, fy + fh - 2, fw, 2);
+  g.fillStyle = '#f4c06a'; g.fillRect(fx, fy + 1, fw, 1); g.fillRect(fx, fy + fh - 3, fw, 1);
+  // letras: máscara em posição inteira, contorno 4 direções, depois o creme
+  const mt = new Uint8Array(W0 * H0);
+  let lx = fx + 7;
+  const by = fy + 9;
+  for (const ch of rot) {
+    const m1 = masc(ch, `8px ${FONTE}`, lx, by, 'left');
+    const wch = Math.round(g.measureText(ch).width);
+    for (let i = 0; i < m1.length; i++) if (m1[i]) mt[i] = 1;
+    lx += wch + ESP;
   }
+  const it = g.getImageData(0, 0, W0, H0), T = it.data;
+  const pinta = (i, r, gg, b) => { T[i * 4] = r; T[i * 4 + 1] = gg; T[i * 4 + 2] = b; T[i * 4 + 3] = 255; };
+  for (let i = 0; i < mt.length; i++) if (mt[i]) for (const d of [-1, 1, -W0, W0, W0 + 1]) { const j = i + d; if (j >= 0 && j < mt.length && !mt[j]) pinta(j, 30, 12, 58); }
+  for (let i = 0; i < mt.length; i++) if (mt[i]) pinta(i, 255, 240, 200);
   g.putImageData(it, 0, 0);
   // patinha em pixel no canto do título
   const PATA = ['.##.##.', '.##.##.', '#......', '##.###.', '.#####.', '.#####.', '..###..'];
@@ -197,14 +210,14 @@ function desenhaLogo(c, cx, cy, t, s = 1) {
   c.fillStyle = gl; c.fillRect(cx - 130 * s, cy - 70 * s, 260 * s, 140 * s);
   const tg = LG.tmp.getContext('2d'), k = LG.k;
   tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, LG.tmp.width, LG.tmp.height); tg.drawImage(LG.base, 0, 0);
-  const fase = (t * 0.45) % 1.6; // passa a cada ~3,5 s
+  const fase = (t * 0.45) % 4; // passa de vez em quando (~9 s)
   if (fase < 1) {
     const bx = (-40 + fase * (LG.w + 80)) * k;
     tg.globalCompositeOperation = 'source-atop';
     // faixa de brilho em degraus de pixel (diagonal, sem degradê)
     const bxi = Math.round(bx);
     tg.fillStyle = 'rgba(255,255,236,.6)';
-    for (let yy = 0; yy < LG.h * k; yy++) { const xx = bxi - Math.floor(yy / 2); tg.fillRect(xx, yy, 3, 1); tg.fillRect(xx + 5, yy, 1, 1); }
+    for (let yy = 0; yy < (LG.fitaY || LG.h * k) - 1; yy++) { const xx = bxi - Math.floor(yy / 2); tg.fillRect(xx, yy, 3, 1); tg.fillRect(xx + 5, yy, 1, 1); }
   }
   const w = LG.w * s, h = LG.h * s;
   c.save(); c.imageSmoothingEnabled = false;

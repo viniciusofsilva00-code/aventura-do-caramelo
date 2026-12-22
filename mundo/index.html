@@ -16,16 +16,16 @@
     box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
     background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.32), rgba(255,255,255,.08) 60%, rgba(0,0,0,.18));
     border: 2px solid rgba(255,255,255,.55); color: #fff; opacity: var(--op);
-    font: 800 13px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: .5px;
+    font: 400 16px/1 'Tiny5', monospace; letter-spacing: 1px; -webkit-font-smoothing: none; font-smooth: never;
     text-shadow: 0 1px 3px rgba(0,0,0,.8); box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 -3px 8px rgba(0,0,0,.25);
     backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
     transform: scale(var(--s, 1)); transition: transform .07s ease-out, background .07s, box-shadow .07s, opacity .15s;
     touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
   #toque .b .i { font-size: 30px; line-height: 1; }
-  #toque .b .r { font-size: 10px; opacity: .9; }
+  #toque .b .r { font-size: 8px; opacity: .9; }
   #toque .b[data-b=pulo] { background: radial-gradient(circle at 35% 30%, rgba(255,214,140,.55), rgba(244,160,64,.28) 60%, rgba(120,60,0,.25)); border-color: rgba(255,220,160,.8); }
   #toque .b[data-b=acao] { background: radial-gradient(circle at 35% 30%, rgba(150,210,255,.5), rgba(70,130,220,.25) 60%, rgba(0,30,80,.25)); border-color: rgba(180,220,255,.75); }
-  #toque .b[data-b=start] { width: 84px; height: 34px; margin: -17px 0 0 -42px; border-radius: 17px; font-size: 11px; }
+  #toque .b[data-b=start] { width: 84px; height: 34px; margin: -17px 0 0 -42px; border-radius: 17px; font-size: 16px; }
   #toque .b.on { transform: scale(calc(var(--s, 1) * .9)); opacity: 1; border-color: #ffe2a8;
     background: radial-gradient(circle at 50% 45%, rgba(255,230,170,.85), rgba(244,170,70,.55) 65%, rgba(140,70,0,.35));
     box-shadow: 0 0 22px 6px rgba(255,200,110,.6), inset 0 2px 8px rgba(0,0,0,.2); }
@@ -35,13 +35,13 @@
   #org { display: none; position: fixed; z-index: 8; left: 50%; transform: translateX(-50%); top: calc(50px + env(safe-area-inset-top));
     width: min(92vw, 360px); box-sizing: border-box; padding: 12px 14px; border-radius: 16px;
     background: rgba(18,14,36,.88); border: 1px solid rgba(255,220,160,.45); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.5);
-    font: 600 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-  #org h3 { margin: 0 0 4px; font-size: 14px; color: #ffd38a; letter-spacing: 1px; }
-  #org p { margin: 0 0 8px; font-size: 11px; font-weight: 400; opacity: .8; }
-  #org label { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+    font: 400 16px 'Tiny5', monospace; -webkit-font-smoothing: none; }
+  #org h3 { margin: 0 0 4px; font-size: 16px; color: #ffd38a; letter-spacing: 1px; }
+  #org p { margin: 0 0 8px; font-size: 16px; line-height: 1.1; font-weight: 400; opacity: .8; }
+  #org label { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 16px; }
   #org label span { width: 74px; } #org input[type=range] { flex: 1; accent-color: #f4a040; }
   #org .bt { display: flex; gap: 8px; margin-top: 8px; }
-  #org button { flex: 1; padding: 9px; border-radius: 10px; border: 0; font: 800 13px system-ui, sans-serif; color: #1a1030; background: #ffd38a; }
+  #org button { flex: 1; padding: 9px; border-radius: 10px; border: 0; font: 400 16px 'Tiny5', monospace; color: #1a1030; background: #ffd38a; }
   #org button.sec { background: rgba(255,255,255,.18); color: #fff; }
   body.editando #toque .b { opacity: 1; outline: 2px dashed rgba(255,255,255,.6); outline-offset: 3px; cursor: move; }
   body.editando #toque .b.sel { outline: 3px solid #ffd38a; box-shadow: 0 0 18px 4px rgba(255,200,110,.6); }
