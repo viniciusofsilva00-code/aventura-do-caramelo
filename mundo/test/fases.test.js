@@ -41,3 +41,11 @@ for (const f of FASES) {
     }
   });
 }
+
+test('lore: toda fase tem historia curta e todo mundo tem intro e vilao', () => {
+  for (const f of FASES) {
+    assert.ok(Array.isArray(f.historia) && f.historia.length >= 1 && f.historia.length <= 2, f.id);
+    for (const l of f.historia) assert.ok(l.trim() && l.length <= 60, `${f.id}: ${l}`);
+  }
+  for (const m of MUNDOS) assert.ok(m.intro && m.vilao, `mundo ${m.n}`);
+});

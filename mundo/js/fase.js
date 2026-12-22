@@ -1,5 +1,5 @@
 // fase.js — cena de fase: física do Caramelo, tiles, inimigos, itens, câmera, juice, HUD, pausa.
-import { W, H, TILE, Input, texto, caixa } from './motor.js';
+import { W, H, TILE, Input, texto, caixa, larguraTexto } from './motor.js';
 import { criaJogador, atualizaJogador, mundoDeMapa, moveCorpo, quicaPisao, sobrepoe } from './fisica.js';
 import { FASES, MUNDOS } from './fases.js';
 import { estado, salva } from './estado.js';
@@ -273,6 +273,7 @@ export function criaCenaFase({ aoFim } = {}) {
         som('golden'); pontos(1000); shake(2); F.hitstop = 0.1;
         popup(tx * TILE, ty * TILE - 4, 'OSSO DOURADO!', '#ffd23a');
         particulas(tx * TILE + 8, ty * TILE + 8, 24, '#ffd23a', { vel: 140, vida: 0.8, g: 100, tam: 2 });
+        (F.fx || (F.fx = [])).push({ x: tx * TILE + 8, y: ty * TILE + 8, t0: F.t });
       }
       else if (ch === '^' && j.y + j.h > ty * TILE + 8 && !j.mods?.imuneEspinho) dano(tx * TILE + 8);
       else if (ch === 'L' && j.y + j.h > ty * TILE + 5) { particulas(j.x + 6, j.y + 10, 16, '#ff8a20', { ang: -Math.PI / 2, vel: 160 }); morre(); return; }
@@ -398,7 +399,7 @@ export function criaCenaFase({ aoFim } = {}) {
     const tx0 = Math.floor(ox / TILE) - 1, tx1 = Math.ceil((ox + W) / TILE) + 1;
     const ty0 = Math.floor(oy / TILE) - 1, ty1 = Math.ceil((oy + H) / TILE) + 1;
     const viz = (tx, ty) => { const ch = tileEm(tx, ty); return ch === '#' || ch === 'B'; };
-    const extra = { ehL: (tx, ty) => tileEm(tx, ty) === 'L', ehW: (tx, ty) => tileEm(tx, ty) === 'w' };
+    const extra = { ehL: (tx, ty) => tileEm(tx, ty) === 'L', ehW: (tx, ty) => tileEm(tx, ty) === 'w', ch: tileEm, alt: F.altura };
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const ch = tileEm(tx, ty);
       if (ch === '.' || ch === 'w' || ch === 'L') continue;
@@ -425,6 +426,7 @@ export function criaCenaFase({ aoFim } = {}) {
     }
     for (const en of F.inimigos) {
       if (en.x < ox - 32 || en.x > ox + W + 32) continue;
+      if (!en.vivo && S.desenhaMorteInimigo && S.desenhaMorteInimigo(c, en)) continue;
       if (!en.vivo && en.giro && !en.achatado) { c.save(); c.translate(Math.round(en.x + en.w / 2), Math.round(en.y + en.h / 2)); c.scale(1, -1); c.translate(-Math.round(en.x + en.w / 2), -Math.round(en.y + en.h / 2)); S.desenhaInimigo(c, en, F.t); c.restore(); }
       else S.desenhaInimigo(c, en, F.t);
       if (en.vivo && en.atordoado > 0 && en.congelado > 0) { c.fillStyle = 'rgba(150,220,255,0.55)'; c.fillRect(Math.round(en.x) - 1, Math.round(en.y) - 1, en.w + 2, en.h + 2); c.fillStyle = '#e8faff'; c.fillRect(Math.round(en.x), Math.round(en.y), 2, 2); }
@@ -472,6 +474,7 @@ export function criaCenaFase({ aoFim } = {}) {
       const ch = tileEm(tx, ty);
       if (ch === 'w' || ch === 'L') S.desenhaTile(c, ch, tx * TILE, ty * TILE, tx, ty, F.tema, viz, F.t, extra);
     }
+    if (F.fx) { F.fx = F.fx.filter(f => F.t - f.t0 < 0.4); for (const f of F.fx) S.desenhaBrilhoColeta?.(c, f.x, f.y, (F.t - f.t0) / 0.4); }
     for (const p of F.particulas) { c.globalAlpha = Math.max(0, Math.min(1, p.vida / p.max * 1.5)); c.fillStyle = p.cor; c.fillRect(Math.round(p.x), Math.round(p.y), p.tam, p.tam); }
     c.globalAlpha = 1;
     for (const p of F.popups) texto(c, p.txt, p.x + 6, p.y, { cor: p.cor, alinha: 'centro' });
@@ -496,13 +499,22 @@ export function criaCenaFase({ aoFim } = {}) {
     const tm = Math.ceil(F.tempo);
     texto(c, 'TEMPO ' + tm, W - 6, 5, { cor: tm < 60 && Math.floor(F.t * 4) % 2 ? '#ff5050' : '#ffe080', alinha: 'direita' });
     // nome da fase no começo
-    if (F.t < 2.5) {
-      const a = Math.min(1, (2.5 - F.t) * 2);
+    // cartão de abertura: nome + história (máquina de escrever). Some após ~4 s ou ao apertar pulo.
+    const hist = F.def.historia || [];
+    const fimCartao = F.cartaoFim ?? (hist.length ? 4.4 : 2.0);
+    if (F.t < fimCartao + 0.5) {
+      const a = Math.min(1, (fimCartao + 0.5 - F.t) * 2, F.t * 4);
       c.globalAlpha = a;
       const mundo = MUNDOS?.find?.(m => m.n === F.def.mundo);
-      caixa(c, W / 2 - 90, 70, 180, 40);
-      texto(c, (F.id) + (mundo ? '  ' + mundo.nome : ''), W / 2, 78, { cor: '#f4c06a', alinha: 'centro' });
-      texto(c, F.def.nome || '', W / 2, 92, { cor: '#fff', alinha: 'centro', escala: 2 });
+      const alt = 40 + hist.length * 11 + (hist.length ? 4 : 0), y0 = 58;
+      caixa(c, W / 2 - 150, y0, 300, alt);
+      texto(c, (F.id) + (mundo ? '  ' + mundo.nome : ''), W / 2, y0 + 8, { cor: '#f4c06a', alinha: 'centro' });
+      texto(c, F.def.nome || '', W / 2, y0 + 22, { cor: '#fff', alinha: 'centro', escala: 2 });
+      let resta = Math.max(0, Math.floor((F.t - 0.35) * 42));
+      hist.forEach((l, i) => {
+        const parte = l.slice(0, resta); resta -= l.length;
+        if (parte) texto(c, parte, Math.round(W / 2 - larguraTexto(l) / 2), y0 + 42 + i * 11, { cor: '#ffe9b8' });
+      });
       c.globalAlpha = 1;
     }
     // barra do chefe
@@ -542,6 +554,12 @@ export function criaCenaFase({ aoFim } = {}) {
           if (F.pausaSel === 0) { F.pausa = false; som('pause'); }
           else if (!F.saindo) { F.saindo = true; F.pausa = false; aoFim?.({ id: F.id, venceu: false, desistiu: true, dourados: F.dourados }); }
         }
+        return;
+      }
+      // cartão de abertura com a história: a fase fica congelada até fechar (PULO/START ou ~4,4 s)
+      if ((F.def.historia || []).length && F.cartaoFim == null) {
+        F.t += dt; F.anim += dt;
+        if ((F.t > 0.6 && (Input.puloP || Input.startP || Input.acaoP)) || F.t >= 4.4) { F.cartaoFim = F.t; Input.puloP = false; Input.startP = false; }
         return;
       }
       if (Input.startP && !F.morto && !F.festa && !F.saindo) { F.pausa = true; F.pausaSel = 0; som('pause'); return; }

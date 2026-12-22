@@ -1,5 +1,7 @@
 // sprites.js — tudo desenhado com fillRect. Paletas fortes por tema.
 import { W, H, TILE } from './motor.js';
+import * as CEN from './cenario.js';
+import { IMG, artePronta, recolorida, tingida, solida, quadro, PALETA_CAO } from './arte.js';
 
 const R = (c, x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(x, y, w, h); };
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -19,8 +21,59 @@ export const pal = tema => PAL[tema] || PAL.quintal;
 // ---------------- CARAMELO ----------------
 const CA0 = '#d98a3a', CAE0 = '#a65a1e', CAC0 = '#f6c787', NAR0 = '#2a1610', OLH0 = '#140c08', LIN0 = '#ec5470';
 
+
+// ---------------- CÃES com o pacote Sunny Land (foxy.png 33×32, 6×12) ----------------
+// linhas: 0 parado(4) · 1 correr(6) · 2 escalar(4) · 3 agachar(3) · 4 machucado(2) · 5 pular/cair(2) · 10 latir(1)
+const FX_W = 33, FX_H = 32;
+const COLEIRA = ['#3a7ae0', '#e03a3a', '#2fa84a'];
+function quadroCao(e, t, rapido) {
+  switch (e) {
+    case 'correr': return [Math.floor(t * (rapido ? 16 : 12)) % 6, 1];
+    case 'pular': return [0, 5];
+    case 'cair': return [1, 5];
+    case 'parede': return [Math.floor(t * 8) % 4, 2];
+    case 'latir': return [0, 10];
+    case 'nadar': return [Math.floor(t * 6) % 6, 1];
+    case 'morto': return [Math.floor(t * 6) % 2, 4];
+    default: return [Math.floor(t * 7) % 4, 0];
+  }
+}
+function desenhaCaoArte(c, x, y, st) {
+  const cao = st.cao || {}, id = cao.id || 'caramelo';
+  const img = st.silhueta ? solida('foxy', '#000000') : recolorida('foxy', PALETA_CAO[id] || PALETA_CAO.caramelo);
+  if (!img) return false;
+  const dir = (st.dir || 1) < 0 ? -1 : 1;
+  c.save(); c.imageSmoothingEnabled = false;
+  // ícone (HUD/mapa: t=0 parado): só a cabeça, 14 px de altura
+  if (st.icone || (st.t === 0 && st.estado === 'parado' && !st.sx && !st.sy)) {
+    c.drawImage(img, 5, 9, 20, 14, Math.round(x) - 10, Math.round(y) - 14, 20, 14);
+    c.restore(); return true;
+  }
+  const [fx, fy] = quadroCao(st.estado, st.t || 0, st.rapido);
+  c.translate(Math.round(x), Math.round(y));
+  if (st.sx || st.sy) c.scale(st.sx || 1, st.sy || 1);
+  let oy = st.estado === 'nadar' ? 4 + (Math.floor((st.t || 0) * 4) % 2) : 0;
+  if (st.estado === 'pular' || st.estado === 'cair') oy += 2;
+  quadro(c, img, fx, fy, FX_W, FX_H, dir > 0 ? -15 : -18, -32 + oy, dir);
+  if (!st.silhueta) {
+    // coleira (1 px) na base do pescoço + plaquinha; forma 2 = bolinha de tênis no peito
+    const parado = st.estado === 'parado' || st.estado === 'correr' || st.estado === 'latir' || st.estado === 'nadar';
+    if (parado) {
+      const nx = dir > 0 ? 0 : -6, ny = -12 + oy + (st.estado === 'correr' && fx % 3 === 1 ? -1 : 0);
+      const cor = COLEIRA[st.forma || 0] || COLEIRA[0];
+      R(c, nx + (dir > 0 ? 1 : 1), ny, 5, 1, cor);
+      R(c, nx + (dir > 0 ? 4 : 1), ny + 1, 1, 1, '#ffd23a');
+      if (st.forma === 2) { R(c, nx + (dir > 0 ? 5 : -2), ny + 2, 3, 3, '#d8f040'); R(c, nx + (dir > 0 ? 5 : -2), ny + 3, 3, 1, '#fff'); R(c, nx + (dir > 0 ? 5 : -2), ny + 4, 3, 1, '#8aa020'); }
+    }
+    if (id === 'parafuso' && (Math.floor((st.t || 0) * 4) % 2)) R(c, dir > 0 ? -3 : 1, -22 + oy, 2, 2, '#40e0ff');
+  }
+  c.restore();
+  return true;
+}
+
 // st: {estado:'parado'|'correr'|'pular'|'cair'|'parede'|'latir'|'nadar'|'morto', t, dir, forma, sx, sy, piscando}
 export function desenhaCaramelo(c, x, y, st) {
+  if (artePronta() && desenhaCaoArte(c, x, y, st)) return;
   c.save();
   c.translate(Math.round(x), Math.round(y));
   c.scale((st.dir || 1) * (st.sx || 1), st.sy || 1);
@@ -88,7 +141,84 @@ export function desenhaCaramelo(c, x, y, st) {
 // ---------------- inimigos ----------------
 function olhos(c, x, y, cor = '#fff', pup = '#111') { R(c, x, y, 2, 2, cor); R(c, x + 1, y + 1, 1, 1, pup); }
 
+
+// ---------------- inimigos com o pacote ----------------
+const TOM_INI = {
+  g: { dh: -195, ds: 0.75, dl: 0.06 },          // gambá pardo (gato valentão)
+  r: { dh: 0, ds: 0.12, dl: 0.08 },             // gambá cinza (rato)
+  p: { dh: 0, ds: 0.15, dl: 0.18 },             // pombo cinza
+  b: { dh: 40, ds: 1.6, dl: -0.06 },            // morcego roxo escuro
+};
+// desenha um quadro com escala (inteira ou não) ancorado pelo centro-base (0,0 já transladado); vira se olhaEsq
+function quadroEsc(c, img, fx, fy, fw, fh, ax, ay, esc = 1) {
+  c.drawImage(img, fx * fw, fy * fh, fw, fh, -ax * esc, -ay * esc, fw * esc, fh * esc);
+}
+function inimigoArte(c, en, t) {
+  const tp = en.tipo;
+  if (tp !== 's' && tp !== 'g' && tp !== 'r' && tp !== 'p' && tp !== 'b') return false;
+  const img = tp === 's' ? IMG.frog : tp === 'g' || tp === 'r' ? tingida('opossum', TOM_INI[tp]) : tingida('eagle', TOM_INI[tp]);
+  if (!img) return false;
+  const d = en.dir || 1;
+  c.save(); c.imageSmoothingEnabled = false;
+  c.translate(Math.round(en.x + en.w / 2), Math.round(en.y + en.h));
+  c.scale(-d, en.achatado ? 0.4 : 1); // as folhas olham para a esquerda
+  if (en.atordoado > 0) c.translate(Math.round(Math.sin(t * 60)), 0);
+  const tt = en.t ?? t;
+  if (tp === 's') {
+    const no = en.noChao !== false && en.vy === 0;
+    if (!en.noChao && en.vy < 0) quadroEsc(c, img, 1, 1, 35, 32, 17, 31);
+    else if (!en.noChao && en.vy > 0) quadroEsc(c, img, 2, 1, 35, 32, 17, 31);
+    else quadroEsc(c, img, Math.floor(tt * 2) % 2 && no ? 0 : 0, Math.floor(tt * 2) % 2, 35, 32, 17, 27);
+  } else if (tp === 'g' || tp === 'r') {
+    const f = Math.floor(tt * (tp === 'r' ? 12 : 10)) % 6;
+    quadroEsc(c, img, f, 0, 36, 28, 17, 28, tp === 'r' ? 0.75 : 1);
+  } else {
+    if (tp === 'b' && en.estado === 'dorme') { c.scale(1, -1); c.translate(0, en.h); }
+    const f = tp === 'b' && en.estado === 'dorme' ? 2 : Math.floor(tt * 10) % 4;
+    quadroEsc(c, img, f, 0, 40, 41, 19, 39, tp === 'p' ? 0.55 : 0.5);
+  }
+  c.restore();
+  return true;
+}
+
+// Contorno escuro de 1 px (acabamento do pacote) para o que ainda é desenhado em código:
+// desenha num buffer 1:1, carimba a silhueta escura deslocada nas 4 direções e põe o desenho por cima.
+const _cA = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+const _cB = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+const CONTORNO = '#21162b';
+function comContorno(c, en, fn, t) {
+  if (!_cA) return false;
+  const m = 20, w = Math.ceil(en.w + m * 2 + 24), h = Math.ceil(en.h + m * 2 + 24);
+  if (_cA.width < w || _cA.height < h) { _cA.width = _cB.width = Math.max(_cA.width, w); _cA.height = _cB.height = Math.max(_cA.height, h); }
+  const a = _cA.getContext('2d'), b = _cB.getContext('2d');
+  a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, _cA.width, _cA.height);
+  b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, _cB.width, _cB.height);
+  const ox = Math.round(en.x) - m - 12, oy = Math.round(en.y) - m - 24;
+  fn(a, { ...en, x: en.x - ox, y: en.y - oy, _semContorno: true }, t);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.drawImage(_cA, dx, dy);
+  b.globalCompositeOperation = 'source-in'; b.fillStyle = CONTORNO; b.fillRect(0, 0, _cB.width, _cB.height);
+  b.globalCompositeOperation = 'source-over'; b.drawImage(_cA, 0, 0);
+  c.save(); c.imageSmoothingEnabled = false; c.drawImage(_cB, ox, oy); c.restore();
+  return true;
+}
+// explosão do pacote (enemy-deadth 6×40×41) tocando uma vez no lugar onde o inimigo caiu
+export function desenhaMorteInimigo(c, en) {
+  if (!artePronta() || !IMG.morte) return false;
+  if (en._mx === undefined) { en._mx = en.x + en.w / 2; en._my = en.y + en.h / 2; }
+  const f = Math.floor((en.morto || 0) * 14);
+  if (f < 6) { c.save(); c.imageSmoothingEnabled = false; c.drawImage(IMG.morte, f * 40, 0, 40, 41, Math.round(en._mx) - 20, Math.round(en._my) - 21, 40, 41); c.restore(); }
+  return true;
+}
+// brilho do pacote (item-feedback 5×32) ao pegar o osso dourado; k = 0..1
+export function desenhaBrilhoColeta(c, x, y, k) {
+  if (!artePronta() || !IMG.brilho) return;
+  const f = Math.min(3, Math.floor(k * 4));
+  c.save(); c.imageSmoothingEnabled = false; c.drawImage(IMG.brilho, f * 32, 0, 32, 32, Math.round(x) - 16, Math.round(y) - 16, 32, 32); c.restore();
+}
+
 export function desenhaInimigo(c, en, t) {
+  if (artePronta() && inimigoArte(c, en, t)) return;
+  if (!en._semContorno && comContorno(c, en, desenhaInimigo, t)) return;
   const x = Math.round(en.x), y = Math.round(en.y), d = en.dir || 1;
   c.save();
   c.translate(x + en.w / 2, y + en.h);
@@ -150,8 +280,49 @@ export function desenhaInimigo(c, en, t) {
   c.restore();
 }
 
+
+// chefes com o pacote: Gatão = gambá 2×, Gato Rei da Mina = sapo roxo 2×, Pombo-Rei = águia dourada
+function coroa(c, x, y, k = 1) {
+  R(c, x - 1, y + 3 * k, 10 * k + 2, 1, CONTORNO);
+  R(c, x, y, 10 * k, 3 * k, '#f0c020'); R(c, x, y, 10 * k, 1, '#fff0a0'); R(c, x, y + 2 * k, 10 * k, k, '#b07a10');
+  for (const px of [0, 4, 8]) { R(c, x + px * k, y - 2 * k, 2 * k, 2 * k, '#f0c020'); R(c, x + px * k, y - 2 * k, k, k, '#fff0a0'); }
+  R(c, x + 4 * k, y + k, 2 * k, k, '#e0304a');
+}
+function chefeArte(c, en, t) {
+  const m = en.modelo;
+  if (m !== 'gatao' && m !== 'gato' && m !== 'pombo') return false;
+  const d = en.dir || 1, f8 = Math.floor(t * 8);
+  c.save(); c.imageSmoothingEnabled = false;
+  c.translate(Math.round(en.x + en.w / 2), Math.round(en.y + en.h)); c.scale(-d, 1);
+  if (en.pisca > 0 && Math.floor(t * 30) % 2) c.globalAlpha *= 0.4;
+  if (m === 'gatao') {
+    const img = tingida('opossum', { dh: -195, ds: 0.3, dl: 0.06 }); if (!img) { c.restore(); return false; }
+    const f = en.fase === 'pula' ? 1 : Math.floor(t * (en.fase === 'corre' ? 14 : 6)) % 6;
+    quadroEsc(c, img, f, 0, 36, 28, 17, 28, 2);
+    R(c, -30, -46, 3, 2, '#e8e4dc'); // orelha rasgada
+  } else if (m === 'gato') {
+    const img = tingida('frog', { dh: 165, ds: 1.1, dl: -0.02 }); if (!img) { c.restore(); return false; }
+    const no = !(en.vy < 0 || en.vy > 0) || en.noChao;
+    if (!no) quadroEsc(c, img, en.vy < 0 ? 1 : 2, 1, 35, 32, 17, 31, 2);
+    else quadroEsc(c, img, 0, Math.floor(t * 2) % 2, 35, 32, 17, 27, 2);
+    if (no) coroa(c, -16, -44, 1);
+  } else {
+    const img = tingida('eagle', { dh: 115, ds: 2.2, dl: 0.22 }); if (!img) { c.restore(); return false; }
+    const tonto = en.fase === 'tonto';
+    const f = tonto ? 2 : f8 % 4;
+    quadroEsc(c, img, f, 0, 40, 41, 19, 39, 1);
+    const cy = tonto ? -25 : f === 0 ? -21 : f === 1 ? -14 : -25;
+    coroa(c, -16, cy - 3, 1);
+    if (tonto) for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; R(c, -12 + Math.round(Math.cos(a) * 10), -34 + Math.round(Math.sin(a) * 3), 3, 3, '#ffe040'); }
+  }
+  c.restore();
+  return true;
+}
+
 // Chefões (en.w/h grandes)
 export function desenhaChefe(c, en, t) {
+  if (artePronta() && chefeArte(c, en, t)) return;
+  if (!en._semContorno && comContorno(c, en, desenhaChefe, t)) return;
   const x = Math.round(en.x + en.w / 2), y = Math.round(en.y + en.h), d = en.dir || 1;
   c.save(); c.translate(x, y); c.scale(d, 1);
   if (en.pisca > 0 && Math.floor(t * 30) % 2) { c.globalAlpha = 0.4; }
@@ -246,7 +417,23 @@ export function desenhaProjetilChefe(c, p, t) {
 }
 
 // ---------------- itens ----------------
+
+// osso em pixel art (contorno + 3 tons, como o pacote)
+const OSSO_MAPA = ['.OO........OO.', 'OLLO......OLMO', 'OLMLOOOOOOLMMO', '.OMLLLLLLLLMO.', '.OMMMMMMMMMDO.', 'OLMDOOOOOODMDO', 'OMDO......ODDO', '.OO........OO.'];
+const OSSO_COR = { O: '#4a3426', L: '#ffffff', M: '#efe0bf', D: '#bfa077' };
+const OSSO_OURO = { O: '#6a3e08', L: '#fff7b8', M: '#ffcc30', D: '#c4820e' };
+function ossoPixel(c, x, y, t, dourado) {
+  const b = Math.round(Math.sin(t * 4 + x * 0.1) * 1.5);
+  const P = dourado ? OSSO_OURO : OSSO_COR, x0 = Math.round(x) + 1, y0 = Math.round(y) + 4 + b;
+  for (let j = 0; j < 8; j++) { const r = OSSO_MAPA[j]; for (let i = 0; i < 14; i++) { const k = r[i]; if (k !== '.') R(c, x0 + i, y0 + j, 1, 1, P[k]); } }
+  if (dourado) { // brilho correndo pelo osso
+    const k = Math.floor((t * 10) % 16);
+    if (k < 10) { R(c, x0 + 2 + k, y0 + 3, 1, 1, '#ffffff'); R(c, x0 + 3 + k, y0 + 3, 1, 1, '#fff7b8'); }
+    if (Math.floor(t * 3) % 3 === 0) { R(c, x0 + 12, y0 - 2, 1, 3, '#fff'); R(c, x0 + 11, y0 - 1, 3, 1, '#fff'); }
+  }
+}
 export function desenhaOsso(c, x, y, t, dourado = false) {
+  if (artePronta()) { ossoPixel(c, x, y, t, dourado); return; }
   const b = Math.round(Math.sin(t * 4 + x * 0.1) * 1.5);
   const cor = dourado ? '#ffd23a' : '#fff6e0', esc = dourado ? '#c08a10' : '#c8b89a';
   y += b;
@@ -293,6 +480,7 @@ export function desenhaHidrante(c, x, y, ativo, t) {
   if (ativo) { const k = Math.floor(t * 8) % 3; R(c, x + 7, y - 3 - k, 2, 2, '#9ad8ff'); R(c, x + 3 - k, y - 1, 2, 2, '#9ad8ff'); R(c, x + 11 + k, y - 1, 2, 2, '#9ad8ff'); }
 }
 export function desenhaCasinha(c, x, y, t) {
+  if (CEN.casaArte(c, x, y, t)) return;
   // ocupa 2x2 tiles acima do ponto (x,y = canto superior do tile G)
   const bx = x - 8, by = y - 16;
   R(c, bx + 2, by + 12, 28, 20, '#e8483a'); R(c, bx + 4, by + 14, 24, 16, '#f0604a');
@@ -310,6 +498,7 @@ export function desenhaMola(c, x, y, comprime) {
 
 // ---------------- tiles ----------------
 export function desenhaTile(c, ch, x, y, tx, ty, tema, vizinho, t, extra) {
+  if (CEN.tileArte(c, ch, x, y, tx, ty, tema, vizinho, t, extra)) return;
   const p = pal(tema), h = hash(tx, ty);
   switch (ch) {
     case '#': {
@@ -394,6 +583,7 @@ export function desenhaTile(c, ch, x, y, tx, ty, tema, vizinho, t, extra) {
 }
 
 export function desenhaPlataforma(c, pl, tema, t) {
+  if (CEN.plataformaArte(c, pl, tema, t)) return;
   const x = Math.round(pl.x), y = Math.round(pl.y);
   if (pl.tipo === 'F') {
     const tremor = pl.timer > 0 ? Math.round(Math.sin(t * 80)) : 0;
@@ -532,6 +722,7 @@ function engrenagem(c, cx, cy, R1, R2, n, a) {
 export function desenhaFundo(c, tema, camX, camY, t) {
   const p = pal(tema);
   const ck = ceuCache(tema);
+  if (CEN.fundoArte(c, tema, camX, camY, t, () => { if (ck) c.drawImage(ck, 0, 0, W, H); else gradiente(c, p.ceuA, p.ceuB); camadaLonge(c, tema, camX, camY, t); })) return;
   if (ck) c.drawImage(ck, 0, 0, W, H); else gradiente(c, p.ceuA, p.ceuB);
   camadaLonge(c, tema, camX, camY, t);
   const py = k => Math.round(-camY * k * 0.3);
