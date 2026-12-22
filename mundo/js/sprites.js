@@ -1,7 +1,7 @@
 // sprites.js — tudo desenhado com fillRect. Paletas fortes por tema.
 import { W, H, TILE } from './motor.js';
 import * as CEN from './cenario.js';
-import { IMG, artePronta, recolorida, tingida, solida, quadro, PALETA_CAO } from './arte.js';
+import { IMG, artePronta, recolorida, tingida, solida, quadro, PALETA_CAO, caoSprite } from './arte.js';
 
 const R = (c, x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(x, y, w, h); };
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -40,7 +40,7 @@ function quadroCao(e, t, rapido) {
 }
 function desenhaCaoArte(c, x, y, st) {
   const cao = st.cao || {}, id = cao.id || 'caramelo';
-  const img = st.silhueta ? solida('foxy', '#000000') : recolorida('foxy', PALETA_CAO[id] || PALETA_CAO.caramelo);
+  const img = st.silhueta ? solida('foxy', '#000000') : caoSprite(id);
   if (!img) return false;
   const dir = (st.dir || 1) < 0 ? -1 : 1;
   c.save(); c.imageSmoothingEnabled = false;
@@ -59,7 +59,7 @@ function desenhaCaoArte(c, x, y, st) {
     // coleira (1 px) na base do pescoço + plaquinha; forma 2 = bolinha de tênis no peito
     const parado = st.estado === 'parado' || st.estado === 'correr' || st.estado === 'latir' || st.estado === 'nadar';
     if (parado) {
-      const nx = dir > 0 ? 0 : -6, ny = -12 + oy + (st.estado === 'correr' && fx % 3 === 1 ? -1 : 0);
+      const nx = dir > 0 ? 0 : -6, ny = -9 + oy + (st.estado === 'correr' && fx % 3 === 1 ? -1 : 0);
       const cor = COLEIRA[st.forma || 0] || COLEIRA[0];
       R(c, nx + (dir > 0 ? 1 : 1), ny, 5, 1, cor);
       R(c, nx + (dir > 0 ? 4 : 1), ny + 1, 1, 1, '#ffd23a');

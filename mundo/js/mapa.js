@@ -383,24 +383,33 @@ function prop(chave, x, y, tema, s = ESC_P, flip = false) {
   });
 }
 // cabe um enfeite w×h (base em x,y)?
-const cabeP = (x, y, w, h, tema) => ok(x, y, Math.max(6, w * 0.3), w * 0.8, tema, h * 0.5) && livre(x, y - h * 0.5, Math.max(6, w * 0.3));
+let OCUP = [];
+function cabeP(x, y, w, h, tema) {
+  if (!cabe(x, y, w * 0.8, tema, h * 0.3)) return false;
+  if (tema === 'cidade' && y > RUA - 4 && y - h * 0.6 < RUA + 12) return false;
+  for (const fx of [-0.42, 0, 0.42]) for (const fy of [0, 0.35, 0.7, 0.95]) if (!livre(x + fx * w, y - fy * h, 5)) return false;
+  for (const [ox, oy, ow, oh] of OCUP) if (Math.abs(ox - x) < (w + ow) * 0.36 && Math.abs(oy - y) < Math.max(8, (h + oh) * 0.22)) return false;
+  OCUP.push([x, y, w, h]);
+  return true;
+}
 function posiciona(arte) {
   DECOR = { cristais: [], janelas: [], postes: [], fumaca: [], engrenagens: [], luzes: [], esteiras: [], borboletas: [], casas: [] };
   ESTATICO_L = [];
+  OCUP = [];
   if (arte) posicionaArte();
   else posicionaPixel();
   posicionaComum(arte);
   ESTATICO_L.sort((a, b) => a[0] - b[0]);
 }
 function posicionaArte() {
-  const tam = k => { const im = IMG[k]; return im ? [im.width * ESC_P, im.height * ESC_P] : [20, 20]; };
-  const espalha = (n, sem, x0, x1, y0, y1, tema, escolhe) => {
+  const espalha = (n, sem, x0, x1, y0, y1, tema, escolhe, esc = ESC_P) => {
+    const tam = k => { const im = IMG[k]; return im ? [im.width * esc, im.height * esc] : [20, 20]; };
     for (let i = 0; i < n; i++) {
       const x = Math.round(x0 + hash(i, sem) * (x1 - x0)), y = Math.round(y0 + hash(i, sem + 1) * (y1 - y0));
       const ch = escolhe(hash(i, sem + 2)); if (!ch) continue;
       const [w, h] = tam(ch);
       if (!cabeP(x, y, w, h, tema)) continue;
-      prop(ch, x, y, tema, ESC_P, hash(i, sem + 3) < 0.5);
+      prop(ch, x, y, tema, esc, hash(i, sem + 3) < 0.5);
       if (tema === 'cidade' && ch !== 'bush') DECOR.casas.push([x, Math.round(y - h * 0.42), w]);
     }
   };
@@ -413,16 +422,17 @@ function posicionaArte() {
   for (let i = 0; i < 6; i++) DECOR.borboletas.push([30 + i * 44, 220 + hash(i, 5) * 120, hash(i, 6) * 10]);
   // praia: coqueiros, cabana de palha, pedras
   for (const [x, y, k] of [[300, 220, 1], [330, 356, -1], [420, 346, 1], [512, 272, -1], [276, 320, 1], [458, 236, -1], [350, 228, 1], [500, 324, -1], [392, 200, 1]])
-    if (cabeP(x, y, 30, 60, 'praia')) prop('palm', x, y, 'praia', 0.36, k < 0);
+    if (cabeP(x, y, 18, 40, 'praia')) prop('palm', x, y, 'praia', 0.36, k < 0);
   const cabana = [[440, 300], [330, 316], [470, 250]].find(([x, y]) => cabeP(x, y, 52, 40, 'praia'));
   if (cabana) prop('strawHouse', cabana[0], cabana[1], 'praia', 0.4);
-  espalha(10, 31, 270, 520, 190, 370, 'praia', h => h < 0.5 ? 'rock' : 'bush');
+  espalha(30, 33, 270, 520, 190, 370, 'praia', h => h < 0.7 ? 'palm' : null, 0.34);
+  espalha(12, 31, 270, 520, 190, 370, 'praia', h => h < 0.5 ? 'rock' : 'bush');
   // caverna: rochedos, cogumelos
   espalha(22, 41, 395, 715, 36, 222, 'caverna', h => h < 0.4 ? 'rock1' : h < 0.75 ? 'rock2' : 'shrooms');
   // cidade (à noite): casas com janelas acesas
-  espalha(24, 51, 660, 930, 150, 318, 'cidade', h => h < 0.35 ? 'house' : h < 0.7 ? 'woodenHouse' : h < 0.85 ? 'plantHouse' : 'bush');
+  espalha(90, 51, 660, 930, 150, 330, 'cidade', h => h < 0.3 ? 'house' : h < 0.55 ? 'woodenHouse' : h < 0.7 ? 'plantHouse' : h < 0.85 ? 'pine' : 'bush', 0.4);
   // fábrica: caixotes e blocos do pacote (1:1, mesma densidade dos tiles)
-  espalha(30, 61, 850, 1150, 30, 240, 'fabrica', h => h < 0.4 ? 'crate' : h < 0.6 ? 'bigCrate' : h < 0.75 ? 'blockBig' : h < 0.85 ? 'faceBlock' : null);
+  espalha(40, 61, 850, 1150, 30, 240, 'fabrica', h => h < 0.45 ? 'crate' : h < 0.65 ? 'bigCrate' : h < 0.8 ? 'blockBig' : h < 0.86 ? 'faceBlock' : 'skulls', 1);
 }
 function posicionaPixel() {
   // quintal
@@ -1070,7 +1080,7 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
     for (const nv of vis) { c.beginPath(); for (const [ox, oy, r] of nv.bolhas) { c.moveTo(nv.x + ox + 10 + r, nv.y + oy + 34); c.arc(nv.x + ox + 10, nv.y + oy + 34, r, 0, TAU); } c.fill(); }
     for (const nv of vis) {
       const g = c.createLinearGradient(0, nv.y - 10, 0, nv.y + 8);
-      g.addColorStop(0, 'rgba(255,255,255,0.92)'); g.addColorStop(1, 'rgba(214,232,250,0.85)');
+      g.addColorStop(0, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(214,232,250,0.7)');
       c.fillStyle = g; c.beginPath();
       for (const [ox, oy, r] of nv.bolhas) { c.moveTo(nv.x + ox + r, nv.y + oy); c.arc(nv.x + ox, nv.y + oy, r, 0, TAU); }
       c.fill();

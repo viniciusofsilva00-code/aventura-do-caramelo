@@ -120,15 +120,18 @@ export const TOM = {
   fabrica: { dh: 190, ds: 0.25, dl: -0.04 },
 };
 
-// Paletas dos cães (sobre a raposa). Ajuste fino à vontade.
+// Paletas dos cães: mapeamento por COR EXATA da foxy.png (6 cores) →
+// [0 contorno, 1 sombra da barriga, 2 pelo, 3 luz do pelo, 4 barriga/focinho, 5 olho/bochecha]
+// + sombra (cor do rabo escurecida), orelha ('caida'|'pe'), extras por raça.
+export const FOXY_PAL = ['#322c43', '#a36f4e', '#b5422d', '#e87838', '#f0b989', '#ffffff'];
 export const PALETA_CAO = {
-  caramelo: { h: 28, s: 1.0, lm: 1.05, h2: 40, s2: 0.6, lm2: 1.0 },
-  pacoca: { h: 20, s: 0.75, lm: 0.7, h2: 30, s2: 0.6, lm2: 0.95 },
-  pipoca: { h: 38, s: 0.55, lm: 1.25, h2: 40, s2: 0.3, lm2: 1.0 },
-  floquinho: { h: 40, s: 0.08, lm: 1.75, h2: 40, s2: 0.05, lm2: 1.05 },
-  trovao: { h: 25, s: 0.5, lm: 0.45, h2: 30, s2: 0.8, lm2: 0.8 },
-  nevasca: { h: 210, s: 0.12, lm: 1.15, h2: 210, s2: 0.1, lm2: 1.05 },
-  parafuso: { h: 205, s: 0.35, lm: 1.05, h2: 190, s2: 0.6, lm2: 1.0 },
+  caramelo: { cores: ['#3a2216', '#d6a46a', '#cf7f2a', '#f0a848', '#fbe2b0', '#ffffff'], rabo: ['#b0661f', '#7e4416'], orelha: 'caida', orelhaCor: '#a85e22' },
+  pacoca: { cores: ['#24120a', '#a8683c', '#74391a', '#9a5328', '#c98a58', '#ffe8d0'], rabo: ['#5e2c12', '#3e1a0a'], orelha: 'caida', orelhaCor: '#4e2410' },
+  pipoca: { cores: ['#33241c', '#c8a874', '#d6b882', '#ecd4a2', '#f6e8c6', '#ffffff'], rabo: ['#bc9c66', '#8e7048'], orelha: 'pe', mascara: ['#3a2a22', '#5e4636'] },
+  floquinho: { cores: ['#4e3e64', '#cabde0', '#e6def2', '#ffffff', '#faf6ff', '#e6def2'], rabo: ['#d4c8e6', '#b0a2ca'], orelha: 'pe' },
+  trovao: { cores: ['#120c0a', '#a8682e', '#2a221e', '#4a3c34', '#d8963e', '#ffffff'], rabo: ['#3a302a', '#1a1412'], orelha: 'pe' },
+  nevasca: { cores: ['#242a3a', '#c2cee0', '#72829a', '#98a8c0', '#f6f9ff', '#8adcff'], rabo: ['#5e6c84', '#465266'], orelha: 'pe' },
+  parafuso: { cores: ['#1a2230', '#5e6e86', '#8494ac', '#c4d0e0', '#a8b6c8', '#40e8ff'], rabo: ['#6a7a92', '#4a586e'], orelha: 'pe', antena: ['#1a2230', '#40e8ff'] },
 };
 
 // Versão de cor sólida (silhueta) de uma folha: todos os pixels opacos viram `cor`.
@@ -141,8 +144,72 @@ export function solida(chave, cor = '#000') {
   }
   return cache.get(k);
 }
-// Paleta de cão + retoques de "cachorro": ponta do rabo sem branco (o branco fica só no focinho/peito).
+// Cão pronto: troca exata de cores + retoques de "cachorro" quadro a quadro (folha 33×32), em cache por cão.
+// - rabo: pixels creme/sombra à esquerda do primeiro pixel de pelo da linha → cor do corpo (sem ponta branca)
+// - orelha caída: apaga as 2 linhas de cima das orelhas, fecha o topo com contorno e pendura 2×3 px para os lados
+// - máscara (pug): focinho e orelhas escuros · antena (robô): 1×2 px + ponta ciano sobre a cabeça
+const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 export function caoSprite(id) {
-  const p = PALETA_CAO[id] || PALETA_CAO.caramelo;
-  return recolorida('foxy', p);
+  const img = IMG.foxy; if (!img) return null;
+  const p = PALETA_CAO[id] || PALETA_CAO.caramelo, k = 'cao|' + id;
+  if (cache.has(k)) return cache.get(k);
+  const W = img.width, H = img.height, FW = 33, FH = 32;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, W, H), a = d.data;
+  const src = FOXY_PAL.map(c => hex(c).join(','));
+  // índice (0..5) de cada pixel, -1 = transparente
+  const idx = new Int8Array(W * H).fill(-1);
+  for (let i = 0; i < W * H; i++) if (a[i * 4 + 3] > 0) idx[i] = src.indexOf(a[i * 4] + ',' + a[i * 4 + 1] + ',' + a[i * 4 + 2]);
+  const out = new Array(W * H).fill(null); // cor final (hex) ou null = manter índice
+  const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? -1 : idx[y * W + x];
+  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) { out[y * W + x] = c; if (c === '') idx[y * W + x] = -1; else if (idx[y * W + x] < 0) idx[y * W + x] = 9; } };
+  for (let fy = 0; fy * FH < H; fy++) for (let fx = 0; fx * FW < W; fx++) {
+    const x0 = fx * FW, y0 = fy * FH;
+    let T = -1, minX = 99, maxX = -1;
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (at(x0 + x, y0 + y) >= 0) { if (T < 0) T = y; minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+    if (T < 0) continue;
+    // rabo
+    for (let y = 0; y < FH; y++) {
+      let x2 = -1; for (let x = 0; x < FW; x++) if (at(x0 + x, y0 + y) === 2) { x2 = x; break; }
+      if (x2 < 0) continue;
+      for (let x = 0; x < x2; x++) { const v = at(x0 + x, y0 + y); if (v === 4 || v === 5) put(x0 + x, y0 + y, p.rabo[0]); else if (v === 1) put(x0 + x, y0 + y, p.rabo[1]); }
+    }
+    // orelhas: segmentos opacos na linha T+2 que tocam a linha T (pontas)
+    const ear = [];
+    for (let x = 0; x < FW; x++) if (at(x0 + x, y0 + T) >= 0 || at(x0 + x, y0 + T + 1) >= 0) ear.push(x);
+    const grupos = [];
+    for (const x of ear) { const gg = grupos[grupos.length - 1]; if (gg && x - gg[1] <= 1) gg[1] = x; else grupos.push([x, x]); }
+    if (p.mascara) {
+      for (const [ga, gb] of grupos) for (let y = T; y < T + 4; y++) for (let x = ga; x <= gb; x++) { const v = at(x0 + x, y0 + y); if (v === 2 || v === 3 || v === 1) put(x0 + x, y0 + y, v === 3 ? p.mascara[1] : p.mascara[0]); }
+      for (let y = T; y < Math.min(FH, T + 13); y++) for (let x = maxX - 6; x <= maxX; x++) { const v = at(x0 + x, y0 + y); if (v === 4 || v === 1) put(x0 + x, y0 + y, v === 4 ? p.mascara[1] : p.mascara[0]); if (v === 5) put(x0 + x, y0 + y, p.mascara[1]); }
+    }
+    if (p.orelha === 'caida' && grupos.length) {
+      for (let y = T; y < T + 2; y++) for (let x = 0; x < FW; x++) if (at(x0 + x, y0 + y) >= 0) put(x0 + x, y0 + y, '');
+      for (const [ga, gb] of grupos) for (let x = ga; x <= gb; x++) if (at(x0 + x, y0 + T + 2) >= 0) put(x0 + x, y0 + T + 2, p.cores[0]);
+      // pendura: orelha de trás para a esquerda, da frente para a direita
+      grupos.slice(0, 2).forEach(([ga, gb], i) => {
+        const ex = i === 0 ? ga - 1 : gb, ey = T + 3;
+        for (let y = 0; y < 3; y++) for (let x = 0; x < 2; x++) put(x0 + ex + x, y0 + ey + y, p.orelhaCor);
+        put(x0 + ex + (i === 0 ? -1 : 2), y0 + ey, p.cores[0]); put(x0 + ex + (i === 0 ? -1 : 2), y0 + ey + 1, p.cores[0]);
+        put(x0 + ex, y0 + ey + 3, p.cores[0]); put(x0 + ex + 1, y0 + ey + 3, p.cores[0]);
+      });
+    }
+    if (p.antena && grupos.length) {
+      const gs = grupos[grupos.length - 1], ax = Math.max(0, gs[0] - 4);
+      let ty = T; for (let y = 0; y < FH; y++) if (at(x0 + ax, y0 + y) >= 0) { ty = y; break; }
+      put(x0 + ax, y0 + ty - 1, p.antena[0]); put(x0 + ax, y0 + ty - 2, p.antena[0]); put(x0 + ax, y0 + ty - 3, p.antena[1]);
+    }
+  }
+  const cor = p.cores.map(hex), memo = {};
+  for (let i = 0; i < W * H; i++) {
+    const o = out[i];
+    if (o === '') { a[i * 4 + 3] = 0; continue; }
+    let v = null;
+    if (o) v = memo[o] || (memo[o] = hex(o)); else if (idx[i] >= 0 && idx[i] < 6) v = cor[idx[i]];
+    if (v) { a[i * 4] = v[0]; a[i * 4 + 1] = v[1]; a[i * 4 + 2] = v[2]; a[i * 4 + 3] = 255; }
+  }
+  g.putImageData(d, 0, 0);
+  cache.set(k, cv);
+  return cv;
 }
