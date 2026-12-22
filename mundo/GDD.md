@@ -1,6 +1,7 @@
 # Caramelo e a Ordem da Lanterna — Documento de Design (GDD) v1
 
-> Para aprovar. Nada disto foi implementado ainda. É o jogo 3 reimaginado: fantasia medieval mágica, com personagens humanoides (cães em duas patas), um grupo com troca na hora e metroidvania com cutscenes e mapa. Campanha principal de 2 h ou mais.
+> Para aprovar. Nada disto foi implementado ainda. **A fonte da verdade da história é o Lendário em [lore/](lore/README.md)**: mundo, magia, povos, eras, personagens e o recorte. Este GDD cuida da jogabilidade.
+> É o jogo 3 reimaginado: fantasia medieval mágica, com personagens humanoides (cães em duas patas), um grupo com troca na hora e metroidvania com cutscenes e mapa. Campanha principal de 2 h ou mais.
 
 ## 1. Visão em uma frase
 Um vira-lata sem nome atravessa um reino mágico, forma uma família de heróis improváveis e descobre que a luz que procura sempre esteve em quem caminha ao lado dele.
@@ -13,34 +14,30 @@ Um vira-lata sem nome atravessa um reino mágico, forma uma família de heróis 
 
 Inspirações de clima: escola de magia, castelos, florestas encantadas, Harry Potter (sem copiar nada). Na jogabilidade: Hollow Knight (mundo), Trine (grupo), Ori (emoção) e Mario World (mapa claro).
 
-## 2. O mundo: Reino de Lumen
-Um reino medieval de bichos falantes. Cada noite, a **Grande Lanterna**, no alto da Torre de Lumen, acende e guia todos os perdidos de volta para casa. Os cães são a raça mais leal do reino, e a **Ordem da Lanterna**, uma antiga irmandade de guardiões, os protegia.
+## 2. Mundo, personagens e vilão
+Ver o Lendário:
+- **Mundo:** sem humanos, as Terras de Lume (lore/01 a 06).
+- **Personagens e vilão:** lore/07. O grupo é Caramelo, Paçoca, Floquinho, Trovão, Pipoca e Nevasca. O vilão é Vesper Dunmoor, o lince Arquimago Desbotado.
+- **Atos e capítulos:** lore/08.
 
-**O incidente:** a Lanterna se apagou. Sem ela, uma névoa cinza, a **Bruma**, cobre o reino. Quem respira a Bruma esquece quem ama. As famílias se separam e as vilas se calam.
+## 3. Grupo e troca na hora
+- O botão TROCAR (Q/E ou LB/RB) alterna entre os membros já reunidos. Os outros seguem como "fantasmas de luz". A vida é do grupo e cada um tem a sua barra de lume.
+- **Ordem de entrada:** Caramelo e Paçoca (prólogo), Floquinho (cap. 2), Trovão (cap. 4), Pipoca (cap. 5), Nevasca (cap. 6; antes disso é rival e mini-chefe).
+- **Medidor de Laço** entre pares: sobe com fogueiras e ações juntas e libera golpes em dupla (Lei 1 do Lume).
 
-## 3. Personagens jogáveis (grupo)
-Todos são cães humanoides em pixel art detalhado (~48 px), com roupas medievais. Cada um tem uma habilidade de travessia, que abre o mapa, e uma de combate.
+| Personagem | Travessia | Combate |
+|---|---|---|
+| Caramelo | Planar com a capa → Lume de Encruzilhada (golpes de laço) | Espada de madeira → Lâmina de Lumen |
+| Paçoca | Cavar e frestas → Broca | Pá giratória |
+| Floquinho | Pulo triplo (nuvens) → Runas à distância | Faíscas |
+| Trovão | Escudo-plataforma, empurrar, brado quebra-parede | Golpe de escudo |
+| Pipoca | Rolar e quicar em fungos | Poções; cura o grupo e limpa a Bruma |
+| Nevasca | Arrancada de gelo (congela água) | Flechas de gelo |
 
-| Personagem | Quem é | Visual | Travessia | Combate | Arco |
-|---|---|---|---|---|---|
-| **Caramelo** (vira-lata) | Órfão da rua do mercado, sem nome; as crianças o chamam assim. Corajoso e brincalhão, com medo de ser deixado. | Capa marrom remendada, cachecol vermelho, orelhas caídas | **Planar** com a capa; mais tarde, **passo da lanterna** (atravessa a Bruma) | Espada de madeira, depois a Lâmina de Lumen | Aprender que pode ter um lar e merecer amor |
-| **Floquinho** (poodle) | Aprendiz de maga expulsa da Academia de Altocéu por "magia exibida demais". Vaidosa, brilhante e insegura. | Vestido de maga lilás, chapéu pontudo, pompons | **Pulo triplo** com nuvens de lã mágica | Raios de faísca, curtos | Parar de buscar aprovação e confiar em si |
-| **Paçoca** (salsicha) | Ladrãozinho medroso e piadista da Guilda dos Túneis | Gorro e jaqueta de couro, lanterna de mineiro | **Cavar** e passar por frestas | Pá giratória | Trocar a fuga pela coragem de ficar |
-| **Trovão** (pastor) | Ex-capitão da Guarda Real, caído em desgraça, desconfiado | Armadura amassada, escudo grande | **Escudo** (bloqueia projéteis, empurra blocos, vira plataforma); **brado** que quebra paredes | Golpe de escudo e brado atordoante | Perdoar a si mesmo pela noite em que a Lanterna caiu |
-| **Pipoca** (pug) | Curandeira e cozinheira da Taverna do Javali, mandona, sábia, mãezona | Avental, colher-de-pau-cajado, bolsas de ervas | **Rolar** como bola (atravessa túneis, quica em fungos) | Poções em arco; **cura o grupo** | Deixar os outros cuidarem dela |
-| **Nevasca** (husky) | Exploradora silenciosa das Montanhas Geladas, que esconde um passado com o vilão | Manto de pele, arco, máscara branca | **Arrancada de gelo** (congela a água, desliza) | Flechas de gelo | Revelar a verdade e escolher a família nova |
-| **Bigode** (gato, NPC) | Gato mercador e cínico, ajudante opcional | — | — | — | Alívio cômico, loja e dicas |
-
-**Troca na hora:** o botão TROCAR (Q/E ou LB/RB) alterna entre os membros já reunidos. Os outros seguem como "fantasmas de luz" atrás do personagem ativo. A vida é compartilhada pelo grupo e cada um tem a sua barra de magia.
-
-## 4. O vilão: o Arquimago Sombrio **Vesper Dunmoor**
-- **Quem era:** o maior mago da Academia de Altocéu, um gato-lince que chegou ao reino como órfão. Nunca foi aceito: diziam que gatos não eram leais. Mesmo sendo o mais brilhante, foi recusado pela Ordem da Lanterna, que só aceitava cães.
-- **A ferida:** viu a irmã caçula, **Lira**, se perder numa noite de tempestade. A Lanterna não guiou Lira até ele, porque ela não "pertencia" a nenhuma casa registrada pela Ordem. Ela nunca foi encontrada.
-- **A lógica:** "A Lanterna só ilumina quem já tem um lar. É uma luz para os escolhidos." Então ele **apagou a Lanterna** e criou a Bruma. Se ninguém lembra quem ama, ninguém mais é escolhido nem abandonado: todos ficam iguais na escuridão.
-- **Por que é mau de verdade:** ele sabe que a Bruma faz famílias inteiras sofrerem e aceita o preço. Transforma bichos em servos cinzentos e manipula os amigos do Caramelo usando as feridas de cada um.
-- **Profundidade (estilo DreamWorks):** elegante, irônico, quase sempre calmo. Tem razão sobre a injustiça da Ordem, mas a solução dele é monstruosa.
-- **Reviravolta:** a Nevasca era aprendiz dele. E a Lira está viva: perdeu a memória na Bruma e vive com outro nome como a **Vó Cida da floresta**, que cuida do Caramelo no começo.
-- **Final:** o Caramelo reacende a Lanterna com a "luz da família" e, pela primeira vez, ela ilumina os que ninguém escolheu. Vesper vê a Lanterna iluminar a irmã. Não há perdão fácil: ele aceita o exílio para reparar o que fez, e a Ordem muda as regras e passa a aceitar todos.
+## 4. Inimigos
+- **Cinzentos:** bichos tomados pela Bruma (vítimas, não monstros). Ao vencer um, ele recupera a cor por um instante e foge.
+- **Chefes por capítulo:** Cervo de Musgo, Grimório Devorador, Toco (na Broca Gigante), Grão-Mestre Bastião, Rainha-Sapo da Bruma, Uivo Sem Nome, Grael (mini) e Vesper (3 fases).
+- **Nevasca:** rival recorrente nos caps. 1, 3 e 6.
 
 ## 5. Estrutura: metroidvania + cutscenes + mapa
 - **Um reino conectado**, com 6 regiões e salas de tela-e-meia a 3 telas cada, ligadas por portas. São de 120 a 150 salas no total.
@@ -52,9 +49,9 @@ Todos são cães humanoides em pixel art detalhado (~48 px), com roupas medievai
 ### Regiões e ordem das habilidades
 | # | Região | Tema | Personagem que entra | Habilidade que abre |
 |---|---|---|---|---|
-| 1 | Bosque de Musgo + Vila Quebra-Pote | Floresta encantada, vila | Caramelo | Planar com a capa |
+| 1 | Vila Quebra-Pote + Bosque de Musgo | Vila de mercado, floresta encantada | Caramelo + Paçoca | Planar com a capa; cavar |
 | 2 | Academia de Altocéu | Castelo-escola de magia, bibliotecas voadoras | Floquinho | Pulo triplo |
-| 3 | Minas de Cristal da Guilda | Túneis, cristais de memória | Paçoca | Cavar e frestas |
+| 3 | Minas de Cristal da Guilda | Túneis, cristais de memória | (arco da Paçoca) | Broca |
 | 4 | Cidadela da Guarda | Muralhas, tempestade | Trovão | Escudo e brado |
 | 5 | Pântano dos Fungos e Taverna | Pântano bioluminescente | Pipoca | Rolar e cura |
 | 6 | Picos Gelados | Neve, ruínas da Ordem | Nevasca | Arrancada de gelo |
@@ -101,7 +98,8 @@ A versão atual (Mundo Afora) fica salva no histórico do Git e continua jogáve
 
 ## 9. Decisões para você aprovar
 - [ ] Nome do jogo: **"Caramelo e a Ordem da Lanterna"**?
-- [ ] O vilão **Vesper Dunmoor** e a reviravolta da Lira/Vó Cida.
+- [ ] O Lendário (lore/) como base: mundo sem humanos, magia do Lume, povos, eras.
+- [ ] O vilão **Vesper Dunmoor** e a reviravolta da Lira/Vó Cida (lince).
 - [ ] Os 6 personagens e as habilidades da tabela.
 - [ ] As 7 regiões nesta ordem.
 - [ ] Começar pela etapa 1 (fundação) e parar na etapa 4 para você jogar e opinar.
