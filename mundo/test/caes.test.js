@@ -249,3 +249,13 @@ test('Parafuso: pesado, afunda na água e anda no fundo (não nada)', () => {
   assert.ok(j.x > x0 + 10);
   assert.equal(modsDe('parafuso').imuneEspinho, true);
 });
+
+test('Nevasca: a arrancada também sai de dentro da água (não afunda no lago)', () => {
+  const linhas = [...Array.from({ length: 8 }, () => '.'.repeat(30)), ...Array.from({ length: 4 }, () => 'w'.repeat(30)), '#'.repeat(30)];
+  const m = mundoDeMapa(linhas.map(l => l.split('')));
+  const j = comCao('nevasca', 80, 8 * 16 + 4);
+  passo(j, m, {}, 3);
+  assert.equal(j.naAgua, true);
+  const ev = passo(j, m, { acao: true, dir: true });
+  assert.equal(ev.arranque, true);
+});

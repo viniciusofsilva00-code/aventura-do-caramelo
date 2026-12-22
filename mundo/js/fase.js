@@ -450,7 +450,8 @@ export function criaCenaFase({ aoFim } = {}) {
     if (F.tempo <= 0) { F.tempo = 0; morre(); return; }
 
     // ação: latido / bolinha
-    if (Input.acaoP && F.latidoCd <= 0) {
+    // a Nevasca usa AÇÃO para a arrancada (que já derruba inimigos): não late junto
+    if (Input.acaoP && F.latidoCd <= 0 && j.mods?.poder !== 'arranque') {
       const bolas = F.projeteis.filter(p => p.tipo === 'bolinha').length;
       if (estado.forma === 2 && bolas < 2) {
         F.projeteis.push(criaBolinha(j.x + (j.dir > 0 ? j.w : -6), j.y + 2, j.dir));
@@ -560,7 +561,7 @@ export function criaCenaFase({ aoFim } = {}) {
       if (!atualizaInimigo(cf, en, dt)) { en.remover = true; continue; }
       if (!en.vivo || F.invuln > 1.3) continue;
       if (!sobrepoe(j, en)) continue;
-      if (j.bola) { // Pipoca-bola: atropela
+      if (j.bola || j.dashT > 0) { // Pipoca-bola atropela; arrancada da Nevasca também
         derruba(en, Math.sign(j.vx) || j.dir); F.combo++; pontos(en.pontos * Math.min(F.combo, 4), en.x, en.y - 6);
         som('stomp'); shake(1.5); F.hitstop = Math.max(F.hitstop, 0.03);
         particulas(en.x + en.w / 2, en.y + en.h / 2, 10, '#ffe060', { vel: 120, vida: 0.35, g: 0 });

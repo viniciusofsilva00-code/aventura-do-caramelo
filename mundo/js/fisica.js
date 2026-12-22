@@ -215,7 +215,7 @@ export function atualizaJogador(j, inp, mundo, dt) {
 
   // Nevasca: arrancada horizontal com recarga
   if (j.dashRec > 0) j.dashRec -= dt;
-  if (poder === 'arranque' && acaoP && j.dashRec <= 0 && !j.naAgua) {
+  if (poder === 'arranque' && acaoP && j.dashRec <= 0) {
     j.dashDir = eixo || j.dir; j.dir = j.dashDir;
     j.dashT = md.dashT || K.dashT; j.dashRec = md.dashRec || K.dashRec; ev.arranque = true;
   }
