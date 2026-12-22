@@ -441,7 +441,7 @@ function ceuCache(tema) {
     c.save(); c.globalAlpha = 0.10; c.fillStyle = '#fffbe0';
     for (let i = 0; i < 9; i++) { const a = 1.7 + i * 0.22; c.beginPath(); c.moveTo(320, 36); c.lineTo(320 + Math.cos(a) * 400, 36 + Math.sin(a) * 400); c.lineTo(320 + Math.cos(a + 0.08) * 400, 36 + Math.sin(a + 0.08) * 400); c.fill(); }
     c.restore();
-    R(c, 312, 28, 16, 16, '#fffbe0'); R(c, 310, 30, 20, 12, '#fffbe0'); R(c, 314, 26, 12, 20, '#fffbe0'); R(c, 314, 30, 6, 4, '#ffffff');
+    c.fillStyle = '#fffbe0'; c.beginPath(); c.arc(320, 36, 10, 0, 7); c.fill();
   } else if (tema === 'praia') {
     brilho(240, 112, 140, 'rgba(255,200,120,0.6)');
     for (let i = 0; i < 5; i++) { c.fillStyle = `rgba(255,${120 + i * 20},${150 - i * 10},0.25)`; c.fillRect(0, 30 + i * 14, W, 2); }
@@ -451,8 +451,7 @@ function ceuCache(tema) {
     for (let i = 0; i < 90; i++) { const x = hash(i, 7) * W, y = hash(i, 8) * H; c.fillStyle = hash(i, 9) > 0.5 ? 'rgba(160,120,255,0.5)' : 'rgba(80,220,255,0.4)'; c.fillRect(x | 0, y | 0, 1, 1); }
   } else if (tema === 'cidade') {
     brilho(300, 34, 60, 'rgba(200,210,255,0.35)');
-    R(c, 292, 26, 16, 16, '#f4f0d8'); R(c, 290, 28, 20, 12, '#f4f0d8'); R(c, 294, 24, 12, 20, '#f4f0d8');
-    R(c, 296, 30, 3, 3, '#d8d0b0'); R(c, 302, 36, 4, 3, '#d8d0b0'); R(c, 300, 28, 2, 2, '#fff');
+    c.fillStyle = '#f4f0d8'; c.beginPath(); c.arc(300, 34, 10, 0, 7); c.fill(); c.fillStyle = '#d8d0b0'; c.beginPath(); c.arc(297, 31, 2, 0, 7); c.arc(304, 38, 2.4, 0, 7); c.fill();
     brilho(W / 2, H + 20, 180, 'rgba(255,120,80,0.18)');
   } else if (tema === 'fabrica') {
     brilho(W / 2, H, 220, 'rgba(255,140,40,0.35)');
@@ -514,6 +513,22 @@ export function brilhoItem(c, x, y, t, cor = '255,220,80') {
   c.fillStyle = g; c.fillRect(cx - 13, cy - 13, 26, 26);
 }
 
+function silhueta(c, f, k, camX, base, cores, borda) {
+  let topo = H; const pts = [];
+  for (let x = -8; x <= W + 8; x += 3) { const y = base - f(x + camX * k); pts.push([x, y]); if (y < topo) topo = y; }
+  const g = c.createLinearGradient(0, topo, 0, H); g.addColorStop(0, cores[0]); g.addColorStop(1, cores[1]); c.fillStyle = g;
+  c.beginPath(); c.moveTo(-8, H + 10); for (const [x, y] of pts) c.lineTo(x, y); c.lineTo(W + 8, H + 10); c.fill();
+  if (borda) { c.strokeStyle = borda; c.lineWidth = 1; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y + 0.5) : c.moveTo(x, y + 0.5)); c.stroke(); }
+}
+function nuvem(c, x, y, s) {
+  const g = c.createLinearGradient(0, y - 10 * s, 0, y + 6 * s); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d6e8fa'); c.fillStyle = g;
+  c.beginPath(); for (const [dx, dy, r] of [[-12, 2, 6], [-4, -3, 8], [6, -1, 7], [13, 2, 5], [0, 3, 6]]) { c.moveTo(x + dx * s + r * s, y + dy * s); c.arc(x + dx * s, y + dy * s, r * s, 0, 7); } c.fill();
+}
+function engrenagem(c, cx, cy, R1, R2, n, a) {
+  const g = c.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, R1); g.addColorStop(0, '#8a7060'); g.addColorStop(1, '#4a3a32'); c.fillStyle = g;
+  c.beginPath(); for (let i = 0; i < n * 2; i++) { const a0 = a + i * Math.PI / n, r = i % 2 ? R2 : R1; c.lineTo(cx + Math.cos(a0 - 0.12) * r, cy + Math.sin(a0 - 0.12) * r); c.lineTo(cx + Math.cos(a0 + 0.12) * r, cy + Math.sin(a0 + 0.12) * r); } c.closePath(); c.fill();
+  c.fillStyle = '#2a1a14'; c.beginPath(); c.arc(cx, cy, 4, 0, 7); c.fill();
+}
 export function desenhaFundo(c, tema, camX, camY, t) {
   const p = pal(tema);
   const ck = ceuCache(tema);
@@ -521,13 +536,33 @@ export function desenhaFundo(c, tema, camX, camY, t) {
   camadaLonge(c, tema, camX, camY, t);
   const py = k => Math.round(-camY * k * 0.3);
   if (tema === 'quintal' || tema === 'ceu') {
-    for (let i = 0; i < 6; i++) { const x = mod(i * 97 - camX * 0.1 + t * 4, W + 80) - 40, y = 20 + (i * 37 % 50) + py(0.2); R(c, x, y, 30, 8, '#fff'); R(c, x + 6, y - 5, 16, 6, '#fff'); R(c, x + 2, y + 7, 26, 2, '#d8eeff'); }
+    for (let i = 0; i < 6; i++) { const x = mod(i * 97 - camX * 0.1 + t * 4, W + 80) - 40, y = 20 + (i * 37 % 50) + py(0.2); nuvem(c, x + 15, y + 4, 1 + (i % 3) * 0.25); }
     if (tema === 'ceu') return;
-    for (let x = -8; x < W + 8; x += 4) { const wx = x + camX * 0.25; const h = 40 + Math.sin(wx * 0.02) * 16 + Math.sin(wx * 0.053) * 8; R(c, x, H - 50 - h + py(0.5), 4, h + 60, '#7ecf6a'); }
-    for (let x = -8; x < W + 8; x += 4) { const wx = x + camX * 0.5; const h = 20 + Math.sin(wx * 0.035) * 10; R(c, x, H - 30 - h + py(0.8), 4, h + 60, '#4caa48'); }
-    const off = mod(camX * 0.5, 24);
-    for (let x = -off; x < W; x += 24) { R(c, x, H - 46 + py(0.8), 4, 30, '#f4e8d0'); R(c, x + 1, H - 48 + py(0.8), 2, 2, '#f4e8d0'); }
-    R(c, 0, H - 40 + py(0.8), W, 3, '#e0d0b0'); R(c, 0, H - 30 + py(0.8), W, 3, '#e0d0b0');
+    silhueta(c, wx => 40 + Math.sin(wx * 0.02) * 16 + Math.sin(wx * 0.053) * 8, 0.25, camX, H - 50 + py(0.5), ['#a6e08c', '#6cbc5c'], 'rgba(255,255,220,.55)');
+    // árvores redondas na colina do meio
+    const offA = mod(camX * 0.38, 110);
+    for (let x = -offA - 60; x < W + 60; x += 110) {
+      const id = Math.floor((x + offA + camX * 0.38) / 110), s = 0.8 + hash(id, 21) * 0.5, by = H - 52 + py(0.65) - hash(id, 22) * 8;
+      c.fillStyle = 'rgba(30,80,30,.25)'; c.beginPath(); c.ellipse(x, by + 2, 14 * s, 3, 0, 0, 7); c.fill();
+      c.fillStyle = '#6a4424'; c.beginPath(); c.moveTo(x - 2.5 * s, by + 2); c.lineTo(x - 1.5 * s, by - 18 * s); c.lineTo(x + 1.5 * s, by - 18 * s); c.lineTo(x + 2.5 * s, by + 2); c.fill();
+      for (const [dx, dy, r] of [[-8, -20, 10], [8, -21, 10], [0, -30, 12], [-3, -24, 9]]) {
+        const cx = x + dx * s, cy = by + dy * s, rr = r * s, g = c.createRadialGradient(cx - rr * 0.4, cy - rr * 0.5, rr * 0.1, cx, cy, rr);
+        g.addColorStop(0, '#9ee86a'); g.addColorStop(0.6, '#4fae3e'); g.addColorStop(1, '#2c7a2c'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.fill();
+      }
+    }
+    silhueta(c, wx => 20 + Math.sin(wx * 0.035) * 10, 0.5, camX, H - 30 + py(0.8), ['#6cc85a', '#3c9a3c'], 'rgba(230,255,180,.6)');
+    // flores na colina próxima
+    for (let i = 0; i < 26; i++) { const x = mod(i * 41 - camX * 0.5, W + 20) - 10, wx = x + camX * 0.5, y = H - 30 + py(0.8) - (20 + Math.sin(wx * 0.035) * 10) + 6 + (i % 3) * 3;
+      c.fillStyle = ['#ff7ab0', '#ffe04a', '#ffffff', '#c890ff'][i % 4]; for (let p = 0; p < 5; p++) { c.beginPath(); c.arc(x + Math.cos(p * 1.26) * 1.3, y + Math.sin(p * 1.26) * 1.3, 1, 0, 7); c.fill(); } c.fillStyle = '#ffb020'; c.beginPath(); c.arc(x, y, 0.7, 0, 7); c.fill(); }
+    // cerca branca com sombra
+    const off = mod(camX * 0.5, 24), fy = H - 40 + py(0.8);
+    c.fillStyle = 'rgba(20,60,20,.25)'; c.fillRect(0, fy + 2, W, 2.5); c.fillRect(0, fy + 12, W, 2.5);
+    c.fillStyle = '#f8f2e4'; c.fillRect(0, fy, W, 2.5); c.fillRect(0, fy + 10, W, 2.5);
+    for (let x = -off; x < W; x += 24) {
+      c.fillStyle = 'rgba(20,60,20,.3)'; c.fillRect(x + 4, fy - 4, 1.5, 26);
+      const g = c.createLinearGradient(x, 0, x + 4, 0); g.addColorStop(0, '#fffdf6'); g.addColorStop(1, '#d8ccb4'); c.fillStyle = g;
+      c.beginPath(); c.moveTo(x, fy + 22); c.lineTo(x, fy - 4); c.lineTo(x + 2, fy - 7); c.lineTo(x + 4, fy - 4); c.lineTo(x + 4, fy + 22); c.fill();
+    }
   } else if (tema === 'praia') {
     { // sol liso com halo
       const sx = 277 - mod(camX * 0.02, 40), sy = 80 + py(0.1);
@@ -557,46 +592,82 @@ export function desenhaFundo(c, tema, camX, camY, t) {
     }
     R(c, 0, H - 22 + py(0.7), W, 30, '#f0d8a0');
   } else if (tema === 'caverna') {
-    for (let i = 0; i < 40; i++) { const x = mod(i * 71 - camX * 0.05, W), y = mod(i * 47 - camY * 0.05, H); if (Math.sin(t * 2 + i) > 0.6) R(c, x, y, 1, 1, '#c0a0ff'); }
+    for (let i = 0; i < 40; i++) { const x = mod(i * 71 - camX * 0.05, W), y = mod(i * 47 - camY * 0.05, H), a = Math.max(0, Math.sin(t * 2 + i)); c.fillStyle = `rgba(200,170,255,${a * 0.8})`; c.beginPath(); c.arc(x, y, 0.6 + a * 0.5, 0, 7); c.fill(); }
+    // estalactites curvas
     const off = mod(camX * 0.2, 48);
-    for (let x = -off - 48; x < W + 48; x += 48) { const h = 20 + hash(Math.floor((x + camX * 0.2) / 48), 1) * 30; for (let k = 0; k < h; k += 4) R(c, x + k / 3, k + py(0.2), 24 - k * 0.6, 4, '#24143e'); }
+    for (let x = -off - 48; x < W + 48; x += 48) { const id = Math.floor((x + off + camX * 0.2) / 48), h = 26 + hash(id, 1) * 40, w = 12 + hash(id, 4) * 10, y0 = py(0.2) - 4;
+      const g = c.createLinearGradient(x, 0, x + w * 2, 0); g.addColorStop(0, '#2a1848'); g.addColorStop(0.45, '#4a2c78'); g.addColorStop(1, '#1a0e30'); c.fillStyle = g;
+      c.beginPath(); c.moveTo(x, y0); c.quadraticCurveTo(x + w * 0.7, y0 + h * 0.5, x + w, y0 + h); c.quadraticCurveTo(x + w * 1.3, y0 + h * 0.5, x + w * 2, y0); c.fill();
+      c.fillStyle = 'rgba(160,220,255,.7)'; c.beginPath(); c.arc(x + w, y0 + h + 2 + mod(t * 20 + id * 13, 30), 0.8, 0, 7); c.fill(); }
+    // névoa roxa em camadas
+    for (let k = 0; k < 3; k++) { const yy = H - 40 - k * 22 + py(0.3), dx = mod(t * (4 + k * 3) - camX * (0.1 + k * 0.1), W);
+      for (const ox of [dx - W, dx]) { const g = c.createRadialGradient(ox + W / 2, yy, 10, ox + W / 2, yy, W * 0.6); g.addColorStop(0, `rgba(150,80,220,${0.16 - k * 0.03})`); g.addColorStop(1, 'rgba(150,80,220,0)'); c.fillStyle = g; c.fillRect(ox, yy - 50, W, 100); } }
+    // rochas com cristais facetados
     const off2 = mod(camX * 0.45, 64);
     for (let x = -off2 - 64; x < W + 64; x += 64) {
-      const hh = hash(Math.floor((x + camX * 0.45) / 64), 2), by = H - 10 + py(0.5);
-      R(c, x, by - 40 - hh * 30, 30, 80, '#301c52');
-      const cy = by - 50 - hh * 30, cor = hh > 0.5 ? '#40e8ff' : '#ff60d0', glow = 0.25 + Math.sin(t * 3 + hh * 9) * 0.1;
-      c.fillStyle = `rgba(255,255,255,${glow * 0.3})`; c.fillRect(x + 4, cy - 6, 22, 20);
-      R(c, x + 10, cy - 4, 6, 14, cor); R(c, x + 6, cy + 2, 4, 8, cor); R(c, x + 17, cy + 4, 4, 6, cor); R(c, x + 12, cy - 2, 2, 8, '#fff');
+      const hh = hash(Math.floor((x + off2 + camX * 0.45) / 64), 2), by = H - 10 + py(0.5), top = by - 40 - hh * 30;
+      const gr = c.createLinearGradient(0, top, 0, by); gr.addColorStop(0, '#3e2668'); gr.addColorStop(1, '#1c1034'); c.fillStyle = gr;
+      c.beginPath(); c.moveTo(x - 6, by + 20); c.quadraticCurveTo(x - 2, top, x + 15, top - 2); c.quadraticCurveTo(x + 32, top, x + 36, by + 20); c.fill();
+      const cx = x + 15, cy = top - 2, cor = hh > 0.5 ? [64, 232, 255] : [255, 96, 208], pul = 0.5 + Math.sin(t * 3 + hh * 9) * 0.3;
+      const gg = c.createRadialGradient(cx, cy - 6, 1, cx, cy - 6, 26); gg.addColorStop(0, `rgba(${cor},${0.45 * pul})`); gg.addColorStop(1, `rgba(${cor},0)`); c.fillStyle = gg; c.fillRect(cx - 26, cy - 32, 52, 52);
+      for (const [dx, hgt, wd, inc] of [[0, 18, 4, 0], [-6, 11, 3, -0.4], [6, 13, 3, 0.35]]) {
+        const bx = cx + dx, tx = bx + inc * hgt, ty = cy - hgt;
+        c.fillStyle = `rgb(${cor.map(v => v * 0.55 | 0)})`; c.beginPath(); c.moveTo(bx - wd, cy + 2); c.lineTo(tx - wd, ty + 3); c.lineTo(tx, ty - 1); c.lineTo(bx, cy + 2); c.fill();
+        c.fillStyle = `rgb(${cor})`; c.beginPath(); c.moveTo(bx, cy + 2); c.lineTo(tx, ty - 1); c.lineTo(tx + wd, ty + 3); c.lineTo(bx + wd, cy + 2); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(bx + 0.5, cy); c.lineTo(tx + 0.3, ty + 1); c.lineTo(tx + 1.2, ty + 2); c.fill();
+      }
+      // fungos brilhantes
+      if (hh > 0.3) for (let f = 0; f < 3; f++) { const fx = x + 30 + f * 6, fyy = by - 2 - f * 2, a = 0.6 + Math.sin(t * 2 + f + hh * 5) * 0.3;
+        const gf = c.createRadialGradient(fx, fyy - 3, 0, fx, fyy - 3, 7); gf.addColorStop(0, `rgba(120,255,200,${a * 0.5})`); gf.addColorStop(1, 'rgba(120,255,200,0)'); c.fillStyle = gf; c.fillRect(fx - 7, fyy - 10, 14, 14);
+        c.fillStyle = '#c8ffe8'; c.fillRect(fx - 0.5, fyy - 3, 1, 3); c.fillStyle = `rgba(90,255,190,${0.6 + a * 0.4})`; c.beginPath(); c.ellipse(fx, fyy - 3, 2.6, 1.6, 0, Math.PI, 0); c.fill(); }
     }
   } else if (tema === 'cidade') {
-    for (let i = 0; i < 50; i++) { const x = mod(i * 67 - camX * 0.02, W), y = (i * 29) % 110; R(c, x, y, 1, 1, Math.sin(t * 3 + i) > 0.3 ? '#fff' : '#8888cc'); }
-    const camada = (k, cor, janela, base, larg, alt, sem) => {
+    for (let i = 0; i < 50; i++) { const x = mod(i * 67 - camX * 0.02, W), y = (i * 29) % 110, a = 0.4 + Math.max(0, Math.sin(t * 3 + i)) * 0.6; c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.arc(x, y, 0.5 + a * 0.3, 0, 7); c.fill(); }
+    const camada = (k, cor, corL, janela, base, larg, alt, sem, neon) => {
       const off = mod(camX * k, larg);
       for (let x = -off - larg; x < W + larg; x += larg) {
         const id = Math.floor((x + camX * k + off) / larg) + sem, hh = hash(id, sem);
-        const h = alt * (0.5 + hh * 0.7), by = base + py(k);
-        R(c, x, by - h, larg - 6, h + 80, cor);
-        for (let wy = by - h + 6; wy < by; wy += 10) for (let wx = x + 4; wx < x + larg - 12; wx += 8)
-          if (hash(wx + id * 7, wy) > 0.45) R(c, wx, wy, 4, 5, hash(wx, wy + Math.floor(t * 0.3)) > 0.08 ? janela : cor);
+        const h = alt * (0.5 + hh * 0.7), by = base + py(k), bw = larg - 6;
+        const g = c.createLinearGradient(x, 0, x + bw, 0); g.addColorStop(0, corL); g.addColorStop(0.25, cor); g.addColorStop(1, cor); c.fillStyle = g; c.fillRect(x, by - h, bw, h + 80);
+        c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x, by - h, bw, 1);
+        if (hh > 0.55) { c.fillStyle = cor; c.fillRect(x + bw * 0.3, by - h - 6, bw * 0.4, 6); c.strokeStyle = cor; c.lineWidth = 1; c.beginPath(); c.moveTo(x + bw / 2, by - h - 6); c.lineTo(x + bw / 2, by - h - 22); c.stroke();
+          const pis = Math.sin(t * 3 + id) > 0.2; if (pis) { const gl = c.createRadialGradient(x + bw / 2, by - h - 22, 0, x + bw / 2, by - h - 22, 6); gl.addColorStop(0, 'rgba(255,60,60,.9)'); gl.addColorStop(1, 'rgba(255,60,60,0)'); c.fillStyle = gl; c.fillRect(x + bw / 2 - 6, by - h - 28, 12, 12); } }
+        if (janela) for (let wy = by - h + 6; wy < by; wy += 10) for (let wx = x + 4; wx < x + larg - 12; wx += 8)
+          if (hash(wx + id * 7, wy) > 0.45 && hash(wx, wy + Math.floor(t * 0.3)) > 0.08) { c.fillStyle = 'rgba(255,200,90,.18)'; c.fillRect(wx - 1.5, wy - 1.5, 7, 8); c.fillStyle = janela; c.fillRect(wx, wy, 4, 5); }
+        if (neon && hh > 0.4) { const nc = ['#ff4ad8', '#40f0ff', '#ffe040'][id % 3 | 0] || '#ff4ad8', ny = by - h + 14, fl = Math.sin(t * 9 + id) > -0.8 ? 1 : 0.3;
+          c.save(); c.globalAlpha = fl; c.shadowColor = nc; c.shadowBlur = 8; c.strokeStyle = nc; c.lineWidth = 1.5; c.beginPath(); c.roundRect ? c.roundRect(x + 6, ny, bw - 16, 8, 3) : c.rect(x + 6, ny, bw - 16, 8); c.stroke(); c.restore(); }
       }
     };
-    camada(0.15, '#1a1a40', '#5a5a20', H - 20, 50, 110, 3);
-    camada(0.4, '#262250', '#ffd860', H - 10, 70, 90, 7);
+    camada(0.08, '#2a2c64', '#3a3c7a', null, H - 30, 40, 120, 5, false);
+    camada(0.15, '#1a1a44', '#2a2a5c', '#c8a040', H - 20, 50, 110, 3, false);
+    camada(0.4, '#221e4a', '#3a3270', '#ffd860', H - 10, 70, 90, 7, true);
   } else if (tema === 'fabrica') {
     const off = mod(camX * 0.15, 90);
     for (let x = -off - 90; x < W + 90; x += 90) {
       const by = H + py(0.2);
-      R(c, x, by - 120, 60, 130, '#3a2418'); R(c, x + 40, by - 170, 12, 60, '#3a2418'); R(c, x + 38, by - 172, 16, 4, '#5a3424');
-      for (let k = 0; k < 5; k++) { const s = (t * 10 + k * 14) % 70; c.fillStyle = `rgba(120,100,90,${0.4 - s / 200})`; c.fillRect(x + 42 + Math.sin(k + t) * 4 - s / 6, by - 180 - s, 10 + s / 5, 8); }
-      for (let k = 0; k < 4; k++) R(c, x + 8 + k * 12, by - 100, 6, 6, Math.sin(t * 4 + k + x) > 0 ? '#ff9a30' : '#7a3a10');
+      c.fillStyle = '#3a2418'; c.fillRect(x, by - 120, 60, 130); c.fillStyle = 'rgba(255,140,60,.12)'; c.fillRect(x, by - 120, 60, 2);
+      const gch = c.createLinearGradient(x + 38, 0, x + 54, 0); gch.addColorStop(0, '#5a3424'); gch.addColorStop(1, '#2a1810'); c.fillStyle = gch;
+      c.beginPath(); c.moveTo(x + 36, by - 110); c.lineTo(x + 40, by - 172); c.lineTo(x + 52, by - 172); c.lineTo(x + 56, by - 110); c.fill();
+      c.fillStyle = '#c03020'; c.fillRect(x + 39.5, by - 160, 13, 3); c.fillRect(x + 39, by - 148, 14, 3);
+      for (let k = 0; k < 7; k++) { const s = (t * 10 + k * 10) % 70, r = 5 + s / 4; c.fillStyle = `rgba(110,90,85,${Math.max(0, 0.45 - s / 160)})`; c.beginPath(); c.arc(x + 46 + Math.sin(k + t * 0.7) * 4 - s / 3, by - 176 - s, r, 0, 7); c.fill(); }
+      for (let k = 0; k < 4; k++) { const on = Math.sin(t * 4 + k + x) > 0, wx = x + 8 + k * 12, wy = by - 100;
+        if (on) { const gl = c.createRadialGradient(wx + 3, wy + 3, 0, wx + 3, wy + 3, 9); gl.addColorStop(0, 'rgba(255,160,50,.5)'); gl.addColorStop(1, 'rgba(255,160,50,0)'); c.fillStyle = gl; c.fillRect(wx - 6, wy - 6, 18, 18); }
+        c.fillStyle = on ? '#ffb040' : '#7a3a10'; c.fillRect(wx, wy, 6, 6); }
     }
     const off2 = mod(camX * 0.45, 80);
+    // cano horizontal
+    { const yy = H - 96 + py(0.5); c.lineCap = 'butt'; c.strokeStyle = '#4a3a34'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, yy); c.lineTo(W, yy); c.stroke(); c.strokeStyle = 'rgba(255,190,140,.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, yy - 2); c.lineTo(W, yy - 2); c.stroke(); }
     for (let x = -off2 - 80; x < W + 80; x += 80) {
       const by = H - 30 + py(0.5);
-      R(c, x, by - 60, 8, 90, '#4a3a34'); R(c, x, by - 62, 80, 8, '#5a4a40'); R(c, x + 2, by - 60, 76, 2, '#7a6458');
-      const cx = x + 40, cy = by - 20, a = t * 1.5 * (hash(x, 1) > 0.5 ? 1 : -1);
-      for (let k = 0; k < 8; k++) { const ang = a + k * Math.PI / 4; R(c, cx + Math.cos(ang) * 14 - 3, cy + Math.sin(ang) * 14 - 3, 6, 6, '#5a4a40'); }
-      R(c, cx - 11, cy - 11, 22, 22, '#5a4a40'); R(c, cx - 4, cy - 4, 8, 8, '#2a1a14');
+      c.fillStyle = '#4a3a34'; c.fillRect(x, by - 60, 8, 90); c.fillStyle = '#6a5448'; c.fillRect(x, by - 60, 2, 90);
+      c.fillStyle = '#5a4a40'; c.fillRect(x, by - 62, 80, 8); c.fillStyle = '#8a7060'; c.fillRect(x, by - 62, 80, 1.5);
+      c.fillStyle = '#3a2c26'; c.fillRect(x + 6, by - 72, 4, 10);
+      const cx = x + 40, cy = by - 20, a = t * 1.5 * (hash(Math.round((x + off2 + camX * 0.45) / 80), 1) > 0.5 ? 1 : -1);
+      engrenagem(c, cx, cy, 16, 12, 10, a);
+      // luz de alerta
+      const pa = 0.5 + Math.sin(t * 5 + x) * 0.5, lx = x + 8, ly = by - 74;
+      const gl = c.createRadialGradient(lx, ly, 0, lx, ly, 10); gl.addColorStop(0, `rgba(255,70,30,${pa * 0.8})`); gl.addColorStop(1, 'rgba(255,70,30,0)'); c.fillStyle = gl; c.fillRect(lx - 10, ly - 10, 20, 20);
+      c.fillStyle = `rgb(255,${80 + pa * 120 | 0},40)`; c.beginPath(); c.arc(lx, ly, 2.2, Math.PI, 0); c.fill();
     }
   } else {
     // tema desconhecido: céu simples
