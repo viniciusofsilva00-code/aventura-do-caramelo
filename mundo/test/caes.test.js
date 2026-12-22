@@ -25,10 +25,12 @@ test('7 cães com id, nome, raça, cores e mods', () => {
   for (const c of CAES) { assert.ok(c.id && c.nome && c.raca && c.cor && c.cor2 && c.detalhe); assert.ok(c.mods); }
 });
 
-test('Floquinho tem pulo triplo; Caramelo (padrão) só duplo', () => {
+test('Floquinho tem pulo triplo; Caramelo (padrão) só o pulo normal', () => {
   const m = mundoAlto();
   const a = criaJogador(100, 30 * 16 - 13);
-  assert.equal(contaPulos(a, m), 2);
+  assert.equal(contaPulos(a, m), 1);
+  const c = criaJogador(100, 30 * 16 - 13); c.mods = modsDe('caramelo');
+  assert.equal(contaPulos(c, m), 1);
   const b = criaJogador(100, 30 * 16 - 13); b.mods = modsDe('floquinho');
   assert.equal(contaPulos(b, m), 3);
 });

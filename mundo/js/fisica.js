@@ -13,7 +13,7 @@ export const K = {
 };
 
 // modificadores por jogador (j.mods); padrão = Caramelo
-export const MODS_PADRAO = { vel: 1, pulo: 1, pulosAr: 1 };
+export const MODS_PADRAO = { vel: 1, pulo: 1, pulosAr: 0 };
 
 // mundo: { solido(tx,ty), oneway(tx,ty), agua?(tx,ty), plataformas?:[{x,y,w,h,dx,dy}] }
 
@@ -22,7 +22,7 @@ export function criaJogador(x, y) {
     x, y, w: 12, h: 13, vx: 0, vy: 0, dir: 1,
     noChao: false, naAgua: false, parede: 0, deslizando: false,
     coyote: 0, buffer: 0, travaX: 0, pulando: false, cortou: false,
-    suporte: null, bateuCabeca: [], caiu: 0, pulosAr: 1, quina: true,
+    suporte: null, bateuCabeca: [], caiu: 0, pulosAr: 0, quina: true,
   };
 }
 
@@ -197,7 +197,7 @@ export function atualizaJogador(j, inp, mundo, dt) {
   } else if (j.buffer > 0 && j.parede !== 0) {
     j.vy = -K.wallJumpY; j.vx = -j.parede * K.wallJumpX; j.dir = -j.parede;
     j.travaX = K.wallLock; j.buffer = 0; j.pulando = true; j.cortou = false;
-    ev.wallJump = true; ev.pulou = true; j.pulosAr = md.pulosAr ?? 1;
+    ev.wallJump = true; ev.pulou = true; j.pulosAr = md.pulosAr ?? 0;
   } else if (inp.puloP && !j.noChao && j.coyote <= 0 && j.pulosAr > 0 && !(j.atravessaT > 0) && !pertoDoChao(mundo, j)) {
     j.vy = -K.puloDuplo * (md.pulo || 1); j.pulosAr--; j.buffer = 0; j.pulando = true; j.cortou = false;
     ev.duplo = true; ev.pulou = true;
@@ -219,7 +219,7 @@ export function atualizaJogador(j, inp, mundo, dt) {
   const r = moveCorpo(j, mundo, dt);
   j.noChao = r.chao;
   j.suporte = r.suporte;
-  if (r.chao) { j.pulosAr = md.pulosAr ?? 1; j.pulando = false; if (!eraChao) { ev.aterrissou = true; ev.velQueda = vqAnt; } }
+  if (r.chao) { j.pulosAr = md.pulosAr ?? 0; j.pulando = false; if (!eraChao) { ev.aterrissou = true; ev.velQueda = vqAnt; } }
   if (r.teto) j.pulando = false;
   ev.cabecas = r.cabecas;
   return ev;

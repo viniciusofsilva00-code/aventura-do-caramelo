@@ -1,11 +1,11 @@
 // caes.js — cães jogáveis, liberação e save próprio ('caramelo-mundo-caes').
 const CHAVE = 'caramelo-mundo-caes';
-const BASE = { vel: 1, pulo: 1, pulosAr: 1, latido: 1, gelo: false, ima: false, imuneEspinho: false };
+const BASE = { vel: 1, pulo: 1, pulosAr: 0, latido: 1, gelo: false, ima: false, imuneEspinho: false };
 const m = o => ({ ...BASE, ...o });
 
 export const CAES = [
   { id: 'caramelo', nome: 'CARAMELO', raca: 'VIRA-LATA', cor: '#d98a3a', cor2: '#a85e22', detalhe: '#f3c98a', orelha: 'caida', rabo: 'reto',
-    poder: 'EQUILIBRADO. PULO DUPLO.', barras: [3, 3, 2], mods: m({}), libera: null, dica: '' },
+    poder: 'EQUILIBRADO. BOM EM TUDO.', barras: [3, 3, 2], mods: m({}), libera: null, dica: '' },
   { id: 'pacoca', nome: 'PACOCA', raca: 'SALSICHA', cor: '#8a4a22', cor2: '#5a2c12', detalhe: '#c98a5a', orelha: 'caida', rabo: 'reto', comprido: true,
     poder: 'MUITO RAPIDO, MAS PULA MENOS.', barras: [5, 2, 2], mods: m({ vel: 1.3, pulo: 0.9 }), libera: null, dica: '' },
   { id: 'pipoca', nome: 'PIPOCA', raca: 'PUG', cor: '#e8d2a0', cor2: '#b89a68', detalhe: '#3a2a22', orelha: 'caida', rabo: 'enrolado', focinho: 'curto',

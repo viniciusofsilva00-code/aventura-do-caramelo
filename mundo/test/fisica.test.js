@@ -146,6 +146,7 @@ function paredeAlta(h) {
 }
 function tentaSubir(h, { correr = false, gap = 2, duplo = false } = {}) {
   const m = paredeAlta(h), j = criaJogador(TILE * 8, 13 * TILE - 13); let jf = -1;
+  if (duplo) j.mods = { vel: 1, pulo: 1, pulosAr: 1 }; // cão com pulo extra
   for (let f = 0; f < 400; f++) {
     if (jf < 0 && j.noChao && (20 * TILE - (j.x + j.w)) <= gap) jf = f;
     const inp = { dir: true, acao: correr, pulo: jf >= 0, puloP: f === jf || (duplo && jf >= 0 && f === jf + 24), esq: false, baixo: false };
@@ -160,8 +161,15 @@ test('pulo andando, colado na parede, sobe degrau de 4 blocos', () => {
 test('pulo duplo sobe degrau de 6 blocos', () => {
   assert.ok(!tentaSubir(6, { gap: 40 })); assert.ok(tentaSubir(6, { gap: 40, duplo: true }));
 });
-test('pulo duplo só uma vez no ar e recarrega ao tocar o chão', () => {
+test('Caramelo (padrão) não pula no ar', () => {
   const m = paredeAlta(0), j = criaJogador(TILE * 5, 13 * TILE - 13);
+  const p = (puloP) => atualizaJogador(j, { pulo: true, puloP }, m, 1 / 60);
+  p(false); assert.ok(p(true).pulou);
+  for (let i = 0; i < 15; i++) p(false);
+  const d = p(true); assert.ok(!d.duplo && !d.pulou); assert.ok(j.vy > -200);
+});
+test('pulo extra (cão com pulosAr 1) só uma vez no ar e recarrega ao tocar o chão', () => {
+  const m = paredeAlta(0), j = criaJogador(TILE * 5, 13 * TILE - 13); j.mods = { vel: 1, pulo: 1, pulosAr: 1 };
   const p = (puloP) => atualizaJogador(j, { pulo: true, puloP }, m, 1 / 60);
   p(false); assert.ok(j.noChao);
   assert.ok(p(true).pulou);
