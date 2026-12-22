@@ -371,9 +371,14 @@ let ESTATICO_L = [];                   // [y, fn] desenhados no cache (ordenados
 const add = (y, fn) => ESTATICO_L.push([y, fn]);
 // enfeite do pacote Sunny Land (Props), tingido pelo tom do mundo; (x, y) = base
 const ESC_P = 0.5;
-function prop(chave, x, y, tema, s = ESC_P, flip = false) {
+function prop(chave, x, y, tema, s = ESC_P, flip = false, tinta = null) {
   add(y, g => {
-    const img = tingida(chave, TOM[tema]); if (!img) return;
+    let img = tingida(chave, TOM[tema]); if (!img) return;
+    if (tinta) {   // escurece só o desenho (ex.: casa da Vó com a luz apagada)
+      const k = novoCv(img.width, img.height), kc = k.getContext('2d');
+      kc.drawImage(img, 0, 0); kc.globalCompositeOperation = 'source-atop'; kc.fillStyle = tinta; kc.fillRect(0, 0, k.width, k.height);
+      img = k;
+    }
     const w = img.width * s, h = img.height * s;
     g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.fillStyle = 'rgba(20,30,50,.22)'; g.beginPath(); g.ellipse(x, y - 1, Math.max(4, w * 0.3), Math.max(1.5, w * 0.07), 0, 0, TAU); g.fill();
@@ -399,6 +404,7 @@ function posiciona(arte) {
   if (arte) posicionaArte();
   else posicionaPixel();
   posicionaComum(arte);
+  posicionaHistoria();
   ESTATICO_L.sort((a, b) => a[0] - b[0]);
 }
 function posicionaArte() {
@@ -415,7 +421,7 @@ function posicionaArte() {
   };
   // quintal: casa da vó, árvores, pinheiros, arbustos, cogumelos e plaquinha
   const casa = [[40, 262], [36, 280], [44, 244], [182, 228], [96, 340]].find(([x, y]) => cabeP(x, y, 80, 64, 'quintal'));
-  if (casa) prop('bigHouse', casa[0], casa[1], 'quintal', 0.42);
+  if (casa) { prop('bigHouse', casa[0], casa[1], 'quintal', 0.42, false, 'rgba(30,36,80,.28)'); DECOR.casaVo = [casa[0], casa[1], (IMG.bigHouse?.width || 160) * 0.42]; }
   if (ok(40, 306, 6, 10, 'quintal', 10)) prop('sign', 40, 306, 'quintal', 0.75);
   espalha(30, 11, 12, 290, 196, 368, 'quintal', h => h < 0.55 ? 'tree' : h < 0.75 ? 'pine' : 'bush');
   espalha(14, 21, 12, 290, 196, 368, 'quintal', h => h < 0.6 ? 'bush' : 'shrooms');
@@ -437,7 +443,7 @@ function posicionaArte() {
 function posicionaPixel() {
   // quintal
   const casa = [[40, 238], [34, 262], [30, 282], [44, 226], [180, 228], [96, 330]].find(([x, y]) => ok(x, y, 14, 30, 'quintal', 30));
-  if (casa) { const [hx, hy] = casa; add(hy, c => { sombra(c, hx + 2, hy, 16, 0.3); S.desenhaCasinha(c, hx - 8, hy - 16, 0); }); }
+  if (casa) { const [hx, hy] = casa; add(hy, c => { sombra(c, hx + 2, hy, 16, 0.3); S.desenhaCasinha(c, hx - 8, hy - 16, 0); }); DECOR.casaVo = [hx, hy, 24]; }
   if (ok(84, 218, 8, 30, 'quintal', 10)) add(218, c => varal(c, 70, 100, 218));
   for (const [x, y, n] of [[14, 346, 12], [150, 206, 6], [190, 352, 8]]) if (ok(x + n * 2, y, 5, n * 4, 'quintal', 6)) add(y, c => cerca(c, x, y, n));
   for (let i = 0; i < 40; i++) {
@@ -511,6 +517,78 @@ function posicionaComum(arte) {
   for (const [x, y] of [[976, 200], [1120, 120]]) if (ok(x + 16, y + 16, 18, 32, 'fabrica', 16)) DECOR.esteiras.push([x, y]);
 }
 
+// ---------- storytelling ambiental (HISTORIA.md) ----------
+function longeTrilha(x, y, r) {
+  for (const g of GEO) for (let i = 0; i < g.pts.length - 1; i++)
+    if (distSeg(x, y, g.pts[i][0], g.pts[i][1], g.pts[i + 1][0], g.pts[i + 1][1]) < r) return false;
+  return true;
+}
+function pote(c, x, y, cor) {   // pote de ração vazio
+  const [a, b, e] = cor ? ['#ff7a6a', '#d23a3a', '#7a1c24'] : ['#8ad0ff', '#3a8ae0', '#1c3a7a'];
+  elipseP(c, x, y + 2, 5, 1, 'rgba(10,20,30,.3)');
+  R(c, x - 3, y - 2, 7, 1, a); R(c, x - 4, y - 1, 9, 2, b); R(c, x - 3, y + 1, 7, 1, e);
+  R(c, x - 2, y - 1, 5, 1, '#3a2a2a'); R(c, x - 3, y - 2, 1, 1, '#ffffff');
+}
+function coleira(c, x, y, cor) {   // coleira sem dono, meio enterrada
+  elipseP(c, x, y + 1, 5, 1, 'rgba(120,80,30,.3)');
+  R(c, x - 3, y - 2, 6, 1, cor); R(c, x - 4, y - 1, 1, 2, cor); R(c, x + 3, y - 1, 1, 2, cor); R(c, x - 3, y + 1, 6, 1, cor);
+  R(c, x - 2, y - 2, 2, 1, 'rgba(255,255,255,.45)');
+  R(c, x + 3, y + 1, 2, 2, '#ffd23a'); R(c, x + 3, y + 1, 1, 1, '#fff6c0');
+}
+function cartaz(c, x, y, rasgado) {   // "PROCURA-SE" / "VIU ESTE CÃO?" num poste
+  R(c, x, y - 15, 1, 15, '#5a3a2a'); R(c, x + 1, y - 15, 1, 15, '#3a2418'); elipseP(c, x + 1, y, 3, 1, 'rgba(0,0,0,.3)');
+  const px = x - 6, py = y - 24;
+  R(c, px + 1, py + 1, 14, 12, 'rgba(0,0,0,.3)');
+  R(c, px, py, 14, 12, '#e6d8a8'); R(c, px, py, 14, 1, '#fff4d0');
+  R(c, px + 1, py + 1, 12, 2, rasgado ? '#c8a050' : '#c8463a');
+  R(c, px + 2, py + 1, 1, 1, '#fff'); R(c, px + 4, py + 1, 1, 1, '#fff'); R(c, px + 6, py + 1, 1, 1, '#fff'); R(c, px + 8, py + 1, 1, 1, '#fff'); R(c, px + 10, py + 1, 1, 1, '#fff');
+  // retrato do cão sumido
+  R(c, px + 4, py + 4, 6, 4, '#b07a40'); R(c, px + 4, py + 4, 1, 2, '#6a4020'); R(c, px + 9, py + 4, 1, 2, '#6a4020'); R(c, px + 5, py + 6, 1, 1, '#2a1a10'); R(c, px + 8, py + 6, 1, 1, '#2a1a10');
+  R(c, px + 2, py + 9, 10, 1, '#8a7a60'); R(c, px + 3, py + 11, 8, 1, '#a89878');
+  R(c, px + 6, py - 1, 2, 2, '#c03030');   // tachinha
+  if (rasgado) { R(c, px + 11, py + 8, 3, 4, '#8a6a3a'); R(c, px + 12, py + 9, 2, 3, 'rgba(0,0,0,0)'); c.clearRect(px + 12, py + 10, 2, 2); R(c, px + 12, py + 10, 2, 2, '#e6d8a8'); R(c, px + 13, py + 11, 1, 1, '#5a3a2a'); }
+}
+function lampiao(c, x, y) {   // lampião da Vó, apagado
+  R(c, x, y - 16, 1, 16, '#3a2a30'); R(c, x - 2, y - 18, 5, 1, '#3a2a30'); R(c, x - 2, y - 17, 5, 4, '#4a5068'); R(c, x - 1, y - 16, 3, 2, '#2a3044');
+  R(c, x - 2, y - 13, 5, 1, '#3a2a30'); elipseP(c, x, y, 3, 1, 'rgba(0,0,0,.3)');
+}
+function posicionaHistoria() {
+  // potes vazios nos portões (castelos dos chefões)
+  let cor = true;
+  for (const id in NOS) {
+    const n = NOS[id]; if (!n.chefe) continue;
+    let postos = 0;
+    for (const [ox, oy] of [[17, 9], [-17, 9], [20, -1], [-20, -1], [12, 14], [-12, 14]]) {
+      const x = n.x + ox, y = n.y + oy;
+      if (postos >= 2 || !chaoEm(x - 5, y) || !chaoEm(x + 5, y + 2) || !longeTrilha(x, y, 6)) continue;
+      const c0 = cor; add(y, c => pote(c, x, y, c0)); cor = !cor; postos++;
+    }
+  }
+  // coleiras sem dono na areia da praia
+  let col = 0;
+  for (let i = 0; i < 40 && col < 5; i++) {
+    const x = Math.round(280 + hash(i, 71) * 230), y = Math.round(200 + hash(i, 72) * 160);
+    if (!ok(x, y, 6, 12, 'praia', 4)) continue;
+    const cc = ['#e83a4a', '#3a7ae8', '#3ac85a', '#a050e0', '#ff9a20'][col]; add(y, c => coleira(c, x, y, cc)); col++;
+  }
+  // cartazes: "VIU ESTE CÃO?" rasgado no quintal, "PROCURA-SE: BIGODE" desbotado na cidade
+  const quintal = [[92, 262], [70, 300], [120, 236], [200, 250], [60, 340]].find(([x, y]) => ok(x, y, 8, 12, 'quintal', 24));
+  if (quintal) add(quintal[1], c => cartaz(c, quintal[0], quintal[1], true));
+  const cid = [[712, 220], [760, 270], [846, 250], [700, 300], [880, 200], [740, 180]].filter(([x, y]) => ok(x, y, 8, 12, 'cidade', 24)).slice(0, 2);
+  for (const [x, y] of cid) add(y, c => cartaz(c, x, y, false));
+  // casa da Vó: lampião apagado ao lado
+  if (DECOR.casaVo) { const [hx, hy, w] = DECOR.casaVo, lx = Math.round(hx + w * 0.5 + 4); if (chaoEm(lx, hy)) add(hy + 0.5, c => lampiao(c, lx, hy)); }
+  // chaminé que emite o Sinal do Esquecimento: a mais central da fábrica
+  const f = REGIOES[4];
+  DECOR.sinal = DECOR.fumaca.filter(([x, y]) => longeTrilha(x, y - 34, 22) && livre(x, y - 34, 14)).sort((a, b) => Math.hypot(a[0] - f.cx, a[1] - f.cy) - Math.hypot(b[0] - f.cx, b[1] - f.cy))[0] || [f.cx, f.cy - 30];
+  // vaga-lumes da cidade
+  DECOR.vagalumes = [];
+  for (let i = 0; i < 60 && DECOR.vagalumes.length < 18; i++) {
+    const x = 670 + hash(i, 81) * 250, y = 150 + hash(i, 82) * 170;
+    if (temaEm(x, y) === 'cidade') DECOR.vagalumes.push([x, y, hash(i, 83) * TAU]);
+  }
+}
+
 // ---------- camadas (offscreen) ----------
 const temDOM = () => typeof document !== 'undefined';
 function novoCv(w, h) { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; }
@@ -518,6 +596,8 @@ let TERRA1 = null;       // terreno + decoração estática, 1 px lógico = 1 px
 let RASO1 = null;        // água rasa em degraus de 2 px
 let MASC = null;         // máscara de terra, células de 2 px
 let COSTA = [];          // células de água que tocam a terra (espuma)
+let SOMBRA1 = null;      // silhueta das ilhas (sombra projetada no mar)
+let REFLEXO = [];        // água logo abaixo dos penhascos: reflexo tremulando
 const MK = 2, MW = MAPA_W / MK, MH = MAPA_H / MK;
 
 // ---------- terreno com o tileset do pacote (modo arte) ----------
@@ -542,19 +622,99 @@ function posArte() {           // onde ficam, no tileset original, os tons de gr
   };
   return POS_ARTE;
 }
+const rgbDe = s => (String(s).match(/\d+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+const mistura = (a, b, f) => { const A = rgbDe(a), B = rgbDe(b); return `rgb(${A.map((v, k) => Math.round(v + (B[k] - v) * f)).join(',')})`; };
+const sstep = v => v * v * (3 - 2 * v);
+// ruído de valor (determinístico, sem piscar): manchas grandes e médias de tom no chão
+function ruido(x, y, esc, sem = 0) {
+  const gx = Math.floor(x / esc), gy = Math.floor(y / esc), fx = sstep(x / esc - gx), fy = sstep(y / esc - gy);
+  const a = hash(gx + sem, gy - sem), b = hash(gx + 1 + sem, gy - sem), c = hash(gx + sem, gy + 1 - sem), d = hash(gx + 1 + sem, gy + 1 - sem);
+  return lerp(lerp(a, b, fx), lerp(c, d, fx), fy);
+}
 function palArte(tema) {
   if (PAL_ARTE[tema]) return PAL_ARTE[tema];
   const T = tingida('tileset', TOM[tema]) || IMG.tileset, p = posArte();
-  return (PAL_ARTE[tema] = { T, claro: amostra(T, ...p.claro), medio: amostra(T, ...p.medio), terra: amostra(T, ...p.terra) });
+  let claro = amostra(T, ...p.claro), medio = amostra(T, ...p.medio);
+  const terra = amostra(T, ...p.terra);
+  if (tema === 'praia') { claro = mistura(claro, 'rgb(250,224,160)', 0.6); medio = mistura(medio, 'rgb(222,184,112)', 0.65); }   // areia, não capim
+  const escuro = mistura(medio, 'rgb(10,10,30)', 0.3), luz = mistura(claro, 'rgb(255,255,240)', 0.2);
+  const ct = { quintal: 0, praia: 0.15, caverna: 0.55, cidade: 0.3, fabrica: 0.6 }[tema] || 0;   // contraste das manchas
+  const tons = [mistura(mistura(claro, medio, 0.6), escuro, ct * 0.6), mistura(claro, medio, 0.3 + ct * 0.3), claro, mistura(claro, luz, 0.55 + ct * 0.4)];
+  return (PAL_ARTE[tema] = { T, claro, medio, terra, escuro, luz, tons, tonsRGB: tons.map(rgbDe) });
+}
+// pixel art: tufo de capim, pedrinha, rachadura, poça
+function tufo(g, x, y, P) { R(g, x, y, 1, 2, P.escuro); R(g, x + 2, y - 1, 1, 3, P.escuro); R(g, x + 4, y, 1, 2, P.escuro); R(g, x + 1, y + 1, 3, 1, P.medio); R(g, x + 2, y - 1, 1, 1, P.luz); }
+function pedrinha(g, x, y, P, cor = '#9c96a0') { R(g, x, y + 2, 4, 1, P.escuro); R(g, x, y, 4, 2, cor); R(g, x + 1, y - 1, 2, 1, cor); R(g, x + 1, y - 1, 1, 1, '#f0ece4'); R(g, x, y, 1, 1, 'rgba(255,255,255,.35)'); }
+function racha(g, x, y, n, P, sem) {
+  let cx = x, cy = y;
+  for (let k = 0; k < n; k++) { R(g, cx, cy, 1, 1, P.escuro); if (k % 2) R(g, cx, cy + 1, 1, 1, 'rgba(255,255,255,.18)'); cx += 1; cy += hash(sem, k) < 0.5 ? -1 : hash(sem, k + 9) < 0.5 ? 0 : 1; if (hash(sem, k + 20) < 0.25) { R(g, cx, cy + 1, 1, 1, P.escuro); } }
+}
+function poca(g, x, y, rx, cor, brilhoCor) {
+  elipseP(g, x, y, rx + 1, 2, 'rgba(10,10,30,.25)');
+  elipseP(g, x, y, rx, 2, cor);
+  R(g, x - rx + 2, y - 1, 2, 1, brilhoCor); R(g, x + 1, y, 1, 1, brilhoCor);
+}
+// textura de base em ImageData: manchas de tom com pontilhado ordenado 4×4 e transição orgânica entre biomas
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16 - 0.5);
+function baseArte(g) {
+  const img = g.createImageData(MAPA_W, MAPA_H), d = img.data;
+  const pals = REGIOES.map(r => palArte(r.tema));
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+    const k0 = TERRA[idx(i, j)]; if (k0 < 0) continue;
+    let borda = false;
+    for (let dj = -1; dj <= 1 && !borda; dj++) for (let di = -1; di <= 1; di++) { const v = terraT(i + di, j + dj) ? TERRA[idx(i + di, j + dj)] : k0; if (v !== k0) { borda = true; break; } }
+    for (let py = j * T; py < j * T + T && py < MAPA_H; py++) for (let px = i * T; px < i * T + T && px < MAPA_W; px++) {
+      let k = k0;
+      if (borda) {
+        const jx = px + (ruido(px, py, 9, 700) - 0.5) * 26 + (hash(px >> 1, py >> 1) - 0.5) * 4;
+        const jy = py + (ruido(px, py, 9, 900) - 0.5) * 26 + (hash(py >> 1, px >> 1) - 0.5) * 4;
+        const ii = Math.floor(jx / T), jj = Math.floor(jy / T);
+        if (terraT(ii, jj)) k = TERRA[idx(ii, jj)];
+      }
+      const v = ruido(px, py, 52, 300) * 0.6 + ruido(px, py, 17, 500) * 0.3 + ruido(px, py, 5, 800) * 0.1 + BAYER4[(px & 3) + (py & 3) * 4] * 0.12;
+      const n = v < 0.37 ? 0 : v < 0.46 ? 1 : v < 0.6 ? 2 : 3;
+      const c = pals[k].tonsRGB[n], o = (py * MAPA_W + px) * 4;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
 }
 function chaoArte(g, x, y, i, j, tema) {
   const P = palArte(tema), h = hash(i, j), rnd = k => hash(i * 31 + k, j * 17 + k * 7);
-  R(g, x, y, 16, 16, P.claro);
-  if (h < 0.45) { g.save(); g.globalAlpha = 0.16; const ax = x + (rnd(9) * 8 | 0), ay = y + (rnd(8) * 11 | 0); R(g, ax, ay, 7, 3, P.medio); R(g, ax + 1, ay - 1, 5, 5, P.medio); g.restore(); }
-  for (let k = 0; k < 2; k++) { const px = x + 1 + (rnd(k) * 12 | 0), py = y + 1 + (rnd(k + 3) * 13 | 0); R(g, px, py, 1, 1, P.medio); R(g, px + 2, py, 1, 1, P.medio); R(g, px + 1, py + 1, 1, 1, P.medio); }
-  if (h > 0.84) g.drawImage(P.T, h > 0.92 ? 48 : 16, 112, 16, 16, x, y, 16, 16);   // tufo de grama do tileset
-  if (tema === 'quintal' && h < 0.07) { const fx = x + 4 + (rnd(12) * 8 | 0), fy = y + 4 + (rnd(13) * 8 | 0), cor = ['#ffe040', '#ff6aa0', '#ffffff'][(h * 100 | 0) % 3];
-    R(g, fx - 1, fy, 3, 1, cor); R(g, fx, fy - 1, 1, 3, cor); R(g, fx, fy, 1, 1, '#ffb020'); }
+  const pt = k => [x + 2 + (rnd(k) * 11 | 0), y + 2 + (rnd(k + 50) * 12 | 0)];
+  for (let k = 0; k < 2; k++) { const [px, py] = pt(k); R(g, px, py, 1, 1, P.medio); R(g, px + 2, py, 1, 1, P.medio); R(g, px + 1, py + 1, 1, 1, P.medio); }
+  if (h > (tema === 'praia' ? 0.97 : 0.86) && tema !== 'fabrica') g.drawImage(P.T, h > 0.93 ? 48 : 16, 112, 16, 16, x, y, 16, 16);   // tufo de grama do tileset
+  if (tema === 'quintal' || tema === 'cidade') {
+    if (rnd(3) < 0.55) tufo(g, ...pt(4), P);
+    if (rnd(5) < 0.3) tufo(g, ...pt(6), P);
+    if (rnd(7) < 0.07) pedrinha(g, ...pt(8), P);
+  }
+  if (tema === 'quintal') {
+    if (h < 0.1) for (let f = 0; f < 1 + (rnd(10) * 3 | 0); f++) {
+      const [fx, fy] = pt(11 + f), cor = ['#ffe040', '#ff6aa0', '#ffffff', '#c890ff'][((h * 100 | 0) + f) % 4];
+      R(g, fx, fy + 2, 1, 2, P.escuro); R(g, fx - 1, fy, 3, 1, cor); R(g, fx, fy - 1, 1, 3, cor); R(g, fx, fy, 1, 1, '#ffb020');
+    }
+  } else if (tema === 'praia') {
+    if (rnd(3) < 0.5) { const [px, py] = pt(4); for (let k = 0; k < 8; k++) { const dy = [0, 0, -1, -1, 0, 0, 1, 1][k]; R(g, px + k, py + dy, 1, 1, P.luz); R(g, px + k, py + dy + 1, 1, 1, P.tons[0]); } }
+    if (rnd(5) < 0.08) { const [px, py] = pt(6); R(g, px, py, 3, 2, '#f4b0b8'); R(g, px + 1, py - 1, 1, 1, '#fff0f0'); R(g, px, py + 2, 3, 1, 'rgba(120,60,40,.35)'); }
+    if (rnd(7) < 0.08) pedrinha(g, ...pt(8), P, '#b8a890');
+  } else if (tema === 'caverna') {
+    if (rnd(3) < 0.4) racha(g, ...pt(4), 4 + (rnd(9) * 5 | 0), P, i * 7 + j);
+    if (rnd(5) < 0.35) { const [px, py] = pt(6); R(g, px, py, 1, 1, P.escuro); R(g, px + 3, py + 1, 2, 1, P.escuro); R(g, px + 1, py + 3, 1, 1, P.luz); }
+    if (rnd(7) < 0.1) pedrinha(g, ...pt(8), P, '#8a7aa8');
+    if (rnd(11) < 0.05) { const [px, py] = pt(12), cc = rnd(13) < 0.5 ? ['#3ad8f0', '#c8fbff'] : ['#ff6ad8', '#ffd0f4']; R(g, px, py, 1, 3, cc[0]); R(g, px + 1, py - 1, 1, 4, cc[0]); R(g, px + 1, py - 1, 1, 1, cc[1]); R(g, px + 2, py + 1, 1, 2, cc[0]); R(g, px - 1, py + 3, 5, 1, P.escuro); }
+  } else if (tema === 'cidade') {
+    if (rnd(9) < 0.09) poca(g, ...pt(10), 3 + (rnd(12) * 2 | 0), 'rgba(60,80,140,.75)', 'rgba(220,230,255,.8)');
+    if (rnd(13) < 0.12) racha(g, ...pt(14), 4, P, i * 5 + j);
+  } else if (tema === 'fabrica') {
+    if (rnd(3) < 0.5) racha(g, ...pt(4), 4 + (rnd(9) * 6 | 0), P, i * 7 + j);
+    if (rnd(5) < 0.08) poca(g, ...pt(6), 3 + (rnd(12) * 3 | 0), '#2a2236', '#9a6ae0');
+    if (rnd(7) < 0.4) { const [px, py] = pt(8); R(g, px, py, 2, 2, '#6a6070'); R(g, px, py, 1, 1, '#c8c0d0'); }
+    if (h < 0.12) {   // chapa de metal rebitada
+      const px = x + 2, py = y + 3; R(g, px, py, 12, 9, P.tons[1]); R(g, px, py, 12, 1, P.luz); R(g, px, py + 9, 12, 1, P.escuro); R(g, px + 12, py, 1, 10, P.escuro);
+      for (const [rx, ry] of [[1, 2], [10, 2], [1, 7], [10, 7]]) { R(g, px + rx, py + ry, 1, 1, '#d8d0e0'); R(g, px + rx, py + ry + 1, 1, 1, P.escuro); }
+    }
+  }
 }
 // penhasco com os tiles do tileset: fileira de cima (com grama) e de baixo (arredondada)
 function penhArte(g, x, y, i, j, tema, base) {
@@ -565,16 +725,10 @@ function penhArte(g, x, y, i, j, tema, base) {
   else g.drawImage(T, w ? 16 : e ? 80 : 48, y0, 16, 16, x, y, 16, 16);
 }
 function desenhaTerrenoArte(g) {
+  baseArte(g);
   for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
     const k = TERRA[idx(i, j)];
     if (k >= 0) chaoArte(g, i * T, j * T, i, j, REGIOES[k].tema);
-  }
-  // emendas serrilhadas entre mundos
-  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
-    const a = TERRA[idx(i, j)]; if (a < 0) continue;
-    const cor = palArte(REGIOES[a].tema).claro;
-    if (terraT(i + 1, j) && TERRA[idx(i + 1, j)] !== a) for (let r = 0; r < 16; r += 2) R(g, (i + 1) * T, j * T + r, 1 + (hash(i * 5 + r, j) * 3 | 0), 2, cor);
-    if (terraT(i, j + 1) && TERRA[idx(i, j + 1)] !== a) for (let r = 0; r < 16; r += 2) R(g, i * T + r, (j + 1) * T, 2, 1 + (hash(i, j * 5 + r) * 3 | 0), cor);
   }
   // contorno nas bordas expostas, cantos arredondados
   for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
@@ -711,6 +865,15 @@ function montaCamadas() {
     if (x < MW - 1) rel(x, y, D[k + 1] + 3); if (y < MH - 1) rel(x, y, D[k + MW] + 3);
     if (x < MW - 1 && y < MH - 1) rel(x, y, D[k + MW + 1] + 4); if (x > 0 && y < MH - 1) rel(x, y, D[k + MW - 1] + 4);
   }
+  SOMBRA1 = novoCv(MAPA_W, MAPA_H);
+  const sg = SOMBRA1.getContext('2d');
+  sg.drawImage(TERRA1, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = 'rgba(8,40,90,0.34)'; sg.fillRect(0, 0, MAPA_W, MAPA_H);
+  REFLEXO = [];
+  for (let y = 1; y < MH; y++) for (let x = 0; x < MW; x++) {
+    if (MASC[x + y * MW]) continue;
+    for (let s = 1; s <= 7 && y - s >= 0; s++) if (MASC[x + (y - s) * MW]) { if (s > 1) REFLEXO.push([x * MK, y * MK, s, hash(x, y + 77)]); break; }
+  }
+  rotasBarcos();
   RASO1 = novoCv(MAPA_W, MAPA_H);
   const r = RASO1.getContext('2d');
   COSTA = [];
@@ -724,6 +887,16 @@ function montaCamadas() {
     else if (v <= 16) cor = A ? 'rgba(71,243,255,0.55)' : 'rgba(80,190,245,0.38)';
     else if (v <= 26) cor = A ? 'rgba(45,214,252,0.45)' : 'rgba(60,160,235,0.2)';
     if (cor) { r.fillStyle = cor; r.fillRect(x * MK, y * MK, MK, MK); }
+  }
+}
+// rotas dos barquinhos: faixas de mar aberto verificadas na máscara
+let BARCOS = [];
+function rotasBarcos() {
+  BARCOS = [];
+  for (const [x0, x1, y, cor, v] of [[24, 300, 128, '#c8463a', 0.11], [960, 1130, 330, '#3a7ae8', 0.16], [560, 700, 376, '#e8a020', 0.13], [380, 470, 30, '#3ac85a', 0.2]]) {
+    let livreMar = true;
+    for (let x = x0 - 14; x <= x1 + 14 && livreMar; x += 4) for (const dy of [-14, 0, 5]) if (!agua(x, y + dy)) { livreMar = false; break; }
+    if (livreMar) BARCOS.push({ x0, x1, y, cor, v, ph: hash(x0, y) * TAU });
   }
 }
 function agua(x, y) {
@@ -767,6 +940,7 @@ function garanteCache(k) {
   g.fillStyle = sol; g.fillRect(0, 0, MAPA_W, MAPA_H);
   g.imageSmoothingEnabled = false;
   g.drawImage(RASO1, 0, 0, MAPA_W, MAPA_H);
+  g.drawImage(SOMBRA1, 4, 7, MAPA_W, MAPA_H);
   g.drawImage(TERRA1, 0, 0, MAPA_W, MAPA_H);
   for (const [, fn] of ESTATICO_L) { g.save(); g.imageSmoothingEnabled = false; fn(g); g.restore(); }
   g.imageSmoothingEnabled = true;
@@ -898,11 +1072,109 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
   let bloqueio = 0;
   let nuvens = [];
 
-  function alvoCamera() {
+  // ---------- câmera com zoom (mouse/toque) ----------
+  let zoom = 1, zoomAlvo = 1, ancora = null, livre = false, rota = [];
+  const ZMIN = 0.75, ZMAX = 3;
+  const limitaCam = (x, y, z = zoom) => {
+    const vw = W / z, vh = H / z, topo = TOPO / z;
     return {
-      x: Math.max(0, Math.min(MAPA_W - W, cx - W / 2)),
-      y: Math.max(-TOPO, Math.min(MAPA_H - H, cy - (H + TOPO) / 2)),
+      x: vw >= MAPA_W ? (MAPA_W - vw) / 2 : Math.max(0, Math.min(MAPA_W - vw, x)),
+      y: vh + topo >= MAPA_H ? (MAPA_H - vh - topo) / 2 - topo : Math.max(-topo, Math.min(MAPA_H - vh, y)),
     };
+  };
+  function alvoCamera() {
+    return limitaCam(cx - W / zoom / 2, cy - (H / zoom + TOPO / zoom) / 2);
+  }
+  function vaiPara(x, y) { const ac = limitaCam(x - W / zoom / 2, y - (H / zoom + TOPO / zoom) / 2); cam.x = lerp(cam.x, ac.x, 0.08); cam.y = lerp(cam.y, ac.y, 0.08); }
+  const zoomPadrao = () => { zoomAlvo = 1; ancora = null; livre = false; };
+  // tela (px CSS do canvas) → coordenadas lógicas W×H
+  let tela = null;
+  const logico = e => { const r = tela.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+  const ptrs = new Map();
+  let arrasto = null, pinca = null;
+  function mudaZoom(z, sx, sy) {
+    zoomAlvo = Math.max(ZMIN, Math.min(ZMAX, z));
+    ancora = { sx, sy, wx: cam.x + sx / zoom, wy: cam.y + sy / zoom };
+    livre = true;
+  }
+  // rota até um nó (clique): BFS pelos caminhos abertos
+  function rotaAte(alvo) {
+    const prev = { [atual]: null }, fila = [atual];
+    while (fila.length) {
+      const u = fila.shift(); if (u === alvo) break;
+      GEO.forEach(g => {
+        if (!caminhoAberto(g.c)) return;
+        const v = g.c.de === u ? g.c.para : g.c.para === u ? g.c.de : null;
+        if (!v || v in prev || !faseLiberada(v)) return;
+        prev[v] = { u, g, sentido: g.c.de === u ? 1 : -1 }; fila.push(v);
+      });
+    }
+    if (!(alvo in prev)) return [];
+    const r = []; for (let v = alvo; prev[v]; v = prev[v].u) r.unshift({ g: prev[v].g, sentido: prev[v].sentido, destino: v });
+    return r;
+  }
+  function partida(p) { andando = { g: p.g, sentido: p.sentido, destino: p.destino, dist: p.sentido > 0 ? 0 : p.g.total }; }
+  const EV = {
+    wheel(e) {
+      e.preventDefault();
+      const [sx, sy] = logico(e);
+      mudaZoom(zoomAlvo * Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0018), sx, sy);
+    },
+    pointerdown(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      try { tela.setPointerCapture?.(e.pointerId); } catch (_) {}
+      ptrs.set(e.pointerId, logico(e));
+      if (ptrs.size === 1) { const [sx, sy] = ptrs.get(e.pointerId); arrasto = { sx, sy, cx0: cam.x, cy0: cam.y, mov: 0 }; pinca = null; }
+      else if (ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()];
+        pinca = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: zoomAlvo }; arrasto = null;
+      }
+    },
+    pointermove(e) {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.set(e.pointerId, logico(e));
+      if (pinca && ptrs.size >= 2) {
+        const [a, b] = [...ptrs.values()];
+        mudaZoom(pinca.z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinca.d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      } else if (arrasto) {
+        const [sx, sy] = ptrs.get(e.pointerId);
+        arrasto.mov = Math.max(arrasto.mov, Math.hypot(sx - arrasto.sx, sy - arrasto.sy));
+        if (arrasto.mov > 3) {
+          livre = true; ancora = null;
+          const l = limitaCam(arrasto.cx0 - (sx - arrasto.sx) / zoom, arrasto.cy0 - (sy - arrasto.sy) / zoom);
+          cam.x = l.x; cam.y = l.y;
+        }
+      }
+    },
+    pointerup(e) {
+      if (!ptrs.has(e.pointerId)) return;
+      const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
+      if (arrasto && arrasto.mov <= 3 && !pinca && !andando && !revelando.length && entrando === 0) {   // clique: ir até o nó
+        const wx = cam.x + p[0] / zoom, wy = cam.y + p[1] / zoom;
+        let melhor = null, dm = 14;
+        for (const id in NOS) { const n = NOS[id], d = Math.hypot(n.x - wx, n.y - 4 - wy); if (d < (n.chefe ? 18 : dm) && faseLiberada(id)) { melhor = id; dm = d; } }
+        if (melhor && melhor !== atual) { rota = rotaAte(melhor); if (rota.length) { partida(rota.shift()); livre = false; (SFX?.mapMove ?? SFX?.jump)?.(); } }
+        else if (melhor === atual && faseLiberada(atual)) { entrando = 0.0001; (SFX?.enter ?? SFX?.clear)?.(); }
+      }
+      if (ptrs.size < 2) pinca = null;
+      if (!ptrs.size) arrasto = null;
+      else if (ptrs.size === 1) { const [q] = [...ptrs.values()]; arrasto = { sx: q[0], sy: q[1], cx0: cam.x, cy0: cam.y, mov: 99 }; }
+    },
+    dblclick(e) { e.preventDefault(); zoomPadrao(); },
+    keydown(e) { if (e.key === '0' || e.code === 'Numpad0') zoomPadrao(); else if (e.key === '+' || e.key === '=') mudaZoom(zoomAlvo * 1.25, W / 2, H / 2); else if (e.key === '-') mudaZoom(zoomAlvo / 1.25, W / 2, H / 2); },
+  };
+  EV.pointercancel = EV.pointerup;
+  let toqueAntes = '';
+  function ligaMouse() {
+    if (!temDOM() || tela) return;
+    tela = document.getElementById('tela'); if (!tela) return;
+    toqueAntes = tela.style.touchAction; tela.style.touchAction = 'none';
+    for (const k in EV) (k === 'keydown' ? window : tela).addEventListener(k, EV[k], { passive: false });
+  }
+  function desligaMouse() {
+    if (!tela) return;
+    for (const k in EV) (k === 'keydown' ? window : tela).removeEventListener(k, EV[k], { passive: false });
+    tela.style.touchAction = toqueAntes; tela = null; ptrs.clear(); arrasto = pinca = null;
   }
 
   function escolheCaminho(vx, vy) {
@@ -926,11 +1198,13 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
     atual = andando.destino;
     const n = NOS[atual]; cx = n.x; cy = n.y;
     andando = null;
+    if (rota.length) partida(rota.shift());
     estado.posMapa = atual;
     salva();
   }
 
-  const visivel = (x, y, m = 30) => x > cam.x - m && x < cam.x + W + m && y > cam.y - m && y < cam.y + H + m;
+  let VW = W, VH = H;              // tamanho da vista em px do mundo (muda com o zoom)
+  const visivel = (x, y, m = 30) => x > cam.x - m && x < cam.x + VW + m && y > cam.y - m && y < cam.y + VH + m;
 
   // trilhas já reveladas: camada pixel 1×, refeita só quando o conjunto muda
   function trilhasProntas() {
@@ -939,16 +1213,20 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
     const chave = MODO_CAM + ids.join(',');
     if (TRILHAS && chave === trilhasChave) return TRILHAS;
     TRILHAS = TRILHAS || novoCv(MAPA_W, MAPA_H);
+    const aux = novoCv(MAPA_W, MAPA_H), ac = aux.getContext('2d');
+    ids.forEach(i => desenhaTrilha(ac, GEO[i]));
     const c = TRILHAS.getContext('2d');
     c.clearRect(0, 0, MAPA_W, MAPA_H);
-    ids.forEach(i => desenhaTrilha(c, GEO[i]));
+    // sombra suave sob a trilha (lê melhor sobre o chão texturizado)
+    c.save(); c.globalAlpha = 0.35; c.filter = 'brightness(0)'; c.drawImage(aux, 1, 2); c.restore();
+    c.drawImage(aux, 0, 0);
     trilhasChave = chave;
     return TRILHAS;
   }
 
   function desenhaAgua(c) {
-    const x0 = Math.floor(cam.x / 14) - 1, x1 = Math.ceil((cam.x + W) / 14) + 1;
-    const y0 = Math.floor(cam.y / 12) - 1, y1 = Math.ceil((cam.y + H) / 12) + 1;
+    const x0 = Math.floor(cam.x / 14) - 1, x1 = Math.ceil((cam.x + VW) / 14) + 1;
+    const y0 = Math.floor(cam.y / 12) - 1, y1 = Math.ceil((cam.y + VH) / 12) + 1;
     for (let gy = y0; gy < y1; gy++) for (let gx = x0; gx < x1; gx++) {
       const h = hash(gx + 500, gy + 900);
       if (h > 0.3) continue;
@@ -960,12 +1238,19 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
       R(c, x - 3, y, 2, 1, cor); R(c, x - 1, y - 1, 2, 1, cor); R(c, x + 1, y, 2, 1, cor);
       if (h < 0.04 && f > 0.85) { const s = '#ffffff'; R(c, x, y - 4, 1, 3, s); R(c, x - 1, y - 3, 3, 1, s); brilho(c, x + 0.5, y - 2.5, 6, '255,255,255', (f - 0.85) * 4); }
     }
+    // reflexo das ilhas: faixas tremulando na água logo abaixo dos penhascos
+    for (const [x, y, d, h] of REFLEXO) {
+      if (x < cam.x - 4 || x > cam.x + VW + 4 || y < cam.y - 4 || y > cam.y + VH + 4) continue;
+      const v = Math.sin(t * 2.6 + y * 0.9 + h * 6 + Math.sin(x * 0.11 + t) * 1.5);
+      if (v > 0.72) { c.fillStyle = `rgba(255,255,255,${(0.32 - d * 0.035).toFixed(3)})`; c.fillRect(x + Math.round(Math.sin(t * 1.7 + y) * 1), y, 3, 1); }
+      else if (v < -0.8) { c.fillStyle = 'rgba(10,40,90,0.22)'; c.fillRect(x, y, 2, 1); }
+    }
     // espuma da costa piscando (3 níveis, em pixel)
     const lv = ['rgba(255,255,255,0.35)', 'rgba(255,255,255,0.6)', 'rgba(255,255,255,0.9)'];
     for (let n = 0; n < 3; n++) {
       c.fillStyle = lv[n];
       for (const [x, y, h] of COSTA) {
-        if (x < cam.x - 4 || x > cam.x + W + 4 || y < cam.y - 4 || y > cam.y + H + 4) continue;
+        if (x < cam.x - 4 || x > cam.x + VW + 4 || y < cam.y - 4 || y > cam.y + VH + 4) continue;
         const v = Math.sin(t * 2.2 + h * 40 + x * 0.04);
         if (v > 0.25 + n * 0.25 && v <= 0.5 + n * 0.25) c.fillRect(x, y, MK, MK);
       }
@@ -978,8 +1263,16 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
       const b = (Math.sin(t * 2.5 + x * 0.13) + 1) / 2;
       brilho(c, x, y - 5, 14 + b * 4, rosa ? '255,110,220' : '90,240,255', 0.2 + b * 0.25, true);
       if (b > 0.8) { const s = '#ffffff'; R(c, x - 1, y - 12, 1, 3, s); R(c, x - 2, y - 11, 3, 1, s); }
+      // de vez em quando pisca forte e mostra uma silhueta (Bigode ou Lia) lá dentro
+      const fl = Math.sin(t * 0.9 + x * 1.7);
+      if (fl > 0.93) {
+        brilho(c, x, y - 6, 22, rosa ? '255,140,230' : '140,250,255', (fl - 0.93) * 12, true);
+        const sc = 'rgba(40,10,70,0.75)';
+        if (rosa) { R(c, x - 1, y - 9, 3, 4, sc); R(c, x - 1, y - 11, 3, 2, sc); R(c, x - 2, y - 11, 1, 1, sc); R(c, x + 1, y - 12, 1, 1, sc); }
+        else { R(c, x - 3, y - 7, 5, 2, sc); R(c, x + 1, y - 9, 2, 2, sc); R(c, x + 2, y - 10, 1, 1, sc); R(c, x - 4, y - 8, 1, 1, sc); }
+      }
     }
-    if (cam.x + W > 650 && cam.x < 940) {
+    if (cam.x + VW > 650 && cam.x < 940) {
       for (const [x, y, h] of DECOR.janelas) {
         if (!visivel(x, y, 4)) continue;
         if (Math.sin(t * (0.25 + h * 0.7) + h * 50) <= -0.3) continue;
@@ -999,11 +1292,13 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
     }
     for (const [x, y] of DECOR.fumaca) {
       if (!visivel(x, y, 60)) continue;
+      const roxo = DECOR.sinal && DECOR.sinal[0] === x && DECOR.sinal[1] === y;
       c.save();
       for (let p = 0; p < 7; p++) {
         const ph = (t * 0.35 + p / 7 + x * 0.013) % 1;
         const r = 2 + ph * 7, k = 210 - ph * 60;
-        c.fillStyle = `rgba(${k | 0},${k | 0},${(k + 8) | 0},${(0.55 * (1 - ph)).toFixed(3)})`;
+        c.fillStyle = roxo ? `rgba(${(k * 0.62) | 0},${(k * 0.36) | 0},${(k * 0.95) | 0},${(0.65 * (1 - ph)).toFixed(3)})`
+          : `rgba(${k | 0},${k | 0},${(k + 8) | 0},${(0.55 * (1 - ph)).toFixed(3)})`;
         c.beginPath(); c.arc(x + Math.sin(ph * 5 + p) * 2 + ph * 14, y - ph * 34, r, 0, TAU); c.fill();
       }
       c.restore();
@@ -1038,6 +1333,61 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
       const cor = ph > 5 ? '#ffe040' : '#ffb0d0';
       R(c, x, y, 1, 2, '#3a2a2a'); R(c, x - 2, y - a, 2, 2 - a, cor); R(c, x + 1, y - a, 2, 2 - a, cor);
     }
+    // vaga-lumes na cidade (noite)
+    for (const [bx, by, ph] of DECOR.vagalumes || []) {
+      const x = Math.round(bx + Math.sin(t * 0.5 + ph) * 10 + Math.sin(t * 1.3 + ph * 3) * 3), y = Math.round(by + Math.sin(t * 0.7 + ph * 2) * 6);
+      if (!visivel(x, y)) continue;
+      const a = Math.max(0, Math.sin(t * 2 + ph * 5));
+      if (a < 0.15) continue;
+      brilho(c, x + 0.5, y + 0.5, 6, '200,255,90', a * 0.7, true);
+      R(c, x, y, 1, 1, a > 0.6 ? '#f4ffb0' : '#b8e050');
+    }
+    // barquinhos
+    for (const b of BARCOS) {
+      const u = (Math.sin(t * b.v + b.ph) + 1) / 2, x = Math.round(lerp(b.x0, b.x1, u)), y = Math.round(b.y + Math.sin(t * 2 + b.ph) * 0.6);
+      if (!visivel(x, y)) continue;
+      const dir = Math.cos(t * b.v + b.ph) >= 0 ? 1 : -1, bob = Math.sin(t * 3 + b.ph) > 0.4 ? 1 : 0;
+      for (let k = 1; k < 5; k++) R(c, x - dir * (6 + k * 3), y + 2 + (k % 2), 2, 1, `rgba(255,255,255,${(0.5 - k * 0.1).toFixed(2)})`);
+      elipseP(c, x, y + 3, 7, 1, 'rgba(8,40,90,.35)');
+      R(c, x - 6, y - bob, 12, 2, b.cor); R(c, x - 5, y + 2 - bob, 10, 1, '#5a2a1a'); R(c, x - 6, y - bob, 12, 1, '#ffd8a0');
+      R(c, x, y - 11 - bob, 1, 11, '#4a2a1a');
+      for (let r = 0; r < 8; r++) R(c, dir > 0 ? x + 1 : x - 1 - Math.ceil(r * 0.7), y - 10 + r - bob, Math.ceil(r * 0.7), 1, r < 2 ? '#ffffff' : '#f0ece0');
+      R(c, x, y - 12 - bob, 2, 1, '#e8344a');
+    }
+  }
+  // gaivotas voando (por cima de tudo, com sombra no chão/mar)
+  function desenhaGaivotas(c) {
+    for (let i = 0; i < 6; i++) {
+      const v = 14 + hash(i, 91) * 10, x = ((hash(i, 92) * (MAPA_W + 200) + t * v) % (MAPA_W + 200)) - 100;
+      const y = Math.round(30 + hash(i, 93) * 300 + Math.sin(t * 0.6 + i) * 10), xr = Math.round(x);
+      if (!visivel(xr, y, 40)) continue;
+      const a = Math.floor(t * 5 + i * 1.7) % 3;
+      c.fillStyle = 'rgba(8,30,60,.18)'; c.fillRect(xr + 10, y + 22, 5, 1);
+      c.fillStyle = '#ffffff';
+      c.fillRect(xr, y, 1, 1); c.fillRect(xr + 4, y, 1, 1); c.fillRect(xr + 2, y + 1, 1, 1);
+      if (a === 0) { c.fillRect(xr - 2, y - 1, 2, 1); c.fillRect(xr + 5, y - 1, 2, 1); c.fillRect(xr + 1, y + 1, 1, 1); c.fillRect(xr + 3, y + 1, 1, 1); }
+      else if (a === 1) { c.fillRect(xr - 2, y, 2, 1); c.fillRect(xr + 5, y, 2, 1); c.fillRect(xr + 1, y + 1, 3, 1); }
+      else { c.fillRect(xr - 2, y + 1, 3, 1); c.fillRect(xr + 4, y + 1, 3, 1); }
+      c.fillStyle = '#ffb020'; c.fillRect(xr + 2, y + 2, 1, 1);
+    }
+  }
+  // Sinal do Esquecimento: anéis violeta pulsando no céu a partir da chaminé da fábrica
+  function desenhaSinal(c) {
+    if (!DECOR.sinal) return;
+    const [sx, sy] = DECOR.sinal, top = sy - 34;
+    c.save(); c.imageSmoothingEnabled = true;
+    for (let n = 0; n < 3; n++) {
+      const ph = (t * 0.22 + n / 3) % 1, r = 8 + ph * 250, a = Math.pow(1 - ph, 1.6) * 0.55;
+      if (!(sx + r > cam.x && sx - r < cam.x + VW && top + r * 0.6 > cam.y && top - r * 0.6 < cam.y + VH)) continue;
+      c.lineWidth = 1 + 3 * (1 - ph); c.strokeStyle = `rgba(150,70,240,${a.toFixed(3)})`;
+      c.beginPath(); c.ellipse(sx, top, r, r * 0.6, 0, 0, TAU); c.stroke();
+      c.lineWidth = 1; c.strokeStyle = `rgba(240,200,255,${(a * 0.7).toFixed(3)})`;
+      c.beginPath(); c.ellipse(sx, top, r - 1.5, r * 0.6 - 1, 0, 0, TAU); c.stroke();
+    }
+    c.restore();
+    const p = (Math.sin(t * 3) + 1) / 2;
+    brilho(c, sx, top, 18 + p * 8, '170,80,255', 0.45 + p * 0.3, true);
+    brilho(c, sx, top, 6, '255,220,255', 0.6, true);
   }
 
   function elevacao() {
@@ -1066,6 +1416,13 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
           if (Math.sin(t * 6 + s * 2) > -0.2) { R(c, sx, sy - 1, 1, 3, '#fff6c0'); R(c, sx - 1, sy, 3, 1, '#fff6c0'); }
         }
       }
+      // hierarquia: fase aberta e ainda não vencida pulsa; a fase atual ganha um anel no chão
+      if (lib && !ok) { const b = (Math.sin(t * 3.2 + n.x * 0.1) + 1) / 2; brilho(c, n.x, n.y + 2, (n.chefe ? 22 : 15) + b * 4, '255,226,120', 0.18 + b * 0.2, true); }
+      if (id === atual && !andando) {
+        const b = (Math.sin(t * 4) + 1) / 2, rx = (n.chefe ? 15 : 11) + Math.round(b * 2), yy = n.y + (n.chefe ? 6 : 5);
+        c.save(); c.imageSmoothingEnabled = true; c.strokeStyle = `rgba(255,255,255,${(0.45 + b * 0.35).toFixed(2)})`; c.lineWidth = 1;
+        c.beginPath(); c.ellipse(n.x, yy, rx, rx * 0.38, 0, 0, TAU); c.stroke(); c.restore();
+      }
       if (n.chefe) { castelo(c, n.x, n.y + 4, !lib ? 'cinza' : ok ? 'ok' : 'aberto', t); continue; }
       const bx = n.x - 8, by = n.y - 11;
       R(c, bx + 1, by + 16, 15, 2, 'rgba(10,20,10,.35)');
@@ -1075,7 +1432,7 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
 
   function desenhaNuvens(c) {
     c.save(); c.imageSmoothingEnabled = true;
-    const vis = nuvens.filter(nv => !(nv.x + nv.w < cam.x - 30 || nv.x - 30 > cam.x + W));
+    const vis = nuvens.filter(nv => !(nv.x + nv.w < cam.x - 30 || nv.x - 30 > cam.x + VW));
     c.fillStyle = 'rgba(10,30,60,0.13)';
     for (const nv of vis) { c.beginPath(); for (const [ox, oy, r] of nv.bolhas) { c.moveTo(nv.x + ox + 10 + r, nv.y + oy + 34); c.arc(nv.x + ox + 10, nv.y + oy + 34, r, 0, TAU); } c.fill(); }
     for (const nv of vis) {
@@ -1129,9 +1486,11 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
   }
 
   return {
-    _cam(x, y) { cam = { x, y }; cx = x + W / 2; cy = y + H / 2; },  // depuração
+    _cam(x, y, z) { zoom = zoomAlvo = z || 1; cam = { x, y }; cx = x + W / zoom / 2; cy = y + H / zoom / 2; livre = !!z; ancora = null; },  // depuração
+    _zoom: () => zoom,
     entra(dados) {
       montaCamadas();
+      ligaMouse(); rota = [];
       atual = estado.posMapa in NOS ? estado.posMapa : '1-1';
       if (dados?.id && dados.id in NOS) atual = dados.id;
       const n = NOS[atual]; cx = n.x; cy = n.y;
@@ -1157,6 +1516,12 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
 
     atualiza(dt) {
       t += dt;
+      if (Math.abs(zoom - zoomAlvo) > 0.0005) {
+        zoom = lerp(zoom, zoomAlvo, Math.min(1, dt * 12));
+        if (Math.abs(zoom - zoomAlvo) < 0.002) zoom = zoomAlvo;
+        if (ancora) { const l = limitaCam(ancora.wx - ancora.sx / zoom, ancora.wy - ancora.sy / zoom); cam.x = l.x; cam.y = l.y; }
+      } else ancora = null;
+      VW = W / zoom; VH = H / zoom;
       if (bloqueio > 0) bloqueio -= dt;
       for (const nv of nuvens) { nv.x += nv.v * dt; if (nv.x > MAPA_W + 40) nv.x = -nv.w - 20; }
 
@@ -1167,8 +1532,7 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
         r.prog += dt * vRev;
         const g = GEO[r.i];
         const [px_, py_] = pontoEm(g, r.prog);
-        const ac = { x: Math.max(0, Math.min(MAPA_W - W, px_ - W / 2)), y: Math.max(-TOPO, Math.min(MAPA_H - H, py_ - (H + TOPO) / 2)) };
-        cam.x = lerp(cam.x, ac.x, 0.08); cam.y = lerp(cam.y, ac.y, 0.08);
+        vaiPara(px_, py_);
         if (Math.floor((r.prog - dt * vRev) / 30) !== Math.floor(r.prog / 30)) SFX?.mapMove?.();
         if (r.prog >= g.total + 20) revelando.shift();
         return;
@@ -1194,6 +1558,7 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
         if (Input.esq) vx = -1; else if (Input.dir) vx = 1;
         else if (Input.cima) vy = -1; else if (Input.baixo) vy = 1;
         if (vx || vy) {
+          livre = false; ancora = null;
           const esc = escolheCaminho(vx, vy);
           if (esc) {
             andando = { g: esc.g, sentido: esc.sentido, destino: esc.destino, dist: esc.sentido > 0 ? 0 : esc.g.total };
@@ -1208,16 +1573,19 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
           entrando = 0.0001; (SFX?.enter ?? SFX?.clear)?.();
         }
       }
-      const a = alvoCamera();
-      cam.x = lerp(cam.x, a.x, 0.1); cam.y = lerp(cam.y, a.y, 0.1);
+      if (andando) livre = false;
+      if (!livre) { const a = alvoCamera(); cam.x = lerp(cam.x, a.x, 0.1); cam.y = lerp(cam.y, a.y, 0.1); }
+      else { const l = limitaCam(cam.x, cam.y); cam.x = l.x; cam.y = l.y; }
     },
 
     desenha(c) {
       const k = Math.round(c.getTransform().a) || 1;   // px reais por px lógico (buffer superamostrado)
       garanteCache(k);
       c.fillStyle = '#103f88'; c.fillRect(0, 0, W, H);
-      const ox = Math.round(cam.x * k) / k, oy = Math.round(cam.y * k) / k;
+      VW = W / zoom; VH = H / zoom;
+      const kz = k * zoom, ox = Math.round(cam.x * kz) / kz, oy = Math.round(cam.y * kz) / kz;
       c.save();
+      c.scale(zoom, zoom);
       c.translate(-ox, -oy);
       c.imageSmoothingEnabled = false;
       if (CACHE) c.drawImage(CACHE, 0, 0, MAPA_W, MAPA_H);
@@ -1249,7 +1617,9 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
         estado: est, t, dir: dirX, forma: estado.forma, cao: caoAtual(), piscando: !andando && (t % 3.2) < 0.12,
       });
 
+      desenhaGaivotas(c);
       desenhaNuvens(c);
+      desenhaSinal(c);
       c.restore();
 
       const vin = vinheta(); if (vin) { c.save(); c.imageSmoothingEnabled = true; c.drawImage(vin, 0, 0, W, H); c.restore(); }
@@ -1260,16 +1630,16 @@ export function criaCenaMapa({ aoEntrarFase } = {}) {
         c.fillStyle = '#000';
         c.beginPath();
         c.rect(0, 0, W, H);
-        c.arc(cx - ox, pes - oy - 8, r, 0, Math.PI * 2, true);
+        c.arc((cx - ox) * zoom, (pes - 8 - oy) * zoom, r, 0, Math.PI * 2, true);
         c.fill('evenodd');
         c.restore();
       }
 
       desenhaPainel(c);
       if (revelando.length) { if (Math.floor(t * 3) % 2) rodape(c, 'NOVO CAMINHO!', '#ffd23a'); }
-      else if (!andando && entrando <= 0) rodape(c, '← → ↑ ↓ ANDAR  ·  ESPAÇO ENTRAR  ·  AÇÃO TROCAR CÃO', '#f4f0ff');
+      else if (!andando && entrando <= 0) rodape(c, livre || zoom !== 1 ? 'RODA: ZOOM  ·  ARRASTAR: MOVER  ·  0 / DUPLO CLIQUE: VOLTAR' : (Math.floor(t / 5) % 2 ? 'RODA: ZOOM  ·  ARRASTAR: MOVER  ·  CLIQUE: IR À FASE' : '← → ↑ ↓ ANDAR  ·  ESPAÇO ENTRAR  ·  AÇÃO TROCAR CÃO'), '#f4f0ff');
     },
 
-    sai() { andando = null; entrando = 0; },
+    sai() { andando = null; entrando = 0; rota = []; desligaMouse(); },
   };
 }
