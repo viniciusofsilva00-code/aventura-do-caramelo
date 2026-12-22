@@ -3,12 +3,13 @@
 > **"Caramelo e a Ordem da Lanterna"** se passa da Noite das Lanternas (outono de 1.312 N.L.) até o fim do inverno. É a história de um ladrão que não queria precisar de ninguém e acabou acendendo uma luz para todos.
 
 ## O motor da história
-- **O Pavio:** o coração original da Grande Lanterna, criado por Selene. Sem ele, nenhuma Lanterna pode ser reacendida, nem a de Vesper. Ele foi parar, por acaso, **nas patas de um ladrão**.
-- **A busca:** o Pavio está "frio". Para acender de novo, precisa ser banhado nas **Seis Chamas dos Povos**, uma de cada povo do reino. Cada Chama só é dada a quem ajuda aquele povo. É a regra do mundo (Lei 1: ninguém acende sozinho) transformada em estrutura de jogo.
-- **Três lados querem o Pavio:**
-  - **Vesper**, para a Lanterna Cinza;
-  - **Bastião e a Ordem**, para reacender a Lanterna antiga e manter o Registro;
-  - **o grupo**, que no começo nem sabe o que quer.
+- **O ovo:** o último ovo de Lumidrago, tirado da mãe acorrentada há 900 anos e escondido pela Casa Granito. Na Noite do Apagar, cai **nas patas de um ladrão**.
+- **O que nasce:** a **Fagulha**, filhote de dragão que se liga ao Caramelo, à Floquinho e aos Pequenos. É o primeiro dragão em 900 anos que escolhe seus laços.
+- **A busca:** a Fagulha nasce fraca, longe da mãe. Para crescer e poder libertar Âmbar, precisa provar as **Seis Chamas dos Povos**, como os dragões antigos faziam. Cada povo só dá a sua Chama a quem o ajuda. A Lei 1 (ninguém acende sozinho) vira estrutura de jogo: cada Chama é uma região, e cada região, um laço.
+- **Três lados querem o dragão:**
+  - **Vesper**, para arrancar o fogo dele e trazer a irmã de volta;
+  - **Bastião e a Ordem**, para acorrentá-lo como a mãe e acender uma Lanterna nova, com o Registro;
+  - **o grupo**, que no começo só quer vendê-lo e depois daria a vida por ele.
 
 ## Prólogo: "A Noite das Lanternas" (jogável, ~10 min)
 1. **O golpe do ano:**
@@ -16,25 +17,23 @@
    - Tutorial de movimento pelos telhados.
    - Os Pequenos ajudam: Brasa distrai, Mandi vigia, Pé-de-Pano grita "corvo!" e Tico só observa.
 2. **A intrusa:** no sótão do sino, o esconderijo dele, está uma poodle de vestido de maga escondida: a **Floquinho**, fugida de casa. Os dois discutem ("isso aqui é MEU sino"; "isso aqui é ruína pública").
-3. **A Lanterna se apaga:**
-   - No auge da festa, quando todos soltam lanternas, a Grande Lanterna no horizonte **pisca e morre**.
-   - Silêncio no reino inteiro. Depois, gritos.
+3. **A Lanterna se apaga:** no auge da festa, a Grande Lanterna **pisca e morre**. Antes do silêncio, todo o reino ouve, por um segundo, **um canto muito triste**. Ninguém sabe de onde vem.
 4. **O saco:**
-   - Um guarda da Ordem, ferido, cai no Beco do Sino com um saco de veludo e morre pedindo: *"Não deixa… eles…"*
+   - Um guarda da Ordem, ferido, cai no Beco do Sino com um saco de veludo **quente** e morre pedindo: *"Não deixa… eles…"*
    - O Caramelo faz o que sabe fazer: **rouba o saco**.
 5. **A caçada:**
    - Cinzentos e uma husky de máscara de osso (a **Nevasca**) invadem a vila atrás do saco.
-   - Encurralados, Caramelo e Floquinho tocam o Pavio ao mesmo tempo, e ele **brilha**.
-   - Fuga pelos telhados: primeira troca de personagem e primeiro pulo triplo dela.
+   - Encurralados no sino, Caramelo e Floquinho abrem o saco: um **ovo de escama-âmbar**, que bate como um coração.
+   - O sino rachado **vibra sozinho**. Fuga pelos telhados: primeira troca de personagem e primeiro pulo triplo dela.
 6. **A Bruma:**
    - Ao amanhecer, a névoa cinza cobre a vila.
    - O Caramelo volta ao beco. Os Pequenos estão lá, ilesos. Brasa olha para ele e pergunta: *"Moço… você tá perdido?"*
    - Só o Tico, o que nunca falou, segura a ponta do cachecol dele e não solta. Não lembra, mas não solta.
 7. **O acordo:**
-   - A Floquinho explica o que sabe: só uma Lanterna acesa desfaz a Bruma, e aquilo no saco é o Pavio.
-   - O Caramelo: *"Então a gente vende pra quem for acender."*
-   - Ela: *"Ou a gente acende."*
-   - Ele aceita a parceria, por enquanto. *"Negócio. Não amizade."*
+   - A Floquinho reconhece o ovo pelos livros da Academia: *"Isso é impossível. Os dragões acabaram."*
+   - O Caramelo: *"Então vale uma fortuna."*
+   - Ela: *"Se a Bruma veio atrás disso, talvez isso seja o que acaba com ela."*
+   - Eles fazem um acordo: o lucro é dividido meio a meio. *"Negócio. Não amizade."*
 
 ## ATO I: "Negócio, não amizade"
 
@@ -44,10 +43,11 @@
   - **Paçoca**, caçadora de recompensas, captura os dois numa armadilha de túnel: 500 lumens da Ordem pela cabeça dele.
   - No caminho de volta, a Bruma ataca uma vila de lontras.
   - Paçoca tem que escolher entre o dinheiro e as lontrinhas. Escolhe as lontrinhas e solta os dois. *"Não fica achando que é amizade."* (Ela também diz "negócio".)
-- **Chama do Rio:** as lontras a dão ao grupo depois que a vila é salva.
+- **O nascimento:** na vila das lontras, durante uma tempestade, o ovo racha. A **Fagulha** nasce nas patas do Caramelo e da Floquinho, olha para os dois e espirra uma faísca no nariz dele. A Floquinho ri pela primeira vez no jogo.
+- **Chama do Rio:** as lontras a dão ao grupo depois que a vila é salva. A Fagulha come a Chama e cresce pela primeira vez.
 - **Chefe:** **o Cervo de Musgo**, guardião que esqueceu a floresta.
 - **Primeira vitória do lume:** a Floquinho cai num abismo e o lume dela acende pela primeira vez, para segurar o Caramelo. Ela não entende por quê. O jogador entende.
-- **Rival:** a Nevasca rouba a Chama e o grupo a recupera. Primeiro mini-chefe com ela.
+- **Rival:** a Nevasca tenta roubar a Fagulha. A Fagulha a queima sem querer, e a Nevasca recua, olhando o filhote como quem vê algo que não devia existir. Primeiro mini-chefe com ela.
 - **Ganho:** Paçoca entra no grupo (cavar); o Caramelo ganha **planar com a capa**.
 
 ### Capítulo 2: Academia de Altocéu (a Chama da Palavra)
@@ -60,7 +60,7 @@
 - **Mistério plantado:** nos arquivos, um nome raspado, **S. M.**, e uma planta da Lanterna "com um Registro que não estava no projeto original".
 - **Chefe:** **o Grimório Devorador**, um livro inchado de palavras esquecidas.
 - **Ganho:** a Chama da Palavra e as Runas da Floquinho. **Piu**, corvo desertor, cai ferido na janela e se junta como mensageiro.
-- **Gancho (o pecado do Caramelo):** à noite, o **Corvo-Mor Grael** aparece só para ele, com uma oferta. Se ele entregar o Pavio, Grael "cura" os Pequenos e dá ouro para um inverno inteiro. O Caramelo **não responde que não**.
+- **Gancho (o pecado do Caramelo):** à noite, o **Corvo-Mor Grael** aparece só para ele, com uma oferta. Se ele entregar o dragão, Grael "cura" os Pequenos e dá ouro para um inverno inteiro. *"É só um bicho, garoto. Os Pequenos são a sua família."* O Caramelo **não responde que não**.
 
 ## ATO II: "O que foi apagado"
 
@@ -83,8 +83,9 @@
 - **A grande revelação (meio do jogo):**
   - No **Livro das Casas** está o **Tratado da Cidadela**. A Lanterna foi reformada para iluminar só quem tem registro.
   - O Caramelo entende por que nunca foi guiado.
-  - E o Trovão conta: foi **Bastião** quem escondeu o Pavio antes do ataque, para que só a Ordem pudesse reacender a Lanterna. Do jeito antigo.
-- **A crise:** *"Então a gente tá carregando a luz que nunca foi pra gente?"* (Paçoca). Silêncio. O Caramelo: *"Então a gente acende ela diferente."*
+  - E o Trovão conta o maior segredo do reino: **a Grande Lanterna é um dragão acorrentado**. Âmbar, a mãe da Fagulha. Foi Bastião quem mandou tirar o ovo, para acorrentar o filhote também.
+  - A Fagulha, ouvindo o nome da mãe, fica cinza e não come por um dia inteiro.
+- **A crise:** *"Então a luz que a gente queria salvar é uma prisão?"* (Paçoca). Silêncio. O Caramelo: *"Então a gente não reacende. A gente solta."*
 - **Chefe:** **Grão-Mestre Bastião**, tomado pela Bruma do próprio orgulho. O Trovão o vence e arranca o brasão do peito dele: *"Este juramento estava pela metade."*
 - **Floquinho e a mãe:** ela enfrenta a Lady Orvalho: *"Eu não estou doente, mãe. Eu estou com os meus amigos."* A mãe não responde. Mas não chama os guardas.
 - **Ganho:** Trovão (escudo, brado) e a Chama do Lar, dada pelos cães da guarda que viram a luta.
@@ -95,13 +96,13 @@
   - A **Taverna do Javali Torto** vira o **hub** do grupo: fogueira, cozinha, diálogos. A **Pipoca** entra no grupo.
   - Os sem-Casa também têm uma Chama: a **lareira da taverna**, acesa há 300 anos por gente que nunca teve registro. É a Chama que o mundo nunca contou.
   - O **Grão**, filho da Pipoca, guarda o pântano para o Vesper. A Pipoca o escuta e admite que ele tem razão sobre a injustiça.
-- **A dúvida da Nevasca:** a Nevasca e o Grão, lendo juntos o diário do mestre, descobrem a verdade: a **Lanterna Cinza é uma ressurreição**. O reino nunca vai lembrar de novo. A Nevasca foge sem atacar.
+- **A dúvida da Nevasca:** a Nevasca e o Grão, lendo juntos o diário do mestre, descobrem a verdade: a Lanterna Cinza é uma **ressurreição**, e o preço é o **filhote de dragão morto** e o reino sem memória para sempre. A Nevasca, que já foi queimada pela Fagulha e não a esqueceu, foge sem atacar.
 - **Chefe:** **a Rainha-Sapo da Bruma.**
 - **O fundo do poço (fim do Ato II):**
   - Grael vem cobrar o acordo.
-  - O Caramelo diz não, mas tarde demais. O grupo descobre que ele **negociou o Pavio pelas costas**.
+  - O Caramelo diz não, mas tarde demais. O grupo descobre que ele **pensou em vender a Fagulha** pelas costas.
   - A Floquinho, a mais ferida: *"Negócio, não amizade. Você avisou."*
-  - Na confusão, Grael rouba o Pavio e **sequestra os Pequenos**. Vesper precisa do lume das memórias mais fortes, e nenhuma é mais forte do que o amor de quatro órfãos pelo irmão que eles esqueceram.
+  - Na confusão, Grael rouba a **Fagulha** e **sequestra os Pequenos**. Vesper precisa do lume das memórias mais fortes, e nenhuma é mais forte do que o amor de quatro órfãos pelo irmão que eles esqueceram.
   - O grupo se separa. O Caramelo parte sozinho, para o norte, à noite.
 
 ## ATO III: "Ninguém fica de fora"
@@ -132,14 +133,18 @@
 ### Capítulo 7: Torre de Lumen (o final)
 - A Torre, envolta em Bruma, pede todas as habilidades combinadas num labirinto vertical.
 - **Grael** é mini-chefe. Vencido, devolve os Pequenos para salvar a própria pele.
-- **Vesper espera no topo**, com o Pavio e a Lanterna Cinza quase pronta. Ele é gentil com o Caramelo: *"Você e eu somos iguais. A luz não nos achou. Por que defendê-la?"*
+- **Vesper espera no topo**, com a Fagulha presa na Lanterna Cinza, ao lado da mãe acorrentada e adormecida. Ele é gentil com o Caramelo: *"Você e eu somos iguais. A luz não nos achou. Por que defendê-la?"*
 - **Chefe final, em 3 fases:**
   1. **O Arquimago:** feitiços de Cinzalume, elegante e frio.
   2. **O Desbotado:** a dor transborda e a Bruma toma forma de memórias dele (a Cidadela, a tempestade, Bastião votando contra).
   3. **O coração da Bruma:** não se vence com golpes. Cada membro do grupo acende uma vela de memória, uma lembrança de laço com o Caramelo. Os Pequenos acendem a última.
 - **A memória de Lira:** o Caramelo mostra a Vesper a última memória da irmã. Vesper, pela primeira vez, **grita**. Depois chora.
 - **A escolha:** só quem criou a Bruma pode desfazê-la. Vesper absorve todo o Cinzalume e se desbota quase por completo. Ele não pede perdão: *"Eu estava certo sobre a luz. Errado sobre todo o resto. Não deixe que eles esqueçam a primeira parte."* Parte para o norte com o velho Bigode, que acaba de lhe contar quem é.
-- **A Lanterna Aberta:** o Caramelo e a Floquinho tocam o Pavio juntos, banhado nas Seis Chamas. A Lanterna acende com o lume de encruzilhada e, pela primeira vez em 900 anos, **ilumina todos**.
+- **A Lanterna Aberta:**
+  - O grupo quebra as correntes de Âmbar.
+  - A Fagulha, crescida pelas Seis Chamas, acorda a mãe com o próprio fogo.
+  - Âmbar, livre, poderia ir embora. Olha para a Fagulha, que olha para o Caramelo e a Floquinho, e **escolhe dar o fogo**, junto com a filha, como no tempo de Selene.
+  - A Lanterna acende com o fogo dado e o lume de encruzilhada de todos, sem Registro, e, pela primeira vez em 900 anos, **ilumina todos**.
   - A voz de Selene ecoa na Torre: *"…e ninguém fica de fora."*
   - O primeiro fio de luz vai do Caramelo até o Beco do Sino.
 
@@ -153,7 +158,7 @@
   - **Pipoca** e o **Grão** levam a taverna para a vila.
   - **Nevasca** fica. Às vezes olha para o norte.
 - **A última cena:** o Caramelo, no topo do sino, sem precisar roubar nada.
-- **Pós-créditos:** no Arquipélago dos Gigantes, um ovo de escama-âmbar racha (ver 09).
+- **Pós-créditos:** no Arquipélago dos Gigantes, Âmbar pousa no Ninho em ruínas. Entre as pedras, **outros ovos**, escondidos por Aurora-de-Escama antes de morrer, ainda mornos (ver 09).
 - **Última frase:** *"Lar não é onde você nasce. É quem toca o sino quando você se perde."*
 
 ---
@@ -162,6 +167,8 @@
 | Pista (onde aparece) | Paga em | O que revela |
 |---|---|---|
 | Guarda morto no beco diz *"eles…"* (prólogo) | Cap. 4 | "Eles" eram os homens de Bastião, não de Vesper |
+| O canto triste quando a Lanterna apaga (prólogo) | Cap. 4 | é a voz de Âmbar acorrentada |
+| O sino rachado vibra perto do ovo (prólogo) | Cap. 6 | é um dos sinos de Selene, feito com o fogo de Âmbar |
 | Nome raspado "S. M." (cap. 2) | Cap. 6 | Selene, a gata que criou a Lanterna |
 | Planta da Lanterna com Registro extra (cap. 2) | Cap. 4 | O Tratado da Cidadela |
 | Vesper ensinando a irmã a ler (cap. 3) | Cap. 7 | A ferida dele é real |

@@ -30,21 +30,47 @@
 
 ## O grupo
 
-### Floquinho, a nobre que fugiu (com ele desde o começo)
-- **Quem é:** poodle da **Casa Orvalho**, uma das sete Casas mais ricas do Conselho. Aprendiz de Lumeira em Altocéu, reprovada no exame final porque o lume dela **falhou em público**: muitos admiradores e nenhum laço verdadeiro, então nenhuma chama. A mãe, **Lady Celestina Orvalho**, disse a todos que a filha estava "doente" e a trancou na mansão. Floquinho fugiu na noite antes da Noite do Apagar, levando só o chapéu e a varinha.
-- **Visual:** vestido de maga lilás, sujo da estrada, chapéu pontudo grande demais, pompons, varinha de salgueiro.
+### Floquinho, a nobre que fugiu (com ele desde o começo; o coração dele)
+- **Quem é:** poodle de 19 anos da **Casa Orvalho**, uma das sete Casas do Conselho. Cresceu numa mansão de espelhos, onde cada gesto era ensaiado: como sentar, como sorrir, como ser **a filha que a Casa merece**. Desde pequena, a mãe a apresentava em festas como "nossa futura Arquimestra".
+- **A falha:** no exame final de Altocéu, diante de toda a Academia, o lume dela **não acendeu**. Tinha centenas de admiradores e nenhum laço verdadeiro, então nenhuma chama. A mãe, **Lady Celestina**, disse a todos que a filha estava "doente" e a trancou na mansão. Floquinho fugiu pela janela na noite das lanternas, levando só o chapéu, a varinha e um livro de feitiços infantis que lia escondida.
+- **O que ninguém sabe dela:**
+  - É **ótima de verdade** em magia teórica, a melhor da turma. O problema nunca foi talento.
+  - Tem medo do escuro e nunca contou a ninguém.
+  - Sabe cozinhar exatamente uma coisa (bolo de fubá), que aprendeu com a cozinheira da mansão, a única que a abraçava.
+  - Desenha. Seus cadernos estão cheios de desenhos de bichos que viu pela janela, porque não podia sair.
+- **Visual:** vestido de maga lilás, cada vez mais sujo e remendado ao longo do jogo, numa mudança visual deliberada: ela vai **largando a aparência**. Chapéu pontudo grande demais, pompons, varinha de salgueiro. No Ato III, usa o vestido curto e botas, com um remendo feito pelo Caramelo.
 - **Habilidade:** **Pulo triplo** com nuvens de lã mágica. Depois, **Runas** (ativa mecanismos à distância e lê escritas antigas).
 - **Mentira:** *"Se eu for perfeita, vão me amar."*
-- **Quer:** provar que não é um fracasso, de preferência devolvendo o Pavio à Academia como heroína.
-- **Precisa:** descobrir que é amada quando erra, e que a magia dela nasce de laço, não de aplauso.
+- **Quer:** provar que não é um fracasso e voltar a Altocéu como heroína.
+- **Precisa:** descobrir que é amada **quando erra**. A magia dela nasce de laço, não de aplauso.
 - **Ferida:** amor condicional da mãe.
-- **Defeito:** vaidade como armadura, arrogância de classe ("vocês do beco…") e medo de parecer fraca.
-- **Segredo:** foi a mãe dela quem escreveu, no Conselho, a lei que proíbe vira-latas de dormir nas praças. O Caramelo já foi preso por essa lei.
-- **Conflito com o Caramelo:** ela é tudo o que ele odeia (rica, de Casa, protegida) e ele é tudo o que ela foi ensinada a desprezar. São obrigados a andar juntos porque **o Pavio só acende quando os dois o tocam ao mesmo tempo**: o lume de encruzilhada dele mais o treino de Lumeira dela.
-- **Arco:** do desprezo, passando pela rivalidade e pela cumplicidade, até a lealdade. A primeira vez que o lume dela acende de verdade é para salvar o Caramelo de uma queda, no capítulo 1.
+- **Defeito:** vaidade como armadura, arrogância de classe ("vocês do beco…"), perfeccionismo, e é incapaz de pedir desculpas no começo.
+- **Segredo:** foi a mãe dela quem escreveu a lei que proíbe vira-latas de dormir nas praças. O Caramelo já foi preso por essa lei. Ela sabe disso desde o capítulo 1 e conta só no capítulo 4.
+
+**Floquinho e os Pequenos (onde ela muda)**
+- No começo acha os Pequenos "sujos e barulhentos". A Brasa rouba o chapéu dela.
+- Aos poucos, vira a **irmã mais velha** deles. Ensina a Mandi a ler. Penteia o Pé-de-Pano. E descobre que o **Tico**, o gatinho que não fala, se comunica **desenhando**. Ela é a única que percebe, porque também desenhava para não falar. Ensina a ele **runas de desenho**, e os dois passam a conversar por papel.
+- Quando a Bruma faz os Pequenos esquecerem o Caramelo, eles **também não lembram dela**. Pela primeira vez, ela sente o que é ser esquecida por quem ama, e entende o Caramelo.
+- O Caramelo, que nunca soube cuidar de ninguém **sem roubar**, aprende com ela a cuidar **devagar**: a contar história antes de dormir e a pedir desculpas.
+
+**O romance (lento, conquistado, para todas as idades)**
+| Momento | Capítulo | Batida |
+|---|---|---|
+| Ódio à primeira vista | Prólogo | "Isso aqui é MEU sino." / "Isso aqui é ruína pública." |
+| Necessidade | Cap. 1 | só juntos conseguem acalmar o ovo |
+| Primeira vez que o lume dela acende | Cap. 1 | para salvá-lo de uma queda; ela finge que foi sorte |
+| Cumplicidade | Cap. 2 | ele a defende de ex-colegas de Academia; ela o ensina a ler o próprio nome |
+| Ciúme bobo | Cap. 3 | a Paçoca e o Caramelo têm piadas internas; Floquinho fica emburrada sem saber por quê |
+| A confissão de classe | Cap. 4 | ela conta da lei da mãe. Ele vai embora. Volta de manhã com dois pães: *"Você não é a sua mãe. Eu não sou o que eu roubo."* |
+| A ferida | Cap. 5 | ele negocia o ovo pelas costas. Ela é a mais ferida. |
+| A reconciliação | Cap. 6 | ela não diz que perdoa. Diz: *"Me dá o colar."* Na neve, divide o cachecol com ele. |
+| O laço | Cap. 7 | no topo da Torre, os dois tocam o fogo juntos. Encostam a testa: o gesto de "você é meu laço". |
+| Epílogo | — | ela recusa voltar à Academia como heroína e funda a Escola da Encruzilhada **ao lado** do Lar do Sino. Ninguém diz a palavra "namoro". Os Pequenos dizem por eles. |
+
+**Espelho:** Selene e Aurélio, novecentos anos antes, uma de Caravana e um de Casa (ver 05). A Floquinho descobre isso no capítulo 6, nos murais das ruínas, e fica vermelha.
 
 ### Paçoca, a caçadora de recompensas
-- **Quem é:** salsicha criada por texugos na Guilda dos Túneis. "Pequena demais para cão, comprida demais para texugo." Fugiu das minas depois de um desabamento que ela causou e que feriu o irmão de criação, **Toco**. Hoje é **caçadora de recompensas**. A Ordem oferece 500 lumens pelo "ladrão que roubou o Pavio", e ela caça o Caramelo.
+- **Quem é:** salsicha criada por texugos na Guilda dos Túneis. "Pequena demais para cão, comprida demais para texugo." Fugiu das minas depois de um desabamento que ela causou e que feriu o irmão de criação, **Toco**. Hoje é **caçadora de recompensas**. A Ordem oferece 500 lumens pelo "ladrão do Beco do Sino", sem dizer o que ele roubou, e ela o caça.
 - **Visual:** gorro de minerador, jaqueta de couro grande demais, lanterna de cabeça, uma pá dobrável.
 - **Habilidade:** **Cavar** e passar por frestas. Depois, **Broca**: túneis longos e quebrar cristal.
 - **Mentira:** *"Se eu não me apegar, não estrago nada."*
@@ -62,7 +88,7 @@
 - **Quer:** pagar pela falha, e morrer na cela se for preciso.
 - **Precisa:** entender que a lei que jurou era injusta e que lealdade verdadeira às vezes é desobedecer.
 - **Ferida:** a Nevasca, a cadete que ele não conseguiu proteger da Ordem.
-- **Segredo:** ele sabe que **Bastião escondeu o Pavio** antes da invasão, para garantir à Ordem o controle de qualquer Lanterna futura. Foi o soldado que carregava o Pavio, ferido na fuga, quem o perdeu na vila.
+- **Segredo:** como capitão da Torre, ele sabe que a Lanterna é **um dragão acorrentado**, e sempre fingiu não ouvir o canto dela. Também sabe que **Bastião mandou tirar o ovo** antes da invasão. É a vergonha mais funda dele: guardou uma prisão e chamou isso de honra.
 - **Dinâmica:** figura paterna relutante do Caramelo (o primeiro adulto que não o expulsa) e respeito mútuo com a Pipoca.
 
 ### Pipoca, a dona da taverna dos sem-Casa
@@ -112,9 +138,12 @@
 
 Muitos seguidores acreditam de verdade: Nevasca, Grão, Toco.
 
-**O segredo (privado), a reviravolta do jogo:** a Lanterna Cinza **não é para todos**. É uma máquina para quebrar a **Lei 5 do Lume** (o lume não traz mortos de volta). Vesper calculou que, somando o Cinzalume de **todas** as memórias apagadas do reino (toda a saudade do mundo), conseguiria **trazer Lira de volta**. O preço: as memórias nunca voltariam. Um reino inteiro esquecido para sempre, em troca de uma irmã.
-- Ele usa uma revolução justa para uma ressurreição egoísta.
-- Ele **sabe** disso e se convenceu de que o mundo lhe deve isso.
+**O segredo (privado), a reviravolta do jogo:** a Lanterna Cinza **não é para todos**. Vesper descobriu que o **fogo-estrela** dos dragões não é lume e, portanto, **não obedece à Lei 5**: pode trazer um morto de volta. Mas só o fogo de um dragão **jovem, ainda sem laço**. O plano dele:
+1. apagar a Lanterna (fazer Âmbar adormecer de vez);
+2. capturar o **ovo**, chocá-lo na Bruma, longe de qualquer afeto, para que o filhote nunca se ligue a ninguém;
+3. arrancar todo o fogo do filhote de uma vez (o que o mataria) e, somado ao Cinzalume de um reino inteiro esquecido, **trazer Lira de volta**.
+
+O preço: um dragão bebê morto e um reino que **nunca mais** vai lembrar. Ele faria com o filhote exatamente o que a Ordem fez com Âmbar: **arrancar o fogo de quem não pode escolher**. Ele se tornou o que odiava e sabe disso.
 
 **Por que ele é mau de verdade:**
 - Trai a própria causa e os próprios seguidores.
@@ -142,7 +171,7 @@ Lira não foi só vítima da Lanterna; ela **escolheu** buscar quem ninguém bus
 
 ### Grão-Mestre Bastião (o vilão "do sistema")
 - Cão da Casa Granito, líder da Ordem. Já foi idealista, melhor amigo de Vesper. Escolheu o poder e chama isso de "responsabilidade".
-- Esconde o **Pavio** para que só a Ordem possa reacender a Lanterna, e do jeito antigo, com o Registro.
+- Herdou o segredo de **Âmbar acorrentada** e o esconderijo do **ovo**. A riqueza da Casa Granito nasceu da caçada aos dragões. Manda tirar o ovo da Torre para que só a Ordem possa acender uma Lanterna nova, com o filhote acorrentado como a mãe.
 - Põe a culpa no Trovão. Oferece recompensa pelo Caramelo.
 - **Por que importa:** mostra que o problema não é só Vesper. Derrotar Vesper e devolver o poder a Bastião seria vitória vazia.
 - **Fim:** tomado pela Bruma do próprio orgulho no capítulo 4. Vencido pelo Trovão, é julgado pela nova Ordem e confessa diante de todos.
@@ -171,3 +200,18 @@ Lira não foi só vítima da Lanterna; ela **escolheu** buscar quem ninguém bus
 | **Cervo de Musgo** | cervo gigante | lembrar a floresta | chefe do capítulo 1 |
 | **Selene Marmórea** | gata, ano 0 N.L. | — | ecos em pedra; voz final na Lanterna |
 | **Os Pequenos** | quatro povos | o Caramelo de volta | o coração do protagonista |
+
+---
+
+## Os dragões
+
+### Fagulha, o filhote (companheiro do grupo)
+- Lumidrago bebê que **nasce no capítulo 1**, nas patas do Caramelo e da Floquinho. A primeira coisa que vê são os dois e os Pequenos, e é com eles que se liga: é o primeiro dragão em 900 anos que **escolhe** seus laços.
+- Do tamanho de um gato no começo; cresce a cada **Chama** que come (ver 08). Não fala; se comunica por **cores no peito**: âmbar contente, azul com medo, cinza quando sente a Bruma.
+- **Na jogabilidade:** acende lanternas e tochas, ilumina salas escuras, derrete gelo e, no Ato III, carrega o grupo em voo curto. Não luta: protege.
+- **Personalidade:** curioso, guloso (come moedas que o Caramelo rouba), apegado ao Tico, com medo de trovão. Imita a Floquinho ajeitando o chapéu.
+
+### Âmbar, a mãe acorrentada
+- A última Lumidraga adulta, heroína do Pacto do Ninho ao lado de Selene e Aurélio (ver 05). Acorrentada na Torre há 900 anos; sua dor sedada **é** a luz da Lanterna.
+- Aparece em sonhos da Fagulha durante o jogo: vozes, cantos, memórias de Selene.
+- **No final:** libertada, escolhe **dar** o fogo de novo, como no começo, e a Lanterna acende **aberta**.

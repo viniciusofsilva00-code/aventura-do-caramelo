@@ -32,6 +32,7 @@ Escritas pela primeira vez pelas corujas de Altocéu; toda criança-aprendiz dec
 ## A Grande Lanterna
 - Uma lanterna monumental no alto da **Torre de Lumen**, construída sobre o lugar onde a Vela-Mãe caiu.
 - Ela **soma o lume de todos os laços do Reino** e o devolve como uma luz que, à noite, **guia qualquer perdido de volta a quem o ama**. Um filhote perdido vê um fio de luz no céu, apontando para casa.
+- **O segredo de Estado:** o povo acredita que a Lanterna é "magia antiga". Na verdade, desde o Tratado de 431 N.L., a luz vem do **fogo-estrela arrancado de Âmbar**, a última Lumidraga, acorrentada e sedada dentro da Torre (ver 05). O fogo-estrela não é lume: não nasce de laço e não obedece às Sete Leis, e é por isso que Vesper o quer.
 - **A falha escondida:** para funcionar, a Lanterna precisa de um **Registro de Laços**, o Livro das Casas, guardado pela Ordem. A Lanterna só "enxerga" os laços **registrados**. Os bichos sem Casa (vira-latas, gatos, andarilhos, órfãos de povos pequenos) **não são guiados**. A Ordem chama isso de "tradição". Na prática, é uma luz só para quem já tem lugar.
 
 ## A Bruma

@@ -23,7 +23,8 @@ Ver o Lendário:
 ## 3. Grupo e troca na hora
 - O botão TROCAR (Q/E ou LB/RB) alterna entre os membros já reunidos. Os outros seguem como "fantasmas de luz". A vida é do grupo e cada um tem a sua barra de lume.
 - **Ordem de entrada:** Caramelo e Floquinho (prólogo), Paçoca (cap. 1), Trovão (cap. 4), Pipoca (cap. 5), Nevasca (cap. 6; antes disso é rival e mini-chefe).
-- **Estrutura da busca:** o Pavio precisa das **Seis Chamas dos Povos** (Rio, Palavra, Forja, Lar, Sem-Casa, Uivo); cada região dá uma.
+- **Fagulha, o dragão:** companheiro que acende tochas, ilumina, derrete gelo e, no Ato III, voa curto com o grupo.
+- **Estrutura da busca:** a Fagulha precisa provar as **Seis Chamas dos Povos** (Rio, Palavra, Forja, Lar, Sem-Casa, Uivo); cada região dá uma.
 - **Medidor de Laço** entre pares: sobe com fogueiras e ações juntas e libera golpes em dupla (Lei 1 do Lume).
 
 | Personagem | Travessia | Combate |

@@ -4,7 +4,8 @@
 
 | Semente | Pista no jogo | Possível história futura |
 |---|---|---|
-| **O último Lumidrago** | Pós-créditos: o ovo âmbar racha. Livros sobre a caçada aos dragões na Guerra. Balada na taverna. | **"Caramelo e o Dragão de Âmbar"**: criar um dragão que todos temem. O coração de *Como Treinar o Seu Dragão*. |
+| **Os ovos do Ninho** | Pós-créditos: Âmbar acha outros ovos mornos no Arquipélago. | **Livro/Jogo 2, "O Ninho de Âmbar"**: o retorno dos dragões, e um reino que tem medo deles. |
+| **A Casa Trigal** | O cachecol vermelho do Caramelo é o costume da Casa de Aurélio, riscada do Livro. | Ele descende de quem ficou do lado dos excluídos, e alguém o escondeu no Bosque para protegê-lo. |
 | **A Vela-Mãe enterrada** | Os texugos cavam sob Lumen há mil anos. Na Região 3, um calor estranho no fundo da mina. | A estrela ainda vive? O que acontece se alguém a desenterrar? |
 | **A tempestade eterna da Cidadela** | Começou na Noite do Apagar e não para. | Ela é o luto da própria Lanterna, ou algo preso nela. |
 | **O Conselho das Penas** | Grael foge para as Ilhas dos Corvos com segredos de todo o reino. | Intriga política com corvos. |

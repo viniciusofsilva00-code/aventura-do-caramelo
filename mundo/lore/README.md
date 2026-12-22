@@ -30,3 +30,4 @@ Cada camada do Lendário serve a esse tema: a magia funciona por laços; o vilã
 | [07-personagens.md](07-personagens.md) | Os heróis, o vilão e as figuras do recorte, em profundidade |
 | [08-o-recorte.md](08-o-recorte.md) | A história que o jogo conta, em atos |
 | [09-sementes.md](09-sementes.md) | Fios soltos: o que fica fora do jogo (continuações, segredos) |
+| [10-saga.md](10-saga.md) | A saga como franquia: tom, narrador, livros, jogos, quadrinhos, série |
